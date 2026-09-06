@@ -21,6 +21,7 @@ branch matching, to live status tracking and a clearly labelled simulated paymen
 </p>
 
 <a href="#overview">Overview</a> ·
+<a href="#my-contribution">My Contribution</a> ·
 <a href="#demo">Demo</a> ·
 <a href="#key-features">Features</a> ·
 <a href="#screenshots">Screenshots</a> ·
@@ -53,6 +54,34 @@ and assign work inside their branch, and Administrators oversee every branch —
 inventory, users, and operational reports. Technically it is a layered MVVM application: Compose UI
 depends on ViewModels, ViewModels depend on domain contracts, and repository implementations own the
 Firebase, Supabase, Room, and location details.
+
+## My Contribution
+
+**Team project — three members.** I own the **customer module** on the `feature/customer`
+branch; changes reach `main` through reviewed pull requests. My teammates own the
+technician module (Tharusha Weerathunga, `feature/technician`) and the admin / inventory
+module (Kavishka Peiris, `feature/admin`). Full ownership table under
+[Contributors](#contributors).
+
+**What I built:**
+
+- **Authentication and role routing** — Firebase email/password and Google Sign-In, then Firestore-backed routing on `users/{uid}.role`.
+- **Service catalog** — searchable, filterable repair catalog, cached in Room (`CachedServiceEntity`) for offline reads.
+- **Guided booking flow** — a multi-step device / issue / appointment form with a single resumable draft persisted in Room (`DraftRepairRequestEntity`).
+- **Repair photo capture** — CameraX and the Android Photo Picker, client-side compression, upload to Supabase Storage.
+- **Availability-aware branch recommendation** — the weighted matching use case in the domain layer, scoring technician availability (45%), spare-part coverage (35%), and customer distance (20%).
+- **Live repair tracking** — a real-time Firestore snapshot timeline across the nine repair stages, plus repair history and profile management.
+- **Simulated payment** — a clearly labelled demo checkout that writes a Firestore receipt record; no real charge is processed.
+
+**Main areas:** `ui/customer/`, the branch-matching use case and repository contracts in
+`domain/`, and the Firestore / Supabase Storage / location implementations in `core/data/`
+that the customer flows depend on.
+
+**A problem I solved:** the branch recommendation needs data from three places —
+technician availability in Firestore, spare-part stock in Supabase Postgres, and the
+customer's GPS position. I kept the scoring in a single domain use case that depends only
+on repository contracts, so the Compose UI and ViewModels never learn which backend a
+value came from and the weighting stays unit-testable in isolation.
 
 ## Demo
 
