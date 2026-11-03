@@ -58,7 +58,7 @@ class FixiApiWorkflowTest {
         val phone = "555${UUID.randomUUID().toString().filter(Char::isDigit).take(7)}"
         compose.onNodeWithText("Teléfono (mínimo 6 caracteres)").performScrollTo().performTextInput(phone)
         compose.onNodeWithText("Guardar cliente").performScrollTo().performClick()
-        compose.waitUntil(30_000) { compose.onAllNodesWithText(customerName).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(30_000) { viewModel.state.value.customers.any { it.fullName == customerName } }
         val persistedCustomers = request("GET", "customers?take=50", account.accessToken).getJSONArray("data")
         val createdCustomer = (0 until persistedCustomers.length()).map(persistedCustomers::getJSONObject)
             .firstOrNull { it.optString("fullName") == customerName }
