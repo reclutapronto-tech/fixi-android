@@ -59,6 +59,7 @@ fun Fixi4VApp(model: FixiViewModel = viewModel()) {
         state.currentSection == FixiSection.Home -> WorkshopHome(state, model)
         state.currentSection == FixiSection.Orders -> OrdersScreen(state, model)
         state.currentSection == FixiSection.Customers -> CustomersScreen(state, model)
+        state.currentSection == FixiSection.Inventory -> InventoryScreen(state, model)
         else -> ComingSoonScreen(state, model)
     }
 }
@@ -255,6 +256,41 @@ private fun CustomersScreen(state: FixiUiState, model: FixiViewModel) {
                         Text(customer.phone, style = MaterialTheme.typography.bodyMedium)
                         customer.email?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                         customer.address?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun InventoryScreen(state: FixiUiState, model: FixiViewModel) {
+    Scaffold(
+        bottomBar = { FixiBottomBar(state.currentSection, model::selectSection) },
+        topBar = { TopAppBar(title = { Text("Inventario") }, actions = { IconButton(onClick = model::loadInventory) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar") } }) },
+    ) { padding ->
+        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            item {
+                OutlinedTextField(value = state.query, onValueChange = model::onQuery, label = { Text("Buscar por nombre o SKU") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedButton(onClick = model::loadInventory, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) { Text("Buscar inventario") }
+            }
+            state.error?.let { message -> item { Text(message, color = MaterialTheme.colorScheme.error) } }
+            if (state.busy && state.inventory.isEmpty()) item { CircularProgressIndicator(Modifier.padding(20.dp)) }
+            else if (state.inventory.isEmpty()) item { Text("No hay artículos que coincidan en esta sucursal.", modifier = Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            else items(state.inventory, key = { it.id }) { item ->
+                Card(Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(item.name, style = MaterialTheme.typography.titleSmall)
+                            Text("SKU ${item.sku}${item.category?.let { " · $it" } ?: ""}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            item.location?.let { Text(it, style = MaterialTheme.typography.labelSmall) }
+                        }
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(item.availableQuantity.toString(), style = MaterialTheme.typography.headlineSmall, color = if (item.isLowStock) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+                            Text(if (item.isLowStock) "Stock bajo" else "Disponible", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (item.reservedQuantity > 0) Text("${item.reservedQuantity} reservadas", style = MaterialTheme.typography.labelSmall)
+                        }
                     }
                 }
             }

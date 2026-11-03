@@ -120,3 +120,13 @@ import kotlinx.serialization.Serializable
     val cloudLock: String = "Unknown", val batteryPercent: Int? = null, val cosmeticNotes: String? = null,
 )
 
+@Serializable data class InventoryItem(
+    val id: String, val shopId: String, val sku: String, val name: String, val quantityOnHand: Int,
+    val unitCost: Double? = null, val unitCostCurrency: String? = null, val isActive: Boolean = true,
+    val createdAtUtc: String, val updatedAtUtc: String, val category: String? = null,
+    val barcode: String? = null, val minStock: Int = 0, val trackStock: Boolean = true,
+    val isSellable: Boolean = false, val salePrice: Double? = null, val salePriceCurrency: String? = null,
+    val location: String? = null, val reservedQuantity: Int = 0, val availableQuantity: Int = 0,
+    val isLowStock: Boolean = false,
+)
+

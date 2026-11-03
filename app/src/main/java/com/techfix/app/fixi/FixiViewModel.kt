@@ -16,6 +16,7 @@ data class FixiUiState(
     val summary: DashboardSummary? = null,
     val orders: List<RepairOrder> = emptyList(),
     val customers: List<Customer> = emptyList(),
+    val inventory: List<InventoryItem> = emptyList(),
     val selectedOrder: RepairOrder? = null,
     val history: List<OrderHistoryItem> = emptyList(),
     val email: String = "",
@@ -82,13 +83,19 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
             FixiSection.Home -> loadWorkspace()
             FixiSection.Orders -> searchOrders()
             FixiSection.Customers -> loadCustomers()
-            FixiSection.Inventory, FixiSection.More -> Unit
+            FixiSection.Inventory -> loadInventory()
+            FixiSection.More -> Unit
         }
     }
 
     fun loadCustomers() = execute {
         val result = client.api.customers(query = _state.value.query.ifBlank { null }).requireData()
         _state.update { it.copy(customers = result, busy = false, error = null) }
+    }
+
+    fun loadInventory() = execute {
+        val result = client.api.inventory(query = _state.value.query.ifBlank { null }).requireData()
+        _state.update { it.copy(inventory = result, busy = false, error = null) }
     }
 
     fun createCustomer() = execute {

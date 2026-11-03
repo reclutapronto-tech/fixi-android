@@ -25,6 +25,7 @@ interface FixiApi {
     @POST("devices") suspend fun createDevice(@Body body: DeviceCreateRequest): Response<ApiEnvelope<Device>>
     @POST("orders") suspend fun createOrder(@Header("Idempotency-Key") idempotencyKey: String, @Body body: RepairOrderCreateRequest): Response<ApiEnvelope<RepairOrder>>
     @retrofit2.http.PUT("orders/{id}/checklist") suspend fun saveReceptionChecklist(@Path("id") id: String, @Body body: ReceptionChecklistRequest): Response<ApiEnvelope<kotlinx.serialization.json.JsonElement>>
+    @GET("inventory") suspend fun inventory(@Query("q") query: String? = null, @Query("onlyLowStock") onlyLowStock: Boolean? = null, @Query("skip") skip: Int = 0, @Query("take") take: Int = 50): Response<ApiEnvelope<List<InventoryItem>>>
     @GET("orders") suspend fun orders(@Query("q") query: String? = null, @Query("onlyOpen") onlyOpen: Boolean? = true, @Query("mine") mine: Boolean? = null, @Query("skip") skip: Int = 0, @Query("take") take: Int = 50): Response<ApiEnvelope<List<RepairOrder>>>
     @GET("orders/{id}") suspend fun order(@Path("id") id: String): Response<ApiEnvelope<RepairOrder>>
     @GET("orders/{id}/history") suspend fun orderHistory(@Path("id") id: String): Response<ApiEnvelope<List<OrderHistoryItem>>>
