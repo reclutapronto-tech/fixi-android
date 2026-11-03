@@ -98,6 +98,14 @@ jobs:
         env:
           FIXI4V_INTEGRATION_API_BASE_URL: http://10.0.2.2:8080/api/v1/
 
+      - name: Free runner disk for the API 35 emulator
+        shell: bash
+        run: |
+          df -h /
+          sudo rm -rf -- /usr/local/lib/android/sdk/ndk /usr/local/lib/android/sdk/cmake
+          rm -rf -- "$HOME/.nuget/packages"
+          df -h /
+
       - name: Run real Compose workflow in Android 15 emulator
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.34.0
         with:
@@ -105,9 +113,6 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
-          pre-emulator-launch-script: >-
-            avd_config="${ANDROID_AVD_HOME:-$HOME/.android/avd}/test.avd/config.ini";
-            grep -q '^disk.dataPartition.size=' "$avd_config" && sed -i 's/^disk.dataPartition.size=.*/disk.dataPartition.size=4096M/' "$avd_config" || printf '\ndisk.dataPartition.size=4096M\n' >> "$avd_config"
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: ./gradlew --no-daemon :app:connectedIntegrationAndroidTest
