@@ -16,7 +16,14 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.Logout
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.ListAlt
+import androidx.compose.material.icons.rounded.People
+import androidx.compose.material.icons.rounded.Inventory2
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material3.Button
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -48,7 +55,10 @@ fun Fixi4VApp(model: FixiViewModel = viewModel()) {
     when {
         state.account == null -> FixiLogin(state, model)
         state.selectedOrder != null -> OrderDetail(state, model)
-        else -> WorkshopHome(state, model)
+        state.currentSection == FixiSection.Home -> WorkshopHome(state, model)
+        state.currentSection == FixiSection.Orders -> OrdersScreen(state, model)
+        state.currentSection == FixiSection.Customers -> CustomersScreen(state, model)
+        else -> ComingSoonScreen(state, model)
     }
 }
 
@@ -84,6 +94,7 @@ private fun WorkshopHome(state: FixiUiState, model: FixiViewModel) {
     val account = state.account ?: return
     var branchPicker by remember { mutableStateOf(false) }
     Scaffold(
+        bottomBar = { FixiBottomBar(state.currentSection, model::selectSection) },
         topBar = {
             TopAppBar(
                 title = { Column { Text("Fixi 4V"); Text(account.user.shopName ?: account.user.role, style = MaterialTheme.typography.labelSmall) } },
@@ -100,8 +111,11 @@ private fun WorkshopHome(state: FixiUiState, model: FixiViewModel) {
             if (branchPicker) account.shops.forEach { shop ->
                 Text(shop.shopName, Modifier.fillMaxWidth().clickable { branchPicker = false; if (shop.shopId != account.user.shopId) model.switchShop(shop.shopId) }.padding(12.dp))
             }
-            Text("Hola, ${account.user.displayName}", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(vertical = 12.dp))
+            Text("Hola, ${account.user.displayName.substringBefore(' ')}", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(vertical = 12.dp))
             state.error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 8.dp)) }
+            if (state.busy && state.summary == null) {
+                CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally).padding(18.dp))
+            }
             if (state.summary != null) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     MetricCard(if (account.user.role == "Tech") "Mis órdenes" else "Órdenes abiertas", (if (account.user.role == "Tech") state.summary.myOpenOrders else state.summary.openOrders).toString(), Modifier.weight(1f))
@@ -113,15 +127,118 @@ private fun WorkshopHome(state: FixiUiState, model: FixiViewModel) {
                     MetricCard("Stock bajo", state.summary.lowStockItems.toString(), Modifier.weight(1f))
                 }
             }
-            Spacer(Modifier.height(12.dp))
-            Text("Órdenes del taller", style = MaterialTheme.typography.titleLarge)
-            OutlinedTextField(value = state.query, onValueChange = model::onQuery, label = { Text("Buscar folio, cliente o equipo") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedButton(onClick = model::searchOrders, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) { Text("Buscar órdenes abiertas") }
+            Spacer(Modifier.height(16.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column {
+                    Text("Trabajo activo", style = MaterialTheme.typography.titleLarge)
+                    Text("Órdenes abiertas de esta sucursal", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Text("Ver todas", Modifier.clickable { model.selectSection(FixiSection.Orders) }.padding(8.dp), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+            }
             if (state.busy && state.orders.isEmpty()) CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally).padding(16.dp))
             else if (state.orders.isEmpty()) Text("No hay órdenes abiertas para esta sucursal.", modifier = Modifier.padding(20.dp))
-            else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(state.orders, key = { it.id }) { order -> OrderCard(order) { model.openOrder(order.id) } }
+            else {
+                OutlinedTextField(value = state.query, onValueChange = model::onQuery, label = { Text("Buscar folio, cliente o equipo") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedButton(onClick = model::searchOrders, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) { Text("Buscar") }
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(state.orders.take(5), key = { it.id }) { order -> OrderCard(order) { model.openOrder(order.id) } }
+                }
             }
+        }
+    }
+}
+
+@Composable
+@OptIn(ExperimentalMaterial3Api::class)
+private fun OrdersScreen(state: FixiUiState, model: FixiViewModel) {
+    val account = state.account ?: return
+    Scaffold(
+        bottomBar = { FixiBottomBar(state.currentSection, model::selectSection) },
+        topBar = { TopAppBar(title = { Column { Text("Órdenes"); Text(account.user.shopName ?: account.user.role, style = MaterialTheme.typography.labelSmall) } }, actions = { IconButton(onClick = model::searchOrders) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar") } }) },
+    ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
+            OutlinedTextField(value = state.query, onValueChange = model::onQuery, label = { Text("Buscar folio, cliente o equipo") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Button(onClick = model::searchOrders, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) { Text("Buscar órdenes abiertas") }
+            state.error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(vertical = 8.dp)) }
+            when {
+                state.busy && state.orders.isEmpty() -> CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally).padding(20.dp))
+                state.orders.isEmpty() -> Text("No hay órdenes abiertas para esta sucursal.", modifier = Modifier.padding(20.dp))
+                else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(state.orders, key = { it.id }) { order -> OrderCard(order) { model.openOrder(order.id) } }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+@OptIn(ExperimentalMaterial3Api::class)
+private fun ComingSoonScreen(state: FixiUiState, model: FixiViewModel) {
+    val title = state.currentSection.label
+    Scaffold(bottomBar = { FixiBottomBar(state.currentSection, model::selectSection) }, topBar = { TopAppBar(title = { Text(title) }) }) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(title, style = MaterialTheme.typography.headlineSmall)
+            Spacer(Modifier.height(8.dp))
+            Text("Esta sección móvil requiere conectar sus contratos y permisos de Fixi 4V. No hay datos de demostración.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CustomersScreen(state: FixiUiState, model: FixiViewModel) {
+    val canManage = "orders.manage" in state.account?.permissions.orEmpty()
+    Scaffold(
+        bottomBar = { FixiBottomBar(state.currentSection, model::selectSection) },
+        topBar = { TopAppBar(title = { Text("Clientes") }, actions = { IconButton(onClick = model::loadCustomers) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar") } }) },
+    ) { padding ->
+        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            item {
+                OutlinedTextField(value = state.query, onValueChange = model::onQuery, label = { Text("Buscar clientes") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedButton(onClick = model::loadCustomers, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) { Text("Buscar") }
+            }
+            if (canManage) item {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Registrar cliente", style = MaterialTheme.typography.titleMedium)
+                        OutlinedTextField(state.customerName, model::onCustomerName, label = { Text("Nombre completo") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(state.customerPhone, model::onCustomerPhone, label = { Text("Teléfono (mínimo 6 caracteres)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(state.customerEmail, model::onCustomerEmail, label = { Text("Correo (opcional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        Button(onClick = model::createCustomer, enabled = !state.busy && state.customerName.trim().length >= 3 && state.customerPhone.trim().length >= 6, modifier = Modifier.fillMaxWidth()) {
+                            Text(if (state.busy) "Guardando…" else "Guardar cliente")
+                        }
+                    }
+                }
+            }
+            state.error?.let { message -> item { Text(message, color = MaterialTheme.colorScheme.error) } }
+            if (state.busy && state.customers.isEmpty()) item { CircularProgressIndicator(Modifier.padding(20.dp)) }
+            else if (state.customers.isEmpty()) item { Text("No se encontraron clientes en esta sucursal.", modifier = Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            else items(state.customers, key = { it.id }) { customer ->
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(customer.fullName, style = MaterialTheme.typography.titleMedium)
+                        Text(customer.phone, style = MaterialTheme.typography.bodyMedium)
+                        customer.email?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        customer.address?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FixiBottomBar(current: FixiSection, onSelect: (FixiSection) -> Unit) {
+    val items = listOf(
+        FixiSection.Home to Icons.Rounded.Home,
+        FixiSection.Orders to Icons.Rounded.ListAlt,
+        FixiSection.Customers to Icons.Rounded.People,
+        FixiSection.Inventory to Icons.Rounded.Inventory2,
+        FixiSection.More to Icons.Rounded.MoreHoriz,
+    )
+    NavigationBar {
+        items.forEach { (section, icon) ->
+            NavigationBarItem(selected = current == section, onClick = { onSelect(section) }, icon = { Icon(icon, contentDescription = section.label) }, label = { Text(section.label, maxLines = 1) })
         }
     }
 }

@@ -10,6 +10,7 @@ Fixora se mantiene como proyecto Android separado y su cliente visible fue susti
 - JWT de acceso solo en memoria. La cookie `rs_refresh` se guarda con AndroidX Security Crypto (clave respaldada por Android Keystore); la app envía `X-RS-Refresh` en los endpoints que lo exigen.
 - Identidad, rol, lista de talleres/sucursales accesibles y permisos salen de `/auth/me` y del token; el cambio de sucursal usa `/auth/switch-shop`.
 - Dashboard real, listado de órdenes abiertas, búsqueda, detalle, historial y transición de estado. Para `Tech`, la cola usa `mine=true` y el contador usa `myOpenOrders`.
+- Directorio móvil de clientes con búsqueda y alta real mediante `GET /customers` y `POST /customers`; alta visible solo con `orders.manage`.
 - Las operaciones de estado se muestran según `orders.work`/`sales`; el backend mantiene la autorización final y el ámbito `shopId` del token.
 - Tema Material 3 claro/oscuro del sistema y estados básicos de carga, vacío y error.
 
@@ -37,7 +38,7 @@ Las respuestas JSON se mapean desde `ApiResponse<T>.data`; errores usan Problem 
 
 | Módulo | Estado / dependencia |
 |---|---|
-| Clientes | Controller CRUD/summary existe; falta UI Android y modelos/formularios |
+| Clientes | Directorio y alta Android conectados; detalle 360, edición, duplicados, paginación y pruebas integradas pendientes |
 | Recepción y dispositivos | `OrdersController`, `DevicesController`, checklist real; falta flujo de captura |
 | Diagnóstico, técnicos y asignación | Orden expone plan/usuario asignable y notas; falta UI, sin entidad de técnico separada |
 | Evidencia fotográfica | Endpoint multipart existe; falta picker/cámara, compresión y verificación de descarga |

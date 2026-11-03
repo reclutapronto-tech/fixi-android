@@ -18,6 +18,8 @@ interface FixiApi {
     @Headers("X-RS-Refresh: 1") @POST("auth/switch-shop") suspend fun switchShop(@Body body: SwitchShopRequest): Response<ApiEnvelope<LoginResponse>>
     @GET("auth/me") suspend fun me(): Response<ApiEnvelope<MeResponse>>
     @GET("dashboard/summary") suspend fun dashboard(): Response<ApiEnvelope<DashboardSummary>>
+    @GET("customers") suspend fun customers(@Query("q") query: String? = null, @Query("skip") skip: Int = 0, @Query("take") take: Int = 50): Response<ApiEnvelope<List<Customer>>>
+    @POST("customers") suspend fun createCustomer(@Body body: CustomerCreateRequest): Response<ApiEnvelope<Customer>>
     @GET("orders") suspend fun orders(@Query("q") query: String? = null, @Query("onlyOpen") onlyOpen: Boolean? = true, @Query("mine") mine: Boolean? = null, @Query("skip") skip: Int = 0, @Query("take") take: Int = 50): Response<ApiEnvelope<List<RepairOrder>>>
     @GET("orders/{id}") suspend fun order(@Path("id") id: String): Response<ApiEnvelope<RepairOrder>>
     @GET("orders/{id}/history") suspend fun orderHistory(@Path("id") id: String): Response<ApiEnvelope<List<OrderHistoryItem>>>

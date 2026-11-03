@@ -15,13 +15,22 @@ data class FixiUiState(
     val account: LoginResponse? = null,
     val summary: DashboardSummary? = null,
     val orders: List<RepairOrder> = emptyList(),
+    val customers: List<Customer> = emptyList(),
     val selectedOrder: RepairOrder? = null,
     val history: List<OrderHistoryItem> = emptyList(),
     val email: String = "",
     val password: String = "",
     val query: String = "",
+    val customerName: String = "",
+    val customerPhone: String = "",
+    val customerEmail: String = "",
     val loadingDetail: Boolean = false,
+    val currentSection: FixiSection = FixiSection.Home,
 )
+
+enum class FixiSection(val label: String) {
+    Home("Inicio"), Orders("Órdenes"), Customers("Clientes"), Inventory("Inventario"), More("Más"),
+}
 
 class FixiViewModel(application: Application) : AndroidViewModel(application) {
     private val client = FixiClient(application, BuildConfig.FIXI4V_API_BASE_URL)
@@ -33,6 +42,33 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
     fun onEmail(value: String) = _state.update { it.copy(email = value, error = null) }
     fun onPassword(value: String) = _state.update { it.copy(password = value, error = null) }
     fun onQuery(value: String) = _state.update { it.copy(query = value) }
+    fun onCustomerName(value: String) = _state.update { it.copy(customerName = value, error = null) }
+    fun onCustomerPhone(value: String) = _state.update { it.copy(customerPhone = value, error = null) }
+    fun onCustomerEmail(value: String) = _state.update { it.copy(customerEmail = value, error = null) }
+    fun selectSection(section: FixiSection) {
+        _state.update { it.copy(currentSection = section, error = null) }
+        when (section) {
+            FixiSection.Home -> loadWorkspace()
+            FixiSection.Orders -> searchOrders()
+            FixiSection.Customers -> loadCustomers()
+            FixiSection.Inventory, FixiSection.More -> Unit
+        }
+    }
+
+    fun loadCustomers() = execute {
+        val result = client.api.customers(query = _state.value.query.ifBlank { null }).requireData()
+        _state.update { it.copy(customers = result, busy = false, error = null) }
+    }
+
+    fun createCustomer() = execute {
+        require("orders.manage" in _state.value.account?.permissions.orEmpty()) { "Tu usuario no tiene permiso para registrar clientes." }
+        val created = client.api.createCustomer(CustomerCreateRequest(
+            fullName = _state.value.customerName.trim(),
+            phone = _state.value.customerPhone.trim(),
+            email = _state.value.customerEmail.trim().ifBlank { null },
+        )).requireData()
+        _state.update { it.copy(customers = listOf(created) + it.customers, customerName = "", customerPhone = "", customerEmail = "", busy = false) }
+    }
 
     fun login() = execute {
         val session = client.login(_state.value.email, _state.value.password)

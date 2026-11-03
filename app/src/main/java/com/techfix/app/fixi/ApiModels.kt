@@ -70,3 +70,29 @@ import kotlinx.serialization.Serializable
 @Serializable data class ChangeOrderStatusResponse(val orderId: String, val fromStatus: String, val toStatus: String, val suggestedMessage: String, val outboxItemId: String? = null, val whatsAppUrl: String? = null)
 @Serializable data class ProblemDetails(val title: String? = null, val detail: String? = null, val status: Int? = null)
 
+@Serializable data class Customer(
+    val id: String,
+    val shopId: String,
+    val fullName: String,
+    val phone: String,
+    val notes: String? = null,
+    val createdAtUtc: String,
+    val email: String? = null,
+    val address: String? = null,
+    val tags: String? = null,
+    val notificationsOptIn: Boolean = false,
+    val marketingOptIn: Boolean = false,
+    val whatsAppNumber: String? = null,
+)
+
+@Serializable data class CustomerCreateRequest(
+    val fullName: String,
+    val phone: String,
+    val notes: String? = null,
+    val email: String? = null,
+    val address: String? = null,
+    val tags: String? = null,
+    val notificationsOptIn: Boolean = false,
+    val marketingOptIn: Boolean = false,
+)
+
