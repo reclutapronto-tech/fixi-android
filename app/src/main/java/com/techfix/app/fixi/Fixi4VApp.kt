@@ -54,6 +54,7 @@ fun Fixi4VApp(model: FixiViewModel = viewModel()) {
     val state by model.state.collectAsState()
     when {
         state.account == null -> FixiLogin(state, model)
+        state.receivingOrder -> ReceiveOrderScreen(state, model)
         state.selectedOrder != null -> OrderDetail(state, model)
         state.currentSection == FixiSection.Home -> WorkshopHome(state, model)
         state.currentSection == FixiSection.Orders -> OrdersScreen(state, model)
@@ -154,7 +155,7 @@ private fun OrdersScreen(state: FixiUiState, model: FixiViewModel) {
     val account = state.account ?: return
     Scaffold(
         bottomBar = { FixiBottomBar(state.currentSection, model::selectSection) },
-        topBar = { TopAppBar(title = { Column { Text("Órdenes"); Text(account.user.shopName ?: account.user.role, style = MaterialTheme.typography.labelSmall) } }, actions = { IconButton(onClick = model::searchOrders) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar") } }) },
+        topBar = { TopAppBar(title = { Column { Text("Órdenes"); Text(account.user.shopName ?: account.user.role, style = MaterialTheme.typography.labelSmall) } }, actions = { if ("orders.manage" in account.permissions) IconButton(onClick = model::startReception) { Icon(Icons.Rounded.Build, contentDescription = "Recibir equipo") }; IconButton(onClick = model::searchOrders) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar") } }) },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
             OutlinedTextField(value = state.query, onValueChange = model::onQuery, label = { Text("Buscar folio, cliente o equipo") }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -167,6 +168,40 @@ private fun OrdersScreen(state: FixiUiState, model: FixiViewModel) {
                     items(state.orders, key = { it.id }) { order -> OrderCard(order) { model.openOrder(order.id) } }
                 }
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReceiveOrderScreen(state: FixiUiState, model: FixiViewModel) {
+    Scaffold(topBar = { TopAppBar(title = { Text("Recibir equipo") }, navigationIcon = { IconButton(onClick = model::cancelReception) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Cancelar") } }) }) { padding ->
+        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            item { Text("Cliente", style = MaterialTheme.typography.titleLarge) }
+            items(state.customers, key = { it.id }) { customer ->
+                Card(Modifier.fillMaxWidth().clickable { model.onReceiveCustomer(customer.id) }, colors = CardDefaults.cardColors(containerColor = if (customer.id == state.receiveCustomerId) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface)) {
+                    Column(Modifier.padding(12.dp)) { Text(customer.fullName, style = MaterialTheme.typography.titleSmall); Text(customer.phone, style = MaterialTheme.typography.bodySmall) }
+                }
+            }
+            if (state.customers.isEmpty() && !state.busy) item { Text("No hay clientes en este taller. Registra uno desde Clientes y vuelve a recepción.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            item { Text("Equipo", style = MaterialTheme.typography.titleLarge) }
+            item { OutlinedTextField(state.receiveBrand, model::onReceiveBrand, label = { Text("Marca") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
+            item { OutlinedTextField(state.receiveModel, model::onReceiveModel, label = { Text("Modelo") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
+            item { Text("Motivo y recepción", style = MaterialTheme.typography.titleLarge) }
+            item { OutlinedTextField(state.receiveIssue, model::onReceiveIssue, label = { Text("Falla reportada (mínimo 5 caracteres)") }, minLines = 3, modifier = Modifier.fillMaxWidth()) }
+            item { OutlinedTextField(state.receiveNotes, model::onReceiveNotes, label = { Text("Notas de recepción (opcional)") }, minLines = 2, modifier = Modifier.fillMaxWidth()) }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("¿El equipo enciende?", style = MaterialTheme.typography.labelLarge)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(null to "Sin revisar", true to "Sí", false to "No").forEach { (value, label) ->
+                            OutlinedButton(onClick = { model.onReceivePowersOn(value) }, enabled = !state.busy) { Text(if (state.receivePowersOn == value) "✓ $label" else label) }
+                        }
+                    }
+                }
+            }
+            state.error?.let { message -> item { Text(message, color = MaterialTheme.colorScheme.error) } }
+            item { Button(onClick = model::receiveOrder, enabled = !state.busy && state.receiveCustomerId != null && state.receiveBrand.trim().length >= 2 && state.receiveModel.trim().length >= 2 && state.receiveIssue.trim().length >= 5, modifier = Modifier.fillMaxWidth()) { Text(if (state.busy) "Guardando…" else "Crear orden y registrar recepción") } }
         }
     }
 }

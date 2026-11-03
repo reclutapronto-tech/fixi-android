@@ -96,3 +96,27 @@ import kotlinx.serialization.Serializable
     val marketingOptIn: Boolean = false,
 )
 
+@Serializable data class Device(
+    val id: String, val shopId: String, val customerId: String, val brand: String, val model: String,
+    val label: String? = null, val serialNumber: String? = null, val notes: String? = null,
+    val createdAtUtc: String, val imei: String? = null, val customerName: String? = null,
+)
+
+@Serializable data class DeviceCreateRequest(
+    val customerId: String, val brand: String, val model: String, val label: String? = null,
+    val serialNumber: String? = null, val notes: String? = null, val imei: String? = null,
+)
+
+@Serializable data class RepairOrderCreateRequest(
+    val customerId: String, val deviceId: String, val issueDescription: String, val notes: String? = null,
+    val issueCategory: String? = null, val priority: String = "Normal", val assignedTechnicianId: String? = null,
+    val promisedAtUtc: String? = null, val warrantyDays: Int? = null, val sendReceivedMessage: Boolean = false,
+)
+
+@Serializable data class ReceptionChecklistRequest(
+    val powersOn: Boolean? = null, val chargingOk: Boolean? = null, val screenOk: Boolean? = null,
+    val camerasOk: Boolean? = null, val speakersOk: Boolean? = null, val microphoneOk: Boolean? = null,
+    val buttonsOk: Boolean? = null, val faceIdOk: Boolean? = null, val fingerprintOk: Boolean? = null,
+    val cloudLock: String = "Unknown", val batteryPercent: Int? = null, val cosmeticNotes: String? = null,
+)
+

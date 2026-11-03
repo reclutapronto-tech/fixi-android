@@ -26,6 +26,15 @@ data class FixiUiState(
     val customerEmail: String = "",
     val loadingDetail: Boolean = false,
     val currentSection: FixiSection = FixiSection.Home,
+    val receivingOrder: Boolean = false,
+    val receiveCustomerId: String? = null,
+    val receiveBrand: String = "",
+    val receiveModel: String = "",
+    val receiveIssue: String = "",
+    val receiveNotes: String = "",
+    val receivePowersOn: Boolean? = null,
+    val receiveCreatedDeviceId: String? = null,
+    val receiveIdempotencyKey: String? = null,
 )
 
 enum class FixiSection(val label: String) {
@@ -45,6 +54,28 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
     fun onCustomerName(value: String) = _state.update { it.copy(customerName = value, error = null) }
     fun onCustomerPhone(value: String) = _state.update { it.copy(customerPhone = value, error = null) }
     fun onCustomerEmail(value: String) = _state.update { it.copy(customerEmail = value, error = null) }
+    fun onReceiveCustomer(id: String) = _state.update { it.copy(receiveCustomerId = id, receiveCreatedDeviceId = null, error = null) }
+    fun onReceiveBrand(value: String) = _state.update { it.copy(receiveBrand = value, receiveCreatedDeviceId = null, error = null) }
+    fun onReceiveModel(value: String) = _state.update { it.copy(receiveModel = value, receiveCreatedDeviceId = null, error = null) }
+    fun onReceiveIssue(value: String) = _state.update { it.copy(receiveIssue = value, error = null) }
+    fun onReceiveNotes(value: String) = _state.update { it.copy(receiveNotes = value, error = null) }
+    fun onReceivePowersOn(value: Boolean?) = _state.update { it.copy(receivePowersOn = value, error = null) }
+    fun startReception() = execute {
+        require("orders.manage" in _state.value.account?.permissions.orEmpty()) { "Tu usuario no tiene permiso para recibir equipos." }
+        val customerList = client.api.customers(take = 50).requireData()
+        _state.update { it.copy(customers = customerList, receivingOrder = true, receiveCustomerId = null, receiveBrand = "", receiveModel = "", receiveIssue = "", receiveNotes = "", receivePowersOn = null, receiveCreatedDeviceId = null, receiveIdempotencyKey = java.util.UUID.randomUUID().toString(), busy = false) }
+    }
+    fun cancelReception() = _state.update { it.copy(receivingOrder = false, error = null) }
+    fun receiveOrder() = execute {
+        require("orders.manage" in _state.value.account?.permissions.orEmpty()) { "Tu usuario no tiene permiso para recibir equipos." }
+        val customerId = requireNotNull(_state.value.receiveCustomerId) { "Selecciona un cliente." }
+        val deviceId = _state.value.receiveCreatedDeviceId ?: client.api.createDevice(DeviceCreateRequest(customerId, _state.value.receiveBrand.trim(), _state.value.receiveModel.trim())).requireData().id.also { id -> _state.update { it.copy(receiveCreatedDeviceId = id) } }
+        val idempotencyKey = requireNotNull(_state.value.receiveIdempotencyKey) { "Inicia nuevamente la recepción para crear la orden." }
+        val order = client.api.createOrder(idempotencyKey, RepairOrderCreateRequest(customerId, deviceId, _state.value.receiveIssue.trim(), _state.value.receiveNotes.trim().ifBlank { null })).requireData()
+        val checklistSaved = runCatching { client.api.saveReceptionChecklist(order.id, ReceptionChecklistRequest(powersOn = _state.value.receivePowersOn)).requireData() }.isSuccess
+        _state.update { it.copy(receivingOrder = false, receiveIdempotencyKey = null, selectedOrder = order, busy = false, error = if (checklistSaved) null else "La orden ${order.code} se creó, pero no se pudo guardar el estado físico del equipo.", orders = listOf(order) + it.orders) }
+        runCatching { refreshListAndSummary() }
+    }
     fun selectSection(section: FixiSection) {
         _state.update { it.copy(currentSection = section, error = null) }
         when (section) {

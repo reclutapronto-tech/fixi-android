@@ -4,6 +4,7 @@ import okhttp3.MultipartBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.Multipart
 import retrofit2.http.POST
 import retrofit2.http.Part
@@ -20,6 +21,10 @@ interface FixiApi {
     @GET("dashboard/summary") suspend fun dashboard(): Response<ApiEnvelope<DashboardSummary>>
     @GET("customers") suspend fun customers(@Query("q") query: String? = null, @Query("skip") skip: Int = 0, @Query("take") take: Int = 50): Response<ApiEnvelope<List<Customer>>>
     @POST("customers") suspend fun createCustomer(@Body body: CustomerCreateRequest): Response<ApiEnvelope<Customer>>
+    @GET("devices") suspend fun devices(@Query("customerId") customerId: String, @Query("skip") skip: Int = 0, @Query("take") take: Int = 50): Response<ApiEnvelope<List<Device>>>
+    @POST("devices") suspend fun createDevice(@Body body: DeviceCreateRequest): Response<ApiEnvelope<Device>>
+    @POST("orders") suspend fun createOrder(@Header("Idempotency-Key") idempotencyKey: String, @Body body: RepairOrderCreateRequest): Response<ApiEnvelope<RepairOrder>>
+    @retrofit2.http.PUT("orders/{id}/checklist") suspend fun saveReceptionChecklist(@Path("id") id: String, @Body body: ReceptionChecklistRequest): Response<ApiEnvelope<kotlinx.serialization.json.JsonElement>>
     @GET("orders") suspend fun orders(@Query("q") query: String? = null, @Query("onlyOpen") onlyOpen: Boolean? = true, @Query("mine") mine: Boolean? = null, @Query("skip") skip: Int = 0, @Query("take") take: Int = 50): Response<ApiEnvelope<List<RepairOrder>>>
     @GET("orders/{id}") suspend fun order(@Path("id") id: String): Response<ApiEnvelope<RepairOrder>>
     @GET("orders/{id}/history") suspend fun orderHistory(@Path("id") id: String): Response<ApiEnvelope<List<OrderHistoryItem>>>

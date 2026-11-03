@@ -11,6 +11,7 @@ Fixora se mantiene como proyecto Android separado y su cliente visible fue susti
 - Identidad, rol, lista de talleres/sucursales accesibles y permisos salen de `/auth/me` y del token; el cambio de sucursal usa `/auth/switch-shop`.
 - Dashboard real, listado de órdenes abiertas, búsqueda, detalle, historial y transición de estado. Para `Tech`, la cola usa `mine=true` y el contador usa `myOpenOrders`.
 - Directorio móvil de clientes con búsqueda y alta real mediante `GET /customers` y `POST /customers`; alta visible solo con `orders.manage`.
+- Recepción inicial de equipos: selecciona un cliente existente, crea el dispositivo y la orden con `Idempotency-Key`, y guarda el estado “enciende” en el checklist real. Si el checklist falla después del alta, la orden se conserva y el error se informa; no se repite automáticamente la creación.
 - Las operaciones de estado se muestran según `orders.work`/`sales`; el backend mantiene la autorización final y el ámbito `shopId` del token.
 - Tema Material 3 claro/oscuro del sistema y estados básicos de carga, vacío y error.
 
@@ -39,7 +40,7 @@ Las respuestas JSON se mapean desde `ApiResponse<T>.data`; errores usan Problem 
 | Módulo | Estado / dependencia |
 |---|---|
 | Clientes | Directorio y alta Android conectados; detalle 360, edición, duplicados, paginación y pruebas integradas pendientes |
-| Recepción y dispositivos | `OrdersController`, `DevicesController`, checklist real; falta flujo de captura |
+| Recepción y dispositivos | Alta inicial cliente→equipo→orden y checklist de encendido conectados; editar/consultar equipos, checklist completo, asignación, fotos y firma pendientes |
 | Diagnóstico, técnicos y asignación | Orden expone plan/usuario asignable y notas; falta UI, sin entidad de técnico separada |
 | Evidencia fotográfica | Endpoint multipart existe; falta picker/cámara, compresión y verificación de descarga |
 | Inventario/movimientos | `InventoryController` real; falta UI, barcode y validación de concurrencia en móvil |
