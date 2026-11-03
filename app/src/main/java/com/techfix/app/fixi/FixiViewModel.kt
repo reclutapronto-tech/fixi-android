@@ -245,7 +245,12 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
         ) }
     }
     fun cancelReception() = _state.update { it.copy(receivingOrder = false, error = null) }
-    fun receiveOrder() : Job {
+    fun submitReception() {
+        Log.i("FixiReception", "submit callback received scopeActive=${shopRequestsJob.isActive}")
+        receiveOrder()
+    }
+
+    fun receiveOrder(): Job {
         receptionTrace("scheduled scopeActive=${shopRequestsJob.isActive}")
         return execute {
         receptionTrace("started")

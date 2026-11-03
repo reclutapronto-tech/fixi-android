@@ -82,6 +82,10 @@ class FixiApiWorkflowTest {
         assertEquals(issue, receptionDraft.receiveIssue)
         assertEquals(true, receptionDraft.receivePowersOn)
         compose.onNodeWithTag("receive_order_submit").performScrollTo().assertIsEnabled().performClick()
+        compose.waitUntil(5_000) {
+            val current = viewModel.state.value
+            current.busy || current.selectedOrder != null || current.error != null
+        }
         val afterSubmitClick = viewModel.state.value
         Log.i("FixiApiWorkflowTest", "reception-submit busy=${afterSubmitClick.busy} selected=${afterSubmitClick.selectedOrder != null} errorPresent=${afterSubmitClick.error != null}")
         compose.waitUntil(60_000) {
@@ -97,6 +101,14 @@ class FixiApiWorkflowTest {
         assertEquals(customerName, created!!.getString("customerName"))
         assertEquals(account.shopId, created.getString("shopId"))
         val orderId = created.getString("id")
+        val devices = request("GET", "devices?customerId=$customerId", account.accessToken).getJSONArray("data")
+        val createdDevice = (0 until devices.length()).map(devices::getJSONObject).firstOrNull { it.optString("model") == model }
+        assertTrue("Device submitted from Android must be persisted by the real API", createdDevice != null)
+        assertEquals(customerId, createdDevice!!.getString("customerId"))
+        assertEquals(account.shopId, createdDevice.getString("shopId"))
+        val recoveredOrder = request("GET", "orders/$orderId", account.accessToken).getJSONObject("data")
+        assertEquals(orderId, recoveredOrder.getString("id"))
+        assertEquals(customerName, recoveredOrder.getString("customerName"))
         val orderCode = receptionResult.selectedOrder!!.code
         val checklist = request("GET", "orders/$orderId/checklist", account.accessToken).getJSONObject("data")
         assertTrue("Reception checklist value must persist on the same order", checklist.getBoolean("powersOn"))
