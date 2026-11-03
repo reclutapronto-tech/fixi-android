@@ -2,6 +2,7 @@ package com.techfix.app.fixi
 
 import android.app.Application
 import android.net.Uri
+import androidx.core.content.FileProvider
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.techfix.app.BuildConfig
@@ -13,8 +14,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.File
 
 data class FixiUiState(
     val busy: Boolean = true,
@@ -27,12 +32,50 @@ data class FixiUiState(
     val selectedTechnicianId: String? = null,
     val showOrderBoard: Boolean = false,
     val customers: List<Customer> = emptyList(),
+    val customersHasMore: Boolean = false,
+    val customerSummary: CustomerSummary? = null,
+    val editingCustomer: Boolean = false,
+    val editingDevice: Device? = null,
+    val deviceBrandDraft: String = "",
+    val deviceModelDraft: String = "",
+    val deviceLabelDraft: String = "",
+    val deviceSerialDraft: String = "",
+    val deviceImeiDraft: String = "",
+    val deviceNotesDraft: String = "",
     val inventory: List<InventoryItem> = emptyList(),
+    val inventoryHasMore: Boolean = false,
+    val inventoryAdjustmentItem: InventoryItem? = null,
+    val inventoryAdjustments: List<InventoryAdjustment> = emptyList(),
+    val inventoryAdjustmentType: String = "Manual",
+    val inventoryAdjustmentDelta: String = "",
+    val inventoryAdjustmentReason: String = "",
+    val ordersHasMore: Boolean = false,
     val selectedOrder: RepairOrder? = null,
+    val statusWhatsAppUrl: String? = null,
+    val editingOrder: Boolean = false,
+    val orderIssueDraft: String = "",
+    val orderNotesDraft: String = "",
+    val orderWarrantyDaysDraft: String = "",
+    val warrantyClaimDescription: String = "",
+    val warrantyClaimNotes: String = "",
+    val warrantyClaimEditorVisible: Boolean = false,
     val history: List<OrderHistoryItem> = emptyList(),
     val orderNotes: List<RepairOrderNote> = emptyList(),
     val orderEvidence: List<OrderEvidence> = emptyList(),
+    val orderQuotes: List<RepairQuote> = emptyList(),
+    val orderFinancials: OrderFinancials? = null,
+    val orderPayments: List<OrderPayment> = emptyList(),
+    val sharePdfUri: String? = null,
+    val quoteDescription: String = "Mano de obra",
+    val quotePrice: String = "",
+    val quoteKind: String = "Labor",
+    val quoteEditorVisible: Boolean = false,
+    val paymentAmount: String = "",
+    val paymentMethod: String = "Cash",
+    val paymentReference: String = "",
+    val paymentEditorVisible: Boolean = false,
     val receptionChecklist: ReceptionChecklistRequest = ReceptionChecklistRequest(),
+    val qaChecklist: QaChecklistRequest = QaChecklistRequest(),
     val newOrderNote: String = "",
     val email: String = "",
     val password: String = "",
@@ -40,8 +83,41 @@ data class FixiUiState(
     val customerName: String = "",
     val customerPhone: String = "",
     val customerEmail: String = "",
+    val customerAddress: String = "",
+    val customerNotes: String = "",
     val loadingDetail: Boolean = false,
     val currentSection: FixiSection = FixiSection.Home,
+    val reportsVisible: Boolean = false,
+    val purchasingVisible: Boolean = false,
+    val suppliers: List<Supplier> = emptyList(),
+    val purchaseOrders: List<PurchaseOrder> = emptyList(),
+    val purchaseReceiptQuantities: Map<String, String> = emptyMap(),
+    val cashVisible: Boolean = false,
+    val cashSession: CashSession? = null,
+    val cashOpeningAmount: String = "",
+    val cashCurrency: String = "",
+    val cashNotes: String = "",
+    val cashMovementAmount: String = "",
+    val cashMovementType: String = "Income",
+    val cashMovementMethod: String = "Cash",
+    val cashMovementDescription: String = "",
+    val cashMovementCategory: String = "",
+    val cashClosingCount: String = "",
+    val cashClosingNotes: String = "",
+    val posVisible: Boolean = false,
+    val posSearch: String = "",
+    val posCatalog: List<PosCatalogItem> = emptyList(),
+    val posCustomers: List<Customer> = emptyList(),
+    val posCustomerId: String? = null,
+    val posCurrency: String = "",
+    val posCart: List<PosCartLine> = emptyList(),
+    val posPaymentMethod: String = "Cash",
+    val posPaymentReference: String = "",
+    val posPendingSale: PendingPosSale? = null,
+    val posLastSale: CreatedSale? = null,
+    val revenueReport: RevenueReport? = null,
+    val repairTimesReport: RepairTimesReport? = null,
+    val quoteStatsReport: QuoteStatsReport? = null,
     val receivingOrder: Boolean = false,
     val receiveCustomerId: String? = null,
     val receiveBrand: String = "",
@@ -68,14 +144,50 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
     private var shopRequestsJob = SupervisorJob(viewModelScope.coroutineContext[Job])
     private var shopRequests = CoroutineScope(viewModelScope.coroutineContext + shopRequestsJob)
     private var switchingShopJob: Job? = null
+    private val paymentMutex = Mutex()
+    private val stockReceiptMutex = Mutex()
+    private val inventoryAdjustmentMutex = Mutex()
+    private val posMutex = Mutex()
+    private var searchDebounceJob: Job? = null
 
     init { restoreSession() }
 
     fun onEmail(value: String) = _state.update { it.copy(email = value, error = null) }
     fun onPassword(value: String) = _state.update { it.copy(password = value, error = null) }
-    fun onQuery(value: String) = _state.update { it.copy(query = value) }
+    fun onQuery(value: String) {
+        _state.update { it.copy(query = value) }
+        searchDebounceJob?.cancel()
+        searchDebounceJob = viewModelScope.launch {
+            delay(400)
+            when (_state.value.currentSection) {
+                FixiSection.Orders -> if (_state.value.showOrderBoard) loadOrderBoard() else searchOrders()
+                FixiSection.Customers -> loadCustomers()
+                FixiSection.Inventory -> loadInventory()
+                else -> Unit
+            }
+        }
+    }
     fun onTechnicianSelected(id: String?) = _state.update { it.copy(selectedTechnicianId = id) }
     fun onNewOrderNote(value: String) = _state.update { it.copy(newOrderNote = value, error = null) }
+    fun onQuoteDescription(value: String) = _state.update { it.copy(quoteDescription = value, error = null) }
+    fun onQuotePrice(value: String) = _state.update { it.copy(quotePrice = value, error = null) }
+    fun onQuoteKind(value: String) = _state.update { it.copy(quoteKind = value, error = null) }
+    fun onPaymentAmount(value: String) = _state.update { it.copy(paymentAmount = value, error = null) }
+    fun onPaymentMethod(value: String) = _state.update { it.copy(paymentMethod = value, error = null) }
+    fun onPaymentReference(value: String) = _state.update { it.copy(paymentReference = value, error = null) }
+    fun onOrderIssueDraft(value: String) = _state.update { it.copy(orderIssueDraft = value, error = null) }
+    fun onOrderNotesDraft(value: String) = _state.update { it.copy(orderNotesDraft = value, error = null) }
+    fun onOrderWarrantyDaysDraft(value: String) = _state.update { it.copy(orderWarrantyDaysDraft = value, error = null) }
+    fun onWarrantyClaimDescription(value: String) = _state.update { it.copy(warrantyClaimDescription = value, error = null) }
+    fun onWarrantyClaimNotes(value: String) = _state.update { it.copy(warrantyClaimNotes = value, error = null) }
+    fun beginOrderEdit() {
+        val order = _state.value.selectedOrder ?: return
+        _state.update { it.copy(editingOrder = true, orderIssueDraft = order.issueDescription, orderNotesDraft = order.notes.orEmpty(), orderWarrantyDaysDraft = order.warrantyDays?.toString().orEmpty()) }
+    }
+    fun cancelOrderEdit() = _state.update { it.copy(editingOrder = false, error = null) }
+    fun toggleWarrantyClaimEditor() = _state.update { it.copy(warrantyClaimEditorVisible = !it.warrantyClaimEditorVisible, error = null) }
+    fun toggleQuoteEditor() = _state.update { it.copy(quoteEditorVisible = !it.quoteEditorVisible, error = null) }
+    fun togglePaymentEditor() = _state.update { it.copy(paymentEditorVisible = !it.paymentEditorVisible, error = null) }
     fun toggleOrderBoard() {
         val show = !_state.value.showOrderBoard
         _state.update { it.copy(showOrderBoard = show) }
@@ -89,6 +201,8 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
     fun onCustomerName(value: String) = _state.update { it.copy(customerName = value, error = null) }
     fun onCustomerPhone(value: String) = _state.update { it.copy(customerPhone = value, error = null) }
     fun onCustomerEmail(value: String) = _state.update { it.copy(customerEmail = value, error = null) }
+    fun onCustomerAddress(value: String) = _state.update { it.copy(customerAddress = value, error = null) }
+    fun onCustomerNotes(value: String) = _state.update { it.copy(customerNotes = value, error = null) }
     fun onReceiveCustomer(id: String) = _state.update { if (it.receiveCreatedDeviceId != null) it.copy(error = "El equipo ya se registró para otro cliente y no se puede cambiar.") else it.copy(receiveCustomerId = id, error = null) }
     fun onReceiveBrand(value: String) = _state.update { if (it.receiveCreatedDeviceId != null) it.copy(error = "El equipo ya se registró. No cambies sus datos mientras se recupera la orden.") else it.copy(receiveBrand = value, error = null) }
     fun onReceiveModel(value: String) = _state.update { if (it.receiveCreatedDeviceId != null) it.copy(error = "El equipo ya se registró. No cambies sus datos mientras se recupera la orden.") else it.copy(receiveModel = value, error = null) }
@@ -218,15 +332,333 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun openReports() {
+        _state.update { it.copy(reportsVisible = true, error = null) }
+        loadReports()
+    }
+
+    fun closeReports() = _state.update { it.copy(reportsVisible = false, error = null) }
+
+    fun openPurchasing() {
+        _state.update { it.copy(purchasingVisible = true, error = null) }
+        loadPurchasing()
+    }
+
+    fun closePurchasing() = _state.update { it.copy(purchasingVisible = false, error = null) }
+
+    fun openCashRegister() {
+        _state.update { it.copy(cashVisible = true, posVisible = false, error = null) }
+        loadCashRegister()
+    }
+
+    fun closeCashRegisterScreen() = _state.update { it.copy(cashVisible = false, error = null) }
+    fun onCashOpeningAmount(value: String) = _state.update { it.copy(cashOpeningAmount = value, error = null) }
+    fun onCashCurrency(value: String) = _state.update { it.copy(cashCurrency = value.uppercase().take(3), error = null) }
+    fun onCashNotes(value: String) = _state.update { it.copy(cashNotes = value, error = null) }
+    fun onCashMovementAmount(value: String) = _state.update { it.copy(cashMovementAmount = value, error = null) }
+    fun onCashMovementType(value: String) = _state.update { it.copy(cashMovementType = value, error = null) }
+    fun onCashMovementMethod(value: String) = _state.update { it.copy(cashMovementMethod = value, error = null) }
+    fun onCashMovementDescription(value: String) = _state.update { it.copy(cashMovementDescription = value, error = null) }
+    fun onCashMovementCategory(value: String) = _state.update { it.copy(cashMovementCategory = value, error = null) }
+    fun onCashClosingCount(value: String) = _state.update { it.copy(cashClosingCount = value, error = null) }
+    fun onCashClosingNotes(value: String) = _state.update { it.copy(cashClosingNotes = value, error = null) }
+
+    fun openPos() {
+        _state.update { it.copy(posVisible = true, error = null, posLastSale = null) }
+        loadPos()
+    }
+    fun closePos() = _state.update { it.copy(posVisible = false, error = null) }
+    fun onPosSearch(value: String) {
+        _state.update { it.copy(posSearch = value, error = null) }
+        searchDebounceJob?.cancel()
+        searchDebounceJob = viewModelScope.launch {
+            delay(350)
+            if (_state.value.posVisible && _state.value.posPendingSale == null) searchPosCatalog()
+        }
+    }
+    fun onPosCurrency(value: String) = _state.update { it.copy(posCurrency = value.uppercase().take(3), error = null) }
+    fun onPosCustomer(value: String?) = _state.update { it.copy(posCustomerId = value, error = null) }
+    fun onPosPaymentMethod(value: String) = _state.update { it.copy(posPaymentMethod = value, error = null) }
+    fun onPosPaymentReference(value: String) = _state.update { it.copy(posPaymentReference = value, error = null) }
+
+    fun loadPos() = execute {
+        val account = requireNotNull(_state.value.account)
+        require("sales" in account.permissions) { "Tu usuario no tiene permiso para usar el punto de venta." }
+        val catalog = client.api.salesCatalog(take = 60).requireData()
+        val customers = client.api.customers(take = 100).requireData()
+        val cashSession = client.api.currentCashSession().requireNullableData()
+        val pending = client.session.pendingPosSale()?.takeIf { it.userId == account.user.id && it.shopId == account.user.shopId }
+        val cart = pending?.body?.lines.orEmpty().mapNotNull { line ->
+            val itemId = line.inventoryItemId ?: return@mapNotNull null
+            val item = catalog.firstOrNull { it.id == itemId } ?: PosCatalogItem(itemId, "", name = line.description ?: "Artículo", salePrice = line.unitPrice, currency = pending.body.currency, trackStock = false, available = 0)
+            PosCartLine(item, line.quantity)
+        }
+        _state.update { it.copy(posVisible = true, posCatalog = catalog, posCustomers = customers, cashSession = cashSession, posPendingSale = pending, posCart = cart, posCurrency = pending?.body?.currency ?: it.posCurrency, posCustomerId = pending?.body?.customerId ?: it.posCustomerId, posPaymentMethod = pending?.body?.payments?.firstOrNull()?.method ?: it.posPaymentMethod, posPaymentReference = pending?.body?.payments?.firstOrNull()?.reference.orEmpty(), busy = false, error = null) }
+    }
+
+    fun searchPosCatalog() = execute {
+        val result = client.api.salesCatalog(query = _state.value.posSearch.ifBlank { null }, take = 60).requireData()
+        _state.update { it.copy(posCatalog = result, busy = false, error = null) }
+    }
+
+    fun addPosItem(item: PosCatalogItem) = _state.update { current ->
+        if (current.posPendingSale != null) return@update current.copy(error = "Primero recupera el cobro pendiente.")
+        if (item.salePrice == null) return@update current.copy(error = "El artículo no tiene precio de venta configurado en RepairShop.")
+        val currency = current.posCurrency.ifBlank { item.currency.orEmpty() }
+        if (item.currency != null && currency.isNotBlank() && item.currency != currency) return@update current.copy(error = "El carrito debe usar una sola moneda.")
+        val existing = current.posCart.firstOrNull { it.item.id == item.id }
+        val nextQuantity = (existing?.quantity ?: 0) + 1
+        if (item.trackStock && nextQuantity > item.available) return@update current.copy(error = "Existencia insuficiente. Disponible: ${item.available}.")
+        val next = if (existing == null) current.posCart + PosCartLine(item, 1) else current.posCart.map { if (it.item.id == item.id) it.copy(quantity = nextQuantity) else it }
+        current.copy(posCurrency = currency, posCart = next, error = null)
+    }
+
+    fun changePosQuantity(itemId: String, quantity: Int) = _state.update { current ->
+        if (current.posPendingSale != null) return@update current
+        val line = current.posCart.firstOrNull { it.item.id == itemId } ?: return@update current
+        if (quantity <= 0) current.copy(posCart = current.posCart.filterNot { it.item.id == itemId })
+        else if (line.item.trackStock && quantity > line.item.available) current.copy(error = "Existencia insuficiente. Disponible: ${line.item.available}.")
+        else current.copy(posCart = current.posCart.map { if (it.item.id == itemId) it.copy(quantity = quantity) else it }, error = null)
+    }
+
+    fun checkoutPos() = execute { posMutex.withLock {
+        val account = requireNotNull(_state.value.account)
+        require("sales" in account.permissions) { "Tu usuario no tiene permiso para cobrar ventas." }
+        val existing = client.session.pendingPosSale()
+        val pending = when {
+            existing == null -> {
+                val current = _state.value
+                require(current.posCart.isNotEmpty()) { "Agrega al menos un producto al carrito." }
+                val currency = current.posCurrency.ifBlank { current.posCart.first().item.currency.orEmpty() }
+                require(currency.length == 3) { "Los productos deben tener una moneda de venta configurada." }
+                require(current.posCart.all { it.item.salePrice != null && (it.item.currency == null || it.item.currency == currency) }) { "El carrito contiene artículos sin precio o en otra moneda." }
+                val total = current.posCart.sumOf { it.quantity * requireNotNull(it.item.salePrice) }
+                require(total > 0) { "El total de la venta debe ser mayor que cero." }
+                val method = current.posPaymentMethod
+                require(method in setOf("Cash", "Transfer", "Card", "MercadoPago", "Other")) { "Selecciona un medio de pago válido." }
+                val body = CreateSaleRequest(
+                    lines = current.posCart.map { SaleLineRequest(it.item.id, quantity = it.quantity, unitPrice = it.item.salePrice) },
+                    payments = listOf(SalePaymentRequest(method, total, current.posPaymentReference.trim().ifBlank { null })),
+                    customerId = current.posCustomerId,
+                    currency = currency,
+                )
+                PendingPosSale(account.user.id, account.user.shopId, body, java.util.UUID.randomUUID().toString(), System.currentTimeMillis())
+            }
+            existing.userId != account.user.id || existing.shopId != account.user.shopId -> error("Hay un cobro pendiente de otra cuenta o sucursal. Recupera esa operación antes de cobrar otra venta.")
+            System.currentTimeMillis() - existing.startedAtEpochMillis >= ORDER_IDEMPOTENCY_WINDOW_MILLIS -> error("La clave de cobro superó 24 horas. Verifica las ventas en Fixi Web antes de volver a enviar.")
+            else -> existing
+        }
+        client.session.savePendingPosSale(pending)
+        val sale = try {
+            client.api.createSale(pending.idempotencyKey, pending.body).requireData()
+        } catch (error: ApiException) {
+            if (error.statusCode in setOf(400, 403, 404, 422)) client.session.clearPendingPosSale()
+            throw error
+        }
+        client.session.clearPendingPosSale()
+        val catalog = client.api.salesCatalog(take = 60).requireData()
+        _state.update { it.copy(posPendingSale = null, posLastSale = sale, posCart = emptyList(), posPaymentReference = "", posCatalog = catalog, busy = false, error = null) }
+    } }
+
+    fun loadCashRegister() = execute {
+        require("sales" in _state.value.account?.permissions.orEmpty()) { "Tu usuario no tiene permiso para consultar caja." }
+        val session = client.api.currentCashSession().requireNullableData()
+        val account = requireNotNull(_state.value.account)
+        val pending = client.session.pendingCashOperation()?.takeIf { it.userId == account.user.id && it.shopId == account.user.shopId }
+        _state.update { it.copy(
+            cashVisible = true,
+            cashSession = session,
+            cashCurrency = session?.currency ?: pending?.currency ?: it.cashCurrency,
+            cashClosingCount = if (pending?.action == "close") pending.amount.toString() else session?.countedCash?.toString().orEmpty(),
+            cashOpeningAmount = if (pending?.action == "open") pending.amount.toString() else it.cashOpeningAmount,
+            cashNotes = if (pending?.action == "open") pending.notes.orEmpty() else it.cashNotes,
+            cashMovementAmount = if (pending?.action == "movement") pending.amount.toString() else it.cashMovementAmount,
+            cashMovementType = pending?.type ?: it.cashMovementType,
+            cashMovementMethod = pending?.method ?: it.cashMovementMethod,
+            cashMovementDescription = pending?.description ?: it.cashMovementDescription,
+            cashMovementCategory = pending?.category.orEmpty().ifBlank { it.cashMovementCategory },
+            cashClosingNotes = if (pending?.action == "close") pending.notes.orEmpty() else it.cashClosingNotes,
+            busy = false,
+            error = null,
+        ) }
+    }
+
+    fun openCashSession() = execute {
+        val account = requireNotNull(_state.value.account)
+        require("sales" in account.permissions) { "Tu usuario no tiene permiso para abrir caja." }
+        val amount = _state.value.cashOpeningAmount.trim().replace(',', '.').toDoubleOrNull()
+        val currency = _state.value.cashCurrency.trim()
+        require(amount != null && amount >= 0.0) { "Captura un fondo inicial válido." }
+        require(currency.length == 3) { "Captura la moneda de tres letras usada por la sucursal." }
+        val notes = _state.value.cashNotes.trim().ifBlank { null }
+        val pending = prepareCashOperation(account, "open", null, amount, currency, null, null, null, null, notes)
+        val session = client.api.openCashSession(pending.idempotencyKey, OpenCashSessionRequest(amount, currency, notes)).requireData()
+        client.session.clearPendingCashOperation()
+        _state.update { it.copy(cashSession = session, cashOpeningAmount = "", cashNotes = "", busy = false, error = null) }
+    }
+
+    fun addCashMovement() = execute {
+        val account = requireNotNull(_state.value.account)
+        val session = requireNotNull(_state.value.cashSession) { "No hay una caja abierta." }
+        require("sales" in account.permissions) { "Tu usuario no tiene permiso para registrar movimientos de caja." }
+        val amount = _state.value.cashMovementAmount.trim().replace(',', '.').toDoubleOrNull()
+        val type = _state.value.cashMovementType
+        val method = _state.value.cashMovementMethod
+        val description = _state.value.cashMovementDescription.trim()
+        val category = _state.value.cashMovementCategory.trim().ifBlank { null }
+        require(amount != null && amount > 0.0) { "Captura un monto mayor que cero." }
+        require(type in setOf("Income", "Expense", "Withdrawal")) { "Selecciona ingreso, egreso o retiro." }
+        require(method in setOf("Cash", "Transfer", "Card", "MercadoPago", "Other")) { "Selecciona un medio de pago válido." }
+        require(description.length >= 2) { "Describe el movimiento." }
+        val pending = prepareCashOperation(account, "movement", session.id, amount, session.currency, type, method, description, category, null)
+        client.api.addCashMovement(pending.idempotencyKey, AddCashMovementRequest(type, amount, method, session.currency, description, category)).requireData()
+        client.session.clearPendingCashOperation()
+        val updated = client.api.currentCashSession().requireNullableData()
+        _state.update { it.copy(cashSession = updated, cashMovementAmount = "", cashMovementDescription = "", cashMovementCategory = "", busy = false, error = null) }
+    }
+
+    fun closeCashSession() = execute {
+        val account = requireNotNull(_state.value.account)
+        val session = requireNotNull(_state.value.cashSession) { "No hay una caja abierta." }
+        require("sales" in account.permissions) { "Tu usuario no tiene permiso para cerrar caja." }
+        val amount = _state.value.cashClosingCount.trim().replace(',', '.').toDoubleOrNull()
+        require(amount != null && amount >= 0.0) { "Captura el efectivo contado." }
+        val notes = _state.value.cashClosingNotes.trim().ifBlank { null }
+        val pending = prepareCashOperation(account, "close", session.id, amount, session.currency, null, null, null, null, notes)
+        val closed = client.api.closeCashSession(pending.idempotencyKey, CloseCashSessionRequest(amount, notes = notes)).requireData()
+        client.session.clearPendingCashOperation()
+        _state.update { it.copy(cashSession = closed, cashClosingNotes = "", busy = false, error = null) }
+    }
+
+    @Synchronized
+    private fun prepareCashOperation(account: LoginResponse, action: String, sessionId: String?, amount: Double, currency: String?, type: String?, method: String?, description: String?, category: String?, notes: String?): PendingCashOperation {
+        val existing = client.session.pendingCashOperation()
+        val pending = when {
+            existing == null -> PendingCashOperation(action, account.user.id, account.user.shopId, sessionId, amount, currency, type, method, description, category, notes, java.util.UUID.randomUUID().toString(), System.currentTimeMillis())
+            existing.userId != account.user.id || existing.shopId != account.user.shopId || existing.action != action || existing.sessionId != sessionId -> error("Hay una operación de caja de resultado incierto. Verifica la caja en Fixi Web antes de empezar otra.")
+            existing.amount != amount || existing.currency != currency || existing.type != type || existing.method != method || existing.description != description || existing.category != category || existing.notes != notes -> error("La operación de caja tiene resultado incierto. Conserva los mismos datos y reintenta con la clave original.")
+            System.currentTimeMillis() - existing.startedAtEpochMillis >= ORDER_IDEMPOTENCY_WINDOW_MILLIS -> error("La clave de caja superó 24 horas. Verifica los movimientos en Fixi Web antes de volver a enviar.")
+            else -> existing
+        }
+        client.session.savePendingCashOperation(pending)
+        return pending
+    }
+
+    fun loadPurchasing() = execute {
+        require("inventory.manage" in _state.value.account?.permissions.orEmpty()) { "Tu usuario no tiene permiso para consultar compras y proveedores." }
+        val suppliers = client.api.suppliers(take = 100).requireData()
+        val purchaseOrders = client.api.purchaseOrders(take = 50).requireData()
+        val user = requireNotNull(_state.value.account?.user)
+        val pending = client.session.pendingPurchaseReceipt()?.takeIf { it.userId == user.id && it.shopId == user.shopId }
+        val quantities = pending?.lines?.associate { it.lineId to it.quantity.toString() }.orEmpty()
+        _state.update { it.copy(purchasingVisible = true, suppliers = suppliers, purchaseOrders = purchaseOrders, purchaseReceiptQuantities = quantities, busy = false, error = null) }
+    }
+
+    fun onPurchaseReceiptQuantity(lineId: String, quantity: String) = _state.update {
+        it.copy(purchaseReceiptQuantities = it.purchaseReceiptQuantities + (lineId to quantity), error = null)
+    }
+
+    fun markPurchaseOrdered(orderId: String) = execute {
+        require("inventory.manage" in _state.value.account?.permissions.orEmpty()) { "Tu usuario no tiene permiso para gestionar compras." }
+        client.api.markPurchaseOrderOrdered(orderId).requireData()
+        val orders = client.api.purchaseOrders(take = 50).requireData()
+        _state.update { it.copy(purchaseOrders = orders, busy = false, error = null) }
+    }
+
+    fun receivePurchaseGoods(order: PurchaseOrder) = execute { stockReceiptMutex.withLock {
+        val account = requireNotNull(_state.value.account)
+        require("inventory.manage" in account.permissions) { "Tu usuario no tiene permiso para recibir mercancía." }
+        val lines = order.lines.mapNotNull { line ->
+            val input = _state.value.purchaseReceiptQuantities[line.id]?.trim()?.toIntOrNull() ?: 0
+            if (input == 0) null else {
+                require(input > 0 && input <= line.quantity - line.receivedQuantity) { "La cantidad recibida excede lo pendiente para ${line.description}." }
+                ReceivePurchaseOrderLine(line.id, input)
+            }
+        }
+        require(lines.isNotEmpty()) { "Captura la cantidad recibida en al menos una línea." }
+        val existing = client.session.pendingPurchaseReceipt()
+        val pending = when {
+            existing == null -> PendingPurchaseReceipt(account.user.id, account.user.shopId, order.id, lines, java.util.UUID.randomUUID().toString(), System.currentTimeMillis())
+            existing.userId != account.user.id || existing.shopId != account.user.shopId || existing.orderId != order.id -> error("Hay una recepción de compra pendiente de otra sucursal o compra. Recupera esa operación antes de continuar.")
+            existing.lines != lines -> error("La respuesta de una recepción es incierta. Conserva las mismas cantidades para reintentar con la clave original.")
+            System.currentTimeMillis() - existing.startedAtEpochMillis >= ORDER_IDEMPOTENCY_WINDOW_MILLIS -> error("La clave de recepción superó 24 horas. Verifica la compra en Fixi Web antes de volver a enviar.")
+            else -> existing
+        }
+        client.session.savePendingPurchaseReceipt(pending)
+        client.api.receivePurchaseOrder(order.id, pending.idempotencyKey, ReceivePurchaseOrderRequest(pending.lines)).requireData()
+        client.session.clearPendingPurchaseReceipt()
+        val orders = client.api.purchaseOrders(take = 50).requireData()
+        _state.update { it.copy(purchaseOrders = orders, purchaseReceiptQuantities = emptyMap(), busy = false, error = null) }
+    } }
+
+    fun loadReports() = execute {
+        require("reports" in _state.value.account?.permissions.orEmpty()) { "Tu usuario no tiene permiso para consultar reportes." }
+        val to = java.time.Instant.now().toString()
+        val from = java.time.Instant.now().minus(java.time.Duration.ofDays(30)).toString()
+        val revenue = client.api.revenueReport(from, to).requireData()
+        val repairs = client.api.repairTimesReport(from, to).requireData()
+        val quotes = client.api.quoteStatsReport(from, to).requireData()
+        _state.update { it.copy(reportsVisible = true, revenueReport = revenue, repairTimesReport = repairs, quoteStatsReport = quotes, busy = false, error = null) }
+    }
+
     fun loadCustomers() = execute {
         val result = client.api.customers(query = _state.value.query.ifBlank { null }).requireData()
-        _state.update { it.copy(customers = result, busy = false, error = null) }
+        _state.update { it.copy(customers = result, customersHasMore = result.size >= 50, busy = false, error = null) }
+    }
+
+    fun loadMoreCustomers() = execute {
+        val current = _state.value.customers
+        val result = client.api.customers(query = _state.value.query.ifBlank { null }, skip = current.size).requireData()
+        _state.update { it.copy(customers = (current + result).distinctBy(Customer::id), customersHasMore = result.size >= 50, busy = false, error = null) }
     }
 
     fun loadInventory() = execute {
         val result = client.api.inventory(query = _state.value.query.ifBlank { null }).requireData()
-        _state.update { it.copy(inventory = result, busy = false, error = null) }
+        val account = requireNotNull(_state.value.account)
+        val pending = client.session.pendingInventoryAdjustment()?.takeIf { it.userId == account.user.id && it.shopId == account.user.shopId }
+        val recoveryItem = pending?.let { client.api.inventoryItem(it.itemId).requireData() }
+        val history = recoveryItem?.let { client.api.inventoryAdjustments(it.id).requireData() }.orEmpty()
+        _state.update { it.copy(inventory = result, inventoryHasMore = result.size >= 50, inventoryAdjustmentItem = recoveryItem, inventoryAdjustments = history, inventoryAdjustmentType = pending?.type ?: it.inventoryAdjustmentType, inventoryAdjustmentDelta = pending?.deltaQuantity?.toString().orEmpty().ifBlank { it.inventoryAdjustmentDelta }, inventoryAdjustmentReason = pending?.reason.orEmpty().ifBlank { it.inventoryAdjustmentReason }, busy = false, error = null) }
     }
+
+    fun loadMoreInventory() = execute {
+        val current = _state.value.inventory
+        val result = client.api.inventory(query = _state.value.query.ifBlank { null }, skip = current.size).requireData()
+        _state.update { it.copy(inventory = (current + result).distinctBy(InventoryItem::id), inventoryHasMore = result.size >= 50, busy = false, error = null) }
+    }
+
+    fun openInventoryItem(item: InventoryItem) = execute {
+        val history = client.api.inventoryAdjustments(item.id).requireData()
+        _state.update { it.copy(inventoryAdjustmentItem = item, inventoryAdjustments = history, inventoryAdjustmentDelta = "", inventoryAdjustmentReason = "", busy = false, error = null) }
+    }
+    fun closeInventoryItem() = _state.update { it.copy(inventoryAdjustmentItem = null, inventoryAdjustments = emptyList(), error = null) }
+    fun onInventoryAdjustmentType(value: String) = _state.update { it.copy(inventoryAdjustmentType = value, error = null) }
+    fun onInventoryAdjustmentDelta(value: String) = _state.update { it.copy(inventoryAdjustmentDelta = value, error = null) }
+    fun onInventoryAdjustmentReason(value: String) = _state.update { it.copy(inventoryAdjustmentReason = value, error = null) }
+    fun submitInventoryAdjustment() = execute { inventoryAdjustmentMutex.withLock {
+        val account = requireNotNull(_state.value.account)
+        val item = requireNotNull(_state.value.inventoryAdjustmentItem)
+        require("inventory.manage" in account.permissions) { "Tu usuario no tiene permiso para ajustar inventario." }
+        require(item.trackStock) { "Este artículo no controla existencias." }
+        val delta = _state.value.inventoryAdjustmentDelta.trim().toIntOrNull()
+        val type = _state.value.inventoryAdjustmentType
+        val reason = _state.value.inventoryAdjustmentReason.trim().ifBlank { null }
+        require(delta != null && delta != 0) { "El ajuste debe ser un entero distinto de cero." }
+        require(type in setOf("Manual", "Purchase", "Correction", "Return")) { "Ese tipo de movimiento se genera desde otro flujo." }
+        val existing = client.session.pendingInventoryAdjustment()
+        val pending = when {
+            existing == null -> PendingInventoryAdjustment(account.user.id, account.user.shopId, item.id, type, delta, reason, java.util.UUID.randomUUID().toString(), System.currentTimeMillis())
+            existing.userId != account.user.id || existing.shopId != account.user.shopId || existing.itemId != item.id -> error("Hay un ajuste de resultado incierto para otro artículo o sucursal. Verifica el historial antes de iniciar otro.")
+            existing.type != type || existing.deltaQuantity != delta || existing.reason != reason -> error("El ajuste tiene respuesta incierta. Conserva el mismo tipo, cantidad y motivo para reintentar con la clave original.")
+            System.currentTimeMillis() - existing.startedAtEpochMillis >= ORDER_IDEMPOTENCY_WINDOW_MILLIS -> error("La clave del ajuste superó 24 horas. Verifica el historial del artículo en Fixi Web antes de volver a enviar.")
+            else -> existing
+        }
+        client.session.savePendingInventoryAdjustment(pending)
+        val updated = client.api.adjustInventory(item.id, pending.idempotencyKey, CreateInventoryAdjustmentRequest(type, delta, reason)).requireData()
+        client.session.clearPendingInventoryAdjustment()
+        val history = client.api.inventoryAdjustments(item.id).requireData()
+        _state.update { it.copy(inventoryAdjustmentItem = updated, inventory = it.inventory.map { current -> if (current.id == updated.id) updated else current }, inventoryAdjustments = history, inventoryAdjustmentDelta = "", inventoryAdjustmentReason = "", busy = false, error = null) }
+    } }
 
     fun createCustomer() = execute {
         require("orders.manage" in _state.value.account?.permissions.orEmpty()) { "Tu usuario no tiene permiso para registrar clientes." }
@@ -234,8 +666,63 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
             fullName = _state.value.customerName.trim(),
             phone = _state.value.customerPhone.trim(),
             email = _state.value.customerEmail.trim().ifBlank { null },
+            address = _state.value.customerAddress.trim().ifBlank { null },
+            notes = _state.value.customerNotes.trim().ifBlank { null },
         )).requireData()
-        _state.update { it.copy(customers = listOf(created) + it.customers, customerName = "", customerPhone = "", customerEmail = "", busy = false) }
+        _state.update { it.copy(customers = listOf(created) + it.customers, customerName = "", customerPhone = "", customerEmail = "", customerAddress = "", customerNotes = "", busy = false) }
+    }
+
+    fun openCustomer(id: String) = execute {
+        val summary = client.api.customerSummary(id).requireData()
+        _state.update { it.copy(customerSummary = summary, editingCustomer = false, busy = false, error = null) }
+    }
+
+    fun beginCustomerEdit() {
+        val customer = _state.value.customerSummary?.customer ?: return
+        _state.update { it.copy(editingCustomer = true, customerName = customer.fullName, customerPhone = customer.phone, customerEmail = customer.email.orEmpty(), customerAddress = customer.address.orEmpty(), customerNotes = customer.notes.orEmpty()) }
+    }
+
+    fun cancelCustomerEdit() = _state.update { it.copy(editingCustomer = false, error = null) }
+
+    fun updateCustomer() = execute {
+        require("orders.manage" in _state.value.account?.permissions.orEmpty()) { "Tu usuario no tiene permiso para editar clientes." }
+        val current = requireNotNull(_state.value.customerSummary)
+        val updated = client.api.updateCustomer(current.customer.id, CustomerUpdateRequest(
+            fullName = _state.value.customerName.trim(),
+            phone = _state.value.customerPhone.trim(),
+            email = _state.value.customerEmail.trim().ifBlank { null },
+            notes = _state.value.customerNotes.trim().ifBlank { null },
+            address = _state.value.customerAddress.trim().ifBlank { null },
+            tags = current.customer.tags,
+            notificationsOptIn = current.customer.notificationsOptIn,
+            marketingOptIn = current.customer.marketingOptIn,
+            documentType = current.customer.documentType,
+            documentNumber = current.customer.documentNumber,
+            taxCondition = current.customer.taxCondition,
+        )).requireData()
+        val refreshed = client.api.customerSummary(updated.id).requireData()
+        _state.update { it.copy(customerSummary = refreshed, editingCustomer = false, customers = it.customers.map { c -> if (c.id == updated.id) updated else c }, busy = false, error = null) }
+    }
+
+    fun closeCustomer() = _state.update { it.copy(customerSummary = null, editingCustomer = false, error = null) }
+
+    fun beginDeviceEdit(device: Device) = _state.update { it.copy(editingDevice = device, deviceBrandDraft = device.brand, deviceModelDraft = device.model, deviceLabelDraft = device.label.orEmpty(), deviceSerialDraft = device.serialNumber.orEmpty(), deviceImeiDraft = device.imei.orEmpty(), deviceNotesDraft = device.notes.orEmpty(), error = null) }
+    fun cancelDeviceEdit() = _state.update { it.copy(editingDevice = null, error = null) }
+    fun onDeviceBrandDraft(value: String) = _state.update { it.copy(deviceBrandDraft = value, error = null) }
+    fun onDeviceModelDraft(value: String) = _state.update { it.copy(deviceModelDraft = value, error = null) }
+    fun onDeviceLabelDraft(value: String) = _state.update { it.copy(deviceLabelDraft = value, error = null) }
+    fun onDeviceSerialDraft(value: String) = _state.update { it.copy(deviceSerialDraft = value, error = null) }
+    fun onDeviceImeiDraft(value: String) = _state.update { it.copy(deviceImeiDraft = value, error = null) }
+    fun onDeviceNotesDraft(value: String) = _state.update { it.copy(deviceNotesDraft = value, error = null) }
+    fun saveDeviceEdit() = execute {
+        require("orders.manage" in _state.value.account?.permissions.orEmpty()) { "Tu usuario no tiene permiso para editar equipos." }
+        val device = requireNotNull(_state.value.editingDevice)
+        val brand = _state.value.deviceBrandDraft.trim()
+        val model = _state.value.deviceModelDraft.trim()
+        require(brand.length >= 2 && model.length >= 2) { "Marca y modelo deben tener al menos 2 caracteres." }
+        client.api.updateDevice(device.id, DeviceUpdateRequest(brand, model, _state.value.deviceLabelDraft.trim().ifBlank { null }, _state.value.deviceSerialDraft.trim().ifBlank { null }, _state.value.deviceNotesDraft.trim().ifBlank { null }, _state.value.deviceImeiDraft.trim().ifBlank { null })).requireData()
+        val refreshed = client.api.customerSummary(device.customerId).requireData()
+        _state.update { it.copy(customerSummary = refreshed, editingDevice = null, busy = false, error = null) }
     }
 
     fun login() = execute {
@@ -280,24 +767,59 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
         _state.update { it.copy(account = session) }
         val summary = client.api.dashboard().requireData()
         val orders = client.api.orders(onlyOpen = true, mine = session.user.role == "Tech", take = 50).requireData()
-        _state.update { it.copy(summary = summary, orders = orders, busy = false, error = null) }
+        _state.update { it.copy(summary = summary, orders = orders, ordersHasMore = orders.size >= 50, busy = false, error = null) }
     }
 
     fun searchOrders() = execute {
         val orders = client.api.orders(query = _state.value.query.ifBlank { null }, onlyOpen = true, mine = _state.value.account?.user?.role == "Tech", take = 50).requireData()
-        _state.update { it.copy(orders = orders, busy = false, error = null) }
+        _state.update { it.copy(orders = orders, ordersHasMore = orders.size >= 50, busy = false, error = null) }
+    }
+
+    fun loadMoreOrders() = execute {
+        val current = _state.value.orders
+        val orders = client.api.orders(query = _state.value.query.ifBlank { null }, onlyOpen = true, mine = _state.value.account?.user?.role == "Tech", skip = current.size, take = 50).requireData()
+        _state.update { it.copy(orders = (current + orders).distinctBy(RepairOrder::id), ordersHasMore = orders.size >= 50, busy = false, error = null) }
     }
 
     fun openOrder(id: String) = execute {
-        _state.update { it.copy(loadingDetail = true, error = null) }
+        _state.update { it.copy(loadingDetail = true, customerSummary = null, error = null) }
         val order = client.api.order(id).requireData()
         val history = client.api.orderHistory(id).requireData()
         val notes = client.api.orderNotes(id).requireData()
         val evidence = client.api.orderEvidence(id).requireData()
         val checklist = client.api.receptionChecklist(id).requireNullableData()
+        val qa = client.api.qaChecklist(id).requireNullableData()
+        val quotes = client.api.quotes(id).requireData()
+        val financials = client.api.orderFinancials(id).requireData()
+        val payments = client.api.orderPayments(id).requireData()
         val technicians = if ("orders.work" in _state.value.account?.permissions.orEmpty()) client.api.assignableTechnicians().requireData() else emptyList()
         val checklistDraft = checklist?.let { ReceptionChecklistRequest(it.powersOn, it.chargingOk, it.screenOk, it.camerasOk, it.speakersOk, it.microphoneOk, it.buttonsOk, it.faceIdOk, it.fingerprintOk, it.cloudLock, it.batteryPercent, it.cosmeticNotes) } ?: ReceptionChecklistRequest()
-        _state.update { it.copy(selectedOrder = order, history = history, orderNotes = notes, orderEvidence = evidence, receptionChecklist = checklistDraft, newOrderNote = "", technicians = technicians, selectedTechnicianId = order.assignedTechnicianId, loadingDetail = false, busy = false) }
+        val activeUserId = _state.value.account?.user?.id
+        val pendingPayment = client.session.pendingOrderPayment()?.takeIf { it.orderId == id && it.userId == activeUserId && it.shopId == order.shopId }
+        val qaDraft = qa?.let { QaChecklistRequest(it.powersOn, it.screenOk, it.touchOk, it.camerasOk, it.audioOk, it.microphoneOk, it.buttonsOk, it.chargingOk, it.connectivityOk, it.biometricsOk, it.batteryHealthPercent, it.notes) } ?: QaChecklistRequest()
+        _state.update { it.copy(selectedOrder = order, statusWhatsAppUrl = null, editingOrder = false, orderIssueDraft = order.issueDescription, orderNotesDraft = order.notes.orEmpty(), orderWarrantyDaysDraft = order.warrantyDays?.toString().orEmpty(), history = history, orderNotes = notes, orderEvidence = evidence, orderQuotes = quotes, orderFinancials = financials, orderPayments = payments, paymentAmount = pendingPayment?.amount?.toString().orEmpty(), paymentMethod = pendingPayment?.method ?: "Cash", paymentReference = pendingPayment?.reference.orEmpty(), paymentEditorVisible = false, quoteEditorVisible = false, warrantyClaimEditorVisible = false, receptionChecklist = checklistDraft, qaChecklist = qaDraft, newOrderNote = "", technicians = technicians, selectedTechnicianId = order.assignedTechnicianId, loadingDetail = false, busy = false) }
+    }
+
+    fun saveOrderEdit() = execute {
+        val order = requireNotNull(_state.value.selectedOrder)
+        require("orders.manage" in _state.value.account?.permissions.orEmpty()) { "Tu usuario no tiene permiso para editar órdenes." }
+        val issue = _state.value.orderIssueDraft.trim()
+        require(issue.length >= 5) { "La descripción debe tener al menos 5 caracteres." }
+        val warranty = _state.value.orderWarrantyDaysDraft.trim().toIntOrNull() ?: order.warrantyDays
+        val updated = client.api.updateOrder(order.id, RepairOrderUpdateRequest(issue, _state.value.orderNotesDraft.trim().ifBlank { null }, warrantyDays = warranty)).requireData()
+        _state.update { it.copy(selectedOrder = updated, editingOrder = false, busy = false) }
+        refreshListAndSummary()
+    }
+
+    fun createWarrantyClaim() = execute {
+        val original = requireNotNull(_state.value.selectedOrder)
+        require("orders.manage" in _state.value.account?.permissions.orEmpty()) { "Tu usuario no tiene permiso para abrir una garantía." }
+        require(original.underWarranty) { "Esta orden no aparece con garantía vigente en RepairShop." }
+        val issue = _state.value.warrantyClaimDescription.trim()
+        require(issue.length >= 5) { "Describe la falla de garantía (mínimo 5 caracteres)." }
+        val claim = client.api.createWarrantyClaim(original.id, WarrantyClaimRequest(issue, _state.value.warrantyClaimNotes.trim().ifBlank { null })).requireData()
+        _state.update { it.copy(selectedOrder = claim, warrantyClaimEditorVisible = false, warrantyClaimDescription = "", warrantyClaimNotes = "", busy = false, orders = listOf(claim) + it.orders) }
+        openOrder(claim.id)
     }
 
     fun onReceptionChecklist(value: ReceptionChecklistRequest) = _state.update { it.copy(receptionChecklist = value, error = null) }
@@ -306,6 +828,18 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
         require("orders.manage" in _state.value.account?.permissions.orEmpty()) { "Tu usuario no tiene permiso para guardar la recepción." }
         val saved = client.api.saveReceptionChecklist(order.id, _state.value.receptionChecklist).requireData()
         _state.update { it.copy(receptionChecklist = ReceptionChecklistRequest(saved.powersOn, saved.chargingOk, saved.screenOk, saved.camerasOk, saved.speakersOk, saved.microphoneOk, saved.buttonsOk, saved.faceIdOk, saved.fingerprintOk, saved.cloudLock, saved.batteryPercent, saved.cosmeticNotes), busy = false) }
+    }
+
+    fun onQaChecklist(value: QaChecklistRequest) = _state.update { it.copy(qaChecklist = value, error = null) }
+    fun saveQaChecklist(approve: Boolean) = execute {
+        val order = requireNotNull(_state.value.selectedOrder)
+        require("orders.work" in _state.value.account?.permissions.orEmpty()) { "Tu usuario no tiene permiso para registrar control de calidad." }
+        val saved = client.api.saveQaChecklist(order.id, _state.value.qaChecklist.copy(approve = approve)).requireData()
+        val updatedOrder = client.api.order(order.id).requireData()
+        val history = client.api.orderHistory(order.id).requireData()
+        val draft = QaChecklistRequest(saved.powersOn, saved.screenOk, saved.touchOk, saved.camerasOk, saved.audioOk, saved.microphoneOk, saved.buttonsOk, saved.chargingOk, saved.connectivityOk, saved.biometricsOk, saved.batteryHealthPercent, saved.notes)
+        _state.update { it.copy(selectedOrder = updatedOrder, history = history, qaChecklist = draft, busy = false, error = null) }
+        refreshListAndSummary()
     }
 
     fun addOrderNote() = execute {
@@ -334,6 +868,53 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
         _state.update { it.copy(orderEvidence = evidence, busy = false) }
     }
 
+    fun consumeSharedPdf() = _state.update { it.copy(sharePdfUri = null) }
+
+    fun shareOrderDocument(kind: String, quoteId: String? = null, paymentId: String? = null) = execute {
+        val order = requireNotNull(_state.value.selectedOrder)
+        val response = when (kind) {
+            "intake" -> client.api.intakeReceiptPdf(order.id)
+            "quote" -> client.api.quotePdf(order.id, quoteId)
+            "warranty" -> client.api.warrantyPdf(order.id)
+            "payment" -> client.api.paymentReceiptPdf(order.id, requireNotNull(paymentId))
+            else -> error("Tipo de documento no reconocido.")
+        }
+        if (!response.isSuccessful) throw ApiException(response.code(), response.errorBody()?.string())
+        val body = requireNotNull(response.body()) { "El servidor no devolvió el documento." }
+        val uri = persistPdf(order.code, kind, body)
+        _state.update { it.copy(sharePdfUri = uri.toString(), busy = false) }
+    }
+
+    fun shareSaleTicket(sale: CreatedSale) = execute {
+        val response = client.api.saleTicketPdf(sale.id)
+        if (!response.isSuccessful) throw ApiException(response.code(), response.errorBody()?.string())
+        val body = requireNotNull(response.body()) { "El servidor no devolvió el ticket." }
+        val uri = persistPdf(sale.code, "ticket", body)
+        _state.update { it.copy(sharePdfUri = uri.toString(), busy = false) }
+    }
+
+    private fun persistPdf(code: String, kind: String, body: okhttp3.ResponseBody): Uri {
+        val directory = File(getApplication<Application>().cacheDir, "fixi-documents").apply { mkdirs() }
+        val safeCode = code.replace(Regex("[^A-Za-z0-9_-]"), "_")
+        val file = File(directory, "$safeCode-$kind-${java.util.UUID.randomUUID()}.pdf")
+        body.use { responseBody ->
+            responseBody.byteStream().use { input ->
+                file.outputStream().use { output ->
+                    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                    var total = 0L
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read < 0) break
+                        total += read
+                        require(total <= 16L * 1024 * 1024) { "El PDF supera el límite de descarga de 16 MB." }
+                        output.write(buffer, 0, read)
+                    }
+                }
+            }
+        }
+        return FileProvider.getUriForFile(getApplication(), "${getApplication<Application>().packageName}.files", file)
+    }
+
     fun saveTechnicianPlan() = execute {
         val order = requireNotNull(_state.value.selectedOrder)
         require("orders.work" in _state.value.account?.permissions.orEmpty()) { "Tu usuario no tiene permiso para asignar órdenes." }
@@ -342,19 +923,79 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
         refreshListAndSummary()
     }
 
+    fun createQuote() = execute {
+        val order = requireNotNull(_state.value.selectedOrder)
+        require("orders.work" in _state.value.account?.permissions.orEmpty()) { "Tu usuario no tiene permiso para cotizar órdenes." }
+        val description = _state.value.quoteDescription.trim()
+        val price = _state.value.quotePrice.trim().replace(',', '.').toDoubleOrNull()
+        require(description.length >= 2) { "Describe el concepto de la cotización." }
+        require(price != null && price >= 0.0) { "Captura un precio válido." }
+        val saved = client.api.createQuote(order.id, SaveQuoteRequest(
+            currency = order.currency,
+            items = listOf(QuoteItemRequest(_state.value.quoteKind, description, 1.0, price)),
+        )).requireData()
+        val list = client.api.quotes(order.id).requireData()
+        _state.update { it.copy(orderQuotes = list, quoteEditorVisible = false, quotePrice = "", busy = false) }
+    }
+
+    fun sendQuote(quoteId: String) = execute {
+        val order = requireNotNull(_state.value.selectedOrder)
+        require("orders.work" in _state.value.account?.permissions.orEmpty()) { "Tu usuario no tiene permiso para enviar cotizaciones." }
+        client.api.sendQuote(order.id, quoteId, SendQuoteRequest()).requireData()
+        val list = client.api.quotes(order.id).requireData()
+        _state.update { it.copy(orderQuotes = list, busy = false) }
+    }
+
+    fun decideQuote(quoteId: String, approve: Boolean) = execute {
+        val order = requireNotNull(_state.value.selectedOrder)
+        require("orders.work" in _state.value.account?.permissions.orEmpty()) { "Tu usuario no tiene permiso para decidir cotizaciones." }
+        if (approve) client.api.approveQuote(order.id, quoteId, DecideQuoteRequest()).requireData()
+        else client.api.rejectQuote(order.id, quoteId, DecideQuoteRequest()).requireData()
+        val list = client.api.quotes(order.id).requireData()
+        val updatedOrder = client.api.order(order.id).requireData()
+        val financials = client.api.orderFinancials(order.id).requireData()
+        _state.update { it.copy(orderQuotes = list, selectedOrder = updatedOrder, orderFinancials = financials, busy = false) }
+    }
+
+    fun addOrderPayment() = execute { paymentMutex.withLock {
+        val order = requireNotNull(_state.value.selectedOrder)
+        val account = requireNotNull(_state.value.account)
+        require("sales" in account.permissions) { "Tu usuario no tiene permiso para registrar pagos." }
+        val amount = _state.value.paymentAmount.trim().replace(',', '.').toDoubleOrNull()
+        require(amount != null && amount > 0.0) { "Captura un monto mayor que cero." }
+        val method = _state.value.paymentMethod
+        require(method in setOf("Cash", "Transfer", "Card", "MercadoPago", "Other")) { "Selecciona un medio de pago válido." }
+        val reference = _state.value.paymentReference.trim().ifBlank { null }
+        val existing = client.session.pendingOrderPayment()
+        val pending = when {
+            existing == null -> PendingOrderPayment(account.user.id, account.user.shopId, order.id, amount, order.currency, method, reference, java.util.UUID.randomUUID().toString(), System.currentTimeMillis())
+            existing.userId != account.user.id || existing.shopId != account.user.shopId || existing.orderId != order.id -> error("Hay un pago pendiente de otra orden, usuario o sucursal. Recupera esa operación antes de continuar.")
+            existing.amount != amount || existing.currency != order.currency || existing.method != method || existing.reference != reference -> error("Hay un pago de resultado incierto. Conserva los mismos datos para reintentar con la clave original.")
+            System.currentTimeMillis() - existing.startedAtEpochMillis >= ORDER_IDEMPOTENCY_WINDOW_MILLIS -> error("La clave de pago superó las 24 horas del backend. Verifica los movimientos en Fixi Web antes de registrar otro pago.")
+            else -> existing
+        }
+        client.session.savePendingOrderPayment(pending)
+        client.api.addOrderPayment(order.id, pending.idempotencyKey, AddOrderPaymentRequest(amount, order.currency, method, reference)).requireData()
+        client.session.clearPendingOrderPayment()
+        val payments = client.api.orderPayments(order.id).requireData()
+        val financials = client.api.orderFinancials(order.id).requireData()
+        val updatedOrder = client.api.order(order.id).requireData()
+        _state.update { it.copy(orderPayments = payments, orderFinancials = financials, selectedOrder = updatedOrder, paymentAmount = "", paymentReference = "", paymentEditorVisible = false, busy = false) }
+    } }
+
     fun changeStatus(status: String) = execute {
         val order = requireNotNull(_state.value.selectedOrder)
         require("orders.work" in _state.value.account?.permissions.orEmpty() || "sales" in _state.value.account?.permissions.orEmpty()) {
             "Tu usuario no tiene permiso para cambiar el estado de órdenes."
         }
-        client.api.changeStatus(order.id, ChangeOrderStatusRequest(status)).requireData()
+        val transition = client.api.changeStatus(order.id, ChangeOrderStatusRequest(status)).requireData()
         val updated = client.api.order(order.id).requireData()
         val history = client.api.orderHistory(order.id).requireData()
-        _state.update { it.copy(selectedOrder = updated, history = history, busy = false) }
+        _state.update { it.copy(selectedOrder = updated, history = history, statusWhatsAppUrl = transition.whatsAppUrl, busy = false) }
         refreshListAndSummary()
     }
 
-    fun closeOrder() = _state.update { it.copy(selectedOrder = null, history = emptyList(), orderNotes = emptyList(), orderEvidence = emptyList(), newOrderNote = "") }
+    fun closeOrder() = _state.update { it.copy(selectedOrder = null, statusWhatsAppUrl = null, editingOrder = false, orderIssueDraft = "", orderNotesDraft = "", orderWarrantyDaysDraft = "", warrantyClaimEditorVisible = false, history = emptyList(), orderNotes = emptyList(), orderEvidence = emptyList(), orderQuotes = emptyList(), orderFinancials = null, orderPayments = emptyList(), newOrderNote = "", quoteEditorVisible = false, paymentEditorVisible = false) }
 
     private fun restoreSession() = viewModelScope.launch {
         try {

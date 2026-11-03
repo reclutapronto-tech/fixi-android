@@ -44,9 +44,49 @@ class FixiSessionStore(context: Context) {
         prefs.edit().putString(PENDING_RECEPTION_KEY, API_JSON.encodeToString(value)).apply()
     }
     fun clearPendingReception() { prefs.edit().remove(PENDING_RECEPTION_KEY).apply() }
+    fun pendingOrderPayment(): PendingOrderPayment? = prefs.getString(PENDING_PAYMENT_KEY, null)?.let {
+        runCatching { API_JSON.decodeFromString<PendingOrderPayment>(it) }.getOrNull()
+    }
+    fun savePendingOrderPayment(value: PendingOrderPayment) {
+        prefs.edit().putString(PENDING_PAYMENT_KEY, API_JSON.encodeToString(value)).apply()
+    }
+    fun clearPendingOrderPayment() { prefs.edit().remove(PENDING_PAYMENT_KEY).apply() }
+    fun pendingPurchaseReceipt(): PendingPurchaseReceipt? = prefs.getString(PENDING_PURCHASE_RECEIPT_KEY, null)?.let {
+        runCatching { API_JSON.decodeFromString<PendingPurchaseReceipt>(it) }.getOrNull()
+    }
+    fun savePendingPurchaseReceipt(value: PendingPurchaseReceipt) {
+        prefs.edit().putString(PENDING_PURCHASE_RECEIPT_KEY, API_JSON.encodeToString(value)).apply()
+    }
+    fun clearPendingPurchaseReceipt() { prefs.edit().remove(PENDING_PURCHASE_RECEIPT_KEY).apply() }
+    fun pendingCashOperation(): PendingCashOperation? = prefs.getString(PENDING_CASH_OPERATION_KEY, null)?.let {
+        runCatching { API_JSON.decodeFromString<PendingCashOperation>(it) }.getOrNull()
+    }
+    fun savePendingCashOperation(value: PendingCashOperation) {
+        prefs.edit().putString(PENDING_CASH_OPERATION_KEY, API_JSON.encodeToString(value)).apply()
+    }
+    fun clearPendingCashOperation() { prefs.edit().remove(PENDING_CASH_OPERATION_KEY).apply() }
+    fun pendingInventoryAdjustment(): PendingInventoryAdjustment? = prefs.getString(PENDING_INVENTORY_ADJUSTMENT_KEY, null)?.let {
+        runCatching { API_JSON.decodeFromString<PendingInventoryAdjustment>(it) }.getOrNull()
+    }
+    fun savePendingInventoryAdjustment(value: PendingInventoryAdjustment) {
+        prefs.edit().putString(PENDING_INVENTORY_ADJUSTMENT_KEY, API_JSON.encodeToString(value)).apply()
+    }
+    fun clearPendingInventoryAdjustment() { prefs.edit().remove(PENDING_INVENTORY_ADJUSTMENT_KEY).apply() }
+    fun pendingPosSale(): PendingPosSale? = prefs.getString(PENDING_POS_SALE_KEY, null)?.let {
+        runCatching { API_JSON.decodeFromString<PendingPosSale>(it) }.getOrNull()
+    }
+    fun savePendingPosSale(value: PendingPosSale) {
+        prefs.edit().putString(PENDING_POS_SALE_KEY, API_JSON.encodeToString(value)).apply()
+    }
+    fun clearPendingPosSale() { prefs.edit().remove(PENDING_POS_SALE_KEY).apply() }
     companion object {
         const val COOKIE_KEY = "rs_refresh"
         private const val PENDING_RECEPTION_KEY = "pending_reception"
+        private const val PENDING_PAYMENT_KEY = "pending_order_payment"
+        private const val PENDING_PURCHASE_RECEIPT_KEY = "pending_purchase_receipt"
+        private const val PENDING_CASH_OPERATION_KEY = "pending_cash_operation"
+        private const val PENDING_INVENTORY_ADJUSTMENT_KEY = "pending_inventory_adjustment"
+        private const val PENDING_POS_SALE_KEY = "pending_pos_sale"
     }
 }
 
