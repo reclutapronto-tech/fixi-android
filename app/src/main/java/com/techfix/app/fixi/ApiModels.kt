@@ -120,6 +120,14 @@ import kotlinx.serialization.Serializable
     val cloudLock: String = "Unknown", val batteryPercent: Int? = null, val cosmeticNotes: String? = null,
 )
 
+@Serializable data class ReceptionChecklistResponse(
+    val id: String, val repairOrderId: String, val powersOn: Boolean? = null, val chargingOk: Boolean? = null,
+    val screenOk: Boolean? = null, val camerasOk: Boolean? = null, val speakersOk: Boolean? = null,
+    val microphoneOk: Boolean? = null, val buttonsOk: Boolean? = null, val faceIdOk: Boolean? = null,
+    val fingerprintOk: Boolean? = null, val cloudLock: String = "Unknown", val batteryPercent: Int? = null,
+    val cosmeticNotes: String? = null, val updatedByUserId: String = "", val updatedAtUtc: String = "",
+)
+
 @Serializable data class InventoryItem(
     val id: String, val shopId: String, val sku: String, val name: String, val quantityOnHand: Int,
     val unitCost: Double? = null, val unitCostCurrency: String? = null, val isActive: Boolean = true,

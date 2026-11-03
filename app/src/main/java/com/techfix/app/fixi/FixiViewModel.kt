@@ -28,6 +28,7 @@ data class FixiUiState(
     val history: List<OrderHistoryItem> = emptyList(),
     val orderNotes: List<RepairOrderNote> = emptyList(),
     val orderEvidence: List<OrderEvidence> = emptyList(),
+    val receptionChecklist: ReceptionChecklistRequest = ReceptionChecklistRequest(),
     val newOrderNote: String = "",
     val email: String = "",
     val password: String = "",
@@ -173,8 +174,18 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
         val history = client.api.orderHistory(id).requireData()
         val notes = client.api.orderNotes(id).requireData()
         val evidence = client.api.orderEvidence(id).requireData()
+        val checklist = client.api.receptionChecklist(id).requireData()
         val technicians = if ("orders.work" in _state.value.account?.permissions.orEmpty()) client.api.assignableTechnicians().requireData() else emptyList()
-        _state.update { it.copy(selectedOrder = order, history = history, orderNotes = notes, orderEvidence = evidence, newOrderNote = "", technicians = technicians, selectedTechnicianId = order.assignedTechnicianId, loadingDetail = false, busy = false) }
+        val checklistDraft = checklist?.let { ReceptionChecklistRequest(it.powersOn, it.chargingOk, it.screenOk, it.camerasOk, it.speakersOk, it.microphoneOk, it.buttonsOk, it.faceIdOk, it.fingerprintOk, it.cloudLock, it.batteryPercent, it.cosmeticNotes) } ?: ReceptionChecklistRequest()
+        _state.update { it.copy(selectedOrder = order, history = history, orderNotes = notes, orderEvidence = evidence, receptionChecklist = checklistDraft, newOrderNote = "", technicians = technicians, selectedTechnicianId = order.assignedTechnicianId, loadingDetail = false, busy = false) }
+    }
+
+    fun onReceptionChecklist(value: ReceptionChecklistRequest) = _state.update { it.copy(receptionChecklist = value, error = null) }
+    fun saveReceptionChecklist() = execute {
+        val order = requireNotNull(_state.value.selectedOrder)
+        require("orders.manage" in _state.value.account?.permissions.orEmpty()) { "Tu usuario no tiene permiso para guardar la recepción." }
+        val saved = client.api.saveReceptionChecklist(order.id, _state.value.receptionChecklist).requireData()
+        _state.update { it.copy(receptionChecklist = ReceptionChecklistRequest(saved.powersOn, saved.chargingOk, saved.screenOk, saved.camerasOk, saved.speakersOk, saved.microphoneOk, saved.buttonsOk, saved.faceIdOk, saved.fingerprintOk, saved.cloudLock, saved.batteryPercent, saved.cosmeticNotes), busy = false) }
     }
 
     fun addOrderNote() = execute {
