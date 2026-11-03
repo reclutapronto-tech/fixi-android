@@ -38,6 +38,9 @@ class FixiApiWorkflowTest {
     @Test
     fun signupLoginCustomerReceptionPersistenceAndShopIsolation() {
         val account = createTemporaryAccount()
+        compose.waitUntil(15_000) {
+            compose.onAllNodesWithText("Iniciar sesión").fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithText("Correo").performTextInput(account.email)
         compose.onNodeWithText("Contraseña").performTextInput(account.password)
         compose.onNodeWithText("Iniciar sesión").performClick()
