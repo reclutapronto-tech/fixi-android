@@ -1,0 +1,72 @@
+package com.techfix.app.fixi
+
+import kotlinx.serialization.Serializable
+
+@Serializable data class ApiEnvelope<T>(val data: T? = null)
+@Serializable data class LoginRequest(val email: String, val password: String)
+@Serializable data class SwitchShopRequest(val shopId: String)
+@Serializable data class LoginResponse(
+    val accessToken: String,
+    val user: ApiUser,
+    val accessTokenExpiresAtUtc: String,
+    val shops: List<ShopAccess> = emptyList(),
+    val permissions: List<String> = emptyList(),
+)
+@Serializable data class ApiUser(
+    val id: String,
+    val shopId: String,
+    val email: String,
+    val displayName: String,
+    val role: String,
+    val shopName: String? = null,
+    val organizationId: String? = null,
+    val emailVerified: Boolean = true,
+)
+@Serializable data class ShopAccess(val shopId: String, val shopName: String, val role: String, val isHome: Boolean)
+@Serializable data class MeResponse(
+    val user: ApiUser,
+    val shops: List<ShopAccess> = emptyList(),
+    val permissions: List<String> = emptyList(),
+)
+@Serializable data class DashboardSummary(
+    val totalOrders: Int = 0,
+    val openOrders: Int = 0,
+    val myOpenOrders: Int = 0,
+    val overdueOrders: Int = 0,
+    val readyOrders: Int = 0,
+    val today: RevenueSummary? = null,
+    val lowStockItems: Int = 0,
+    val quotesPendingDecision: Int = 0,
+)
+@Serializable data class RevenueSummary(val byCurrency: List<CurrencyAmount> = emptyList(), val converted: Double? = null, val currency: String)
+@Serializable data class CurrencyAmount(val currency: String, val amount: Double)
+@Serializable data class RepairOrder(
+    val id: String,
+    val shopId: String,
+    val orderNumber: Int,
+    val code: String,
+    val status: String,
+    val statusLabel: String,
+    val customerName: String,
+    val customerPhone: String,
+    val deviceLabel: String,
+    val issueDescription: String,
+    val priority: String,
+    val assignedTechnicianId: String? = null,
+    val assignedTechnicianName: String? = null,
+    val promisedAtUtc: String? = null,
+    val isOverdue: Boolean = false,
+    val balanceDue: Double = 0.0,
+    val currency: String = "MXN",
+    val allowedNextStatuses: List<String> = emptyList(),
+    val totalAmount: Double = 0.0,
+    val paidAmount: Double = 0.0,
+    val photosCount: Int = 0,
+)
+@Serializable data class OrderBoard(val columns: List<OrderBoardColumn> = emptyList())
+@Serializable data class OrderBoardColumn(val status: String, val label: String, val count: Int, val items: List<OrderCard> = emptyList())
+@Serializable data class OrderCard(val id: String, val code: String, val status: String, val customerName: String, val deviceLabel: String, val issueDescription: String, val priority: String, val isOverdue: Boolean = false)
+@Serializable data class ChangeOrderStatusRequest(val status: String, val enqueueOutbox: Boolean = false)
+@Serializable data class ChangeOrderStatusResponse(val orderId: String, val fromStatus: String, val toStatus: String, val suggestedMessage: String, val outboxItemId: String? = null, val whatsAppUrl: String? = null)
+@Serializable data class ProblemDetails(val title: String? = null, val detail: String? = null, val status: Int? = null)
+

@@ -1,0 +1,171 @@
+package com.techfix.app.fixi
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Build
+import androidx.compose.material.icons.rounded.Logout
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+
+@Composable
+fun Fixi4VApp(model: FixiViewModel = viewModel()) {
+    val state by model.state.collectAsState()
+    when {
+        state.account == null -> FixiLogin(state, model)
+        state.selectedOrder != null -> OrderDetail(state, model)
+        else -> WorkshopHome(state, model)
+    }
+}
+
+@Composable
+private fun FixiLogin(state: FixiUiState, model: FixiViewModel) {
+    Scaffold(containerColor = MaterialTheme.colorScheme.background) { insets ->
+        Column(
+            modifier = Modifier.fillMaxSize().padding(insets).padding(horizontal = 28.dp),
+            horizontalAlignment = Alignment.Start,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Icon(Icons.Rounded.Build, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Text("Fixi 4V", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.primary)
+            Text("Operación del taller", style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(28.dp))
+            OutlinedTextField(state.email, model::onEmail, label = { Text("Correo") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(state.password, model::onPassword, label = { Text("Contraseña") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+            if (state.error != null) { Spacer(Modifier.height(12.dp)); Text(state.error, color = MaterialTheme.colorScheme.error) }
+            Spacer(Modifier.height(16.dp))
+            Button(onClick = model::login, enabled = !state.busy && state.email.isNotBlank() && state.password.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+                if (state.busy) CircularProgressIndicator(strokeWidth = 2.dp) else Text("Iniciar sesión")
+            }
+            Spacer(Modifier.height(12.dp))
+            Text("Acceso con tu cuenta existente de Fixi 4V. Los permisos se validan en el servidor.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun WorkshopHome(state: FixiUiState, model: FixiViewModel) {
+    val account = state.account ?: return
+    var branchPicker by remember { mutableStateOf(false) }
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Column { Text("Fixi 4V"); Text(account.user.shopName ?: account.user.role, style = MaterialTheme.typography.labelSmall) } },
+                actions = {
+                    if (account.shops.size > 1) Text(account.user.shopName ?: "Sucursal", modifier = Modifier.clickable { branchPicker = !branchPicker }.padding(8.dp), style = MaterialTheme.typography.labelMedium)
+                    IconButton(onClick = model::loadWorkspace) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar") }
+                    IconButton(onClick = model::logout) { Icon(Icons.Rounded.Logout, contentDescription = "Cerrar sesión") }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+            )
+        },
+    ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
+            if (branchPicker) account.shops.forEach { shop ->
+                Text(shop.shopName, Modifier.fillMaxWidth().clickable { branchPicker = false; if (shop.shopId != account.user.shopId) model.switchShop(shop.shopId) }.padding(12.dp))
+            }
+            Text("Hola, ${account.user.displayName}", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(vertical = 12.dp))
+            state.error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 8.dp)) }
+            if (state.summary != null) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MetricCard(if (account.user.role == "Tech") "Mis órdenes" else "Órdenes abiertas", (if (account.user.role == "Tech") state.summary.myOpenOrders else state.summary.openOrders).toString(), Modifier.weight(1f))
+                    MetricCard("Atrasadas", state.summary.overdueOrders.toString(), Modifier.weight(1f))
+                    MetricCard("Listas", state.summary.readyOrders.toString(), Modifier.weight(1f))
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MetricCard("Cotizaciones", state.summary.quotesPendingDecision.toString(), Modifier.weight(1f))
+                    MetricCard("Stock bajo", state.summary.lowStockItems.toString(), Modifier.weight(1f))
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Text("Órdenes del taller", style = MaterialTheme.typography.titleLarge)
+            OutlinedTextField(value = state.query, onValueChange = model::onQuery, label = { Text("Buscar folio, cliente o equipo") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedButton(onClick = model::searchOrders, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) { Text("Buscar órdenes abiertas") }
+            if (state.busy && state.orders.isEmpty()) CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally).padding(16.dp))
+            else if (state.orders.isEmpty()) Text("No hay órdenes abiertas para esta sucursal.", modifier = Modifier.padding(20.dp))
+            else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(state.orders, key = { it.id }) { order -> OrderCard(order) { model.openOrder(order.id) } }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MetricCard(title: String, value: String, modifier: Modifier = Modifier) {
+    Card(modifier.padding(vertical = 4.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+        Column(Modifier.padding(12.dp)) { Text(value, style = MaterialTheme.typography.headlineSmall); Text(title, style = MaterialTheme.typography.labelSmall) }
+    }
+}
+
+@Composable
+private fun OrderCard(order: RepairOrder, onClick: () -> Unit) {
+    Card(Modifier.fillMaxWidth().clickable(onClick = onClick), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(order.code, style = MaterialTheme.typography.titleMedium); Text(order.statusLabel, color = if (order.isOverdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) }
+            Text(order.customerName, style = MaterialTheme.typography.bodyLarge)
+            Text(order.deviceLabel, style = MaterialTheme.typography.bodyMedium)
+            Text(order.issueDescription, style = MaterialTheme.typography.bodySmall, maxLines = 2)
+            order.assignedTechnicianName?.let { Text("Técnico: $it", style = MaterialTheme.typography.labelSmall) }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun OrderDetail(state: FixiUiState, model: FixiViewModel) {
+    val order = state.selectedOrder ?: return
+    Scaffold(topBar = { TopAppBar(title = { Text(order.code) }, navigationIcon = { IconButton(onClick = model::closeOrder) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Volver") } }) }) { padding ->
+        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            item { Text(order.statusLabel, style = MaterialTheme.typography.headlineSmall); Text(order.customerName); Text(order.customerPhone); Text(order.deviceLabel); Text(order.issueDescription); Text("Prioridad: ${order.priority}"); order.assignedTechnicianName?.let { Text("Técnico: $it") }; Text("Saldo: ${order.currency} ${order.balanceDue}") }
+            if ("orders.work" in state.account?.permissions.orEmpty() || "sales" in state.account?.permissions.orEmpty()) {
+                item { Text("Avanzar orden", style = MaterialTheme.typography.titleMedium) }
+                items(order.allowedNextStatuses) { status ->
+                    Button(onClick = { model.changeStatus(status) }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) { Text(status.replace('_', ' ')) }
+                }
+            }
+            item { Text("Historial", style = MaterialTheme.typography.titleMedium) }
+            if (state.loadingDetail) item { CircularProgressIndicator() }
+            items(state.history) { event ->
+                Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) { Text("${event.fromStatus} → ${event.toStatus}"); Text(event.changedAtUtc, style = MaterialTheme.typography.bodySmall); event.changedByName?.let { Text(it, style = MaterialTheme.typography.labelSmall) }; event.reason?.let { Text(it) } } }
+            }
+            state.error?.let { item { Text(it, color = MaterialTheme.colorScheme.error) } }
+        }
+    }
+}
+

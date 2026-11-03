@@ -56,6 +56,4 @@ firebase-service-account*.json
 !releases/
 !releases/Fixora-v1.0-debug.apk
 
-# app/google-services.json is intentionally not ignored. It is the Firebase
-# Android client configuration, not an Admin SDK service-account credential.
-# Re-review it before commit whenever it is replaced.
+app/google-services.json
