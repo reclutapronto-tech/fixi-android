@@ -174,7 +174,7 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
         val history = client.api.orderHistory(id).requireData()
         val notes = client.api.orderNotes(id).requireData()
         val evidence = client.api.orderEvidence(id).requireData()
-        val checklist = client.api.receptionChecklist(id).requireData()
+        val checklist = client.api.receptionChecklist(id).requireNullableData()
         val technicians = if ("orders.work" in _state.value.account?.permissions.orEmpty()) client.api.assignableTechnicians().requireData() else emptyList()
         val checklistDraft = checklist?.let { ReceptionChecklistRequest(it.powersOn, it.chargingOk, it.screenOk, it.camerasOk, it.speakersOk, it.microphoneOk, it.buttonsOk, it.faceIdOk, it.fingerprintOk, it.cloudLock, it.batteryPercent, it.cosmeticNotes) } ?: ReceptionChecklistRequest()
         _state.update { it.copy(selectedOrder = order, history = history, orderNotes = notes, orderEvidence = evidence, receptionChecklist = checklistDraft, newOrderNote = "", technicians = technicians, selectedTechnicianId = order.assignedTechnicianId, loadingDetail = false, busy = false) }
@@ -280,5 +280,10 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
 private fun <T> retrofit2.Response<ApiEnvelope<T>>.requireData(): T {
     if (!isSuccessful) throw ApiException(code(), errorBody()?.string())
     return body()?.data ?: throw ApiException(code(), errorBody()?.string())
+}
+
+private fun <T> retrofit2.Response<ApiEnvelope<T>>.requireNullableData(): T? {
+    if (!isSuccessful) throw ApiException(code(), errorBody()?.string())
+    return body()?.data
 }
 
