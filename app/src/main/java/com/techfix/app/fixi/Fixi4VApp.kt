@@ -210,11 +210,11 @@ private fun ReceiveOrderScreen(state: FixiUiState, model: FixiViewModel) {
             }
             if (state.customers.isEmpty() && !state.busy) item { Text("No hay clientes en este taller. Registra uno desde Clientes y vuelve a recepción.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
             item { Text("Equipo", style = MaterialTheme.typography.titleLarge) }
-            item { OutlinedTextField(state.receiveBrand, model::onReceiveBrand, label = { Text("Marca") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
-            item { OutlinedTextField(state.receiveModel, model::onReceiveModel, label = { Text("Modelo") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
+            item { OutlinedTextField(state.receiveBrand, model::onReceiveBrand, enabled = state.receiveCreatedDeviceId == null, label = { Text("Marca") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
+            item { OutlinedTextField(state.receiveModel, model::onReceiveModel, enabled = state.receiveCreatedDeviceId == null, label = { Text("Modelo") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
             item { Text("Motivo y recepción", style = MaterialTheme.typography.titleLarge) }
-            item { OutlinedTextField(state.receiveIssue, model::onReceiveIssue, label = { Text("Falla reportada (mínimo 5 caracteres)") }, minLines = 3, modifier = Modifier.fillMaxWidth()) }
-            item { OutlinedTextField(state.receiveNotes, model::onReceiveNotes, label = { Text("Notas de recepción (opcional)") }, minLines = 2, modifier = Modifier.fillMaxWidth()) }
+            item { OutlinedTextField(state.receiveIssue, model::onReceiveIssue, enabled = !state.receiveOrderRequestStarted, label = { Text("Falla reportada (mínimo 5 caracteres)") }, minLines = 3, modifier = Modifier.fillMaxWidth()) }
+            item { OutlinedTextField(state.receiveNotes, model::onReceiveNotes, enabled = !state.receiveOrderRequestStarted, label = { Text("Notas de recepción (opcional)") }, minLines = 2, modifier = Modifier.fillMaxWidth()) }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("¿El equipo enciende?", style = MaterialTheme.typography.labelLarge)
@@ -226,7 +226,14 @@ private fun ReceiveOrderScreen(state: FixiUiState, model: FixiViewModel) {
                 }
             }
             state.error?.let { message -> item { Text(message, color = MaterialTheme.colorScheme.error) } }
-            item { Button(onClick = model::receiveOrder, enabled = !state.busy && state.receiveCustomerId != null && state.receiveBrand.trim().length >= 2 && state.receiveModel.trim().length >= 2 && state.receiveIssue.trim().length >= 5, modifier = Modifier.fillMaxWidth()) { Text(if (state.busy) "Guardando…" else "Crear orden y registrar recepción") } }
+            if (state.receiveDeviceOutcomeUncertain) item {
+                Text(
+                    "La respuesta al registrar el equipo se interrumpió. No vuelvas a enviarlo: verifica si quedó creado en Fixi Web. RepairShop aún no admite idempotencia en el registro de dispositivos.",
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            item { Button(onClick = model::receiveOrder, enabled = !state.busy && !state.receiveDeviceOutcomeUncertain && state.receiveCustomerId != null && state.receiveBrand.trim().length >= 2 && state.receiveModel.trim().length >= 2 && state.receiveIssue.trim().length >= 5, modifier = Modifier.fillMaxWidth()) { Text(if (state.busy) "Guardando…" else "Crear orden y registrar recepción") } }
         }
     }
 }

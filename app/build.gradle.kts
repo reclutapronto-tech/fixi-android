@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
+import java.net.URI
 
 plugins {
     alias(libs.plugins.android.application)
@@ -10,6 +11,7 @@ plugins {
 android {
     namespace = "com.techfix.app"
     compileSdk = 35
+    testBuildType = "integration"
 
     // Retain Fixora's reference source in the repository, but compile and ship
     // only the Fixi REST client and its shared Compose design system.
@@ -20,17 +22,40 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "4.0.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        val fixiApiBaseUrl = providers.gradleProperty("FIXI4V_API_BASE_URL")
-            .orElse("https://fixi-monolith-web.vercel.app/api/v1/")
-            .get()
-        buildConfigField("String", "FIXI4V_API_BASE_URL", "\"$fixiApiBaseUrl\"")
+        buildConfigField("String", "FIXI4V_API_BASE_URL", "\"\"")
 
     }
 
     buildTypes {
+        debug {
+            // Safe emulator development target. Production is never the debug fallback.
+            buildConfigField(
+                "String",
+                "FIXI4V_API_BASE_URL",
+                "\"${providers.gradleProperty("FIXI4V_API_BASE_URL").orElse(providers.environmentVariable("FIXI4V_API_BASE_URL")).orElse("http://10.0.2.2:8080/api/v1/").get()}\"",
+            )
+        }
+        create("integration") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".integration"
+            versionNameSuffix = "-integration"
+            isDebuggable = true
+            matchingFallbacks += listOf("debug")
+            buildConfigField(
+                "String",
+                "FIXI4V_API_BASE_URL",
+                "\"${providers.gradleProperty("FIXI4V_INTEGRATION_API_BASE_URL").orElse(providers.environmentVariable("FIXI4V_INTEGRATION_API_BASE_URL")).orElse("http://10.0.2.2:8080/api/v1/").get()}\"",
+            )
+        }
         release {
             isMinifyEnabled = false
+            buildConfigField(
+                "String",
+                "FIXI4V_API_BASE_URL",
+                "\"${providers.gradleProperty("FIXI4V_PRODUCTION_API_BASE_URL").orElse(providers.environmentVariable("FIXI4V_PRODUCTION_API_BASE_URL")).orElse("https://fixi-monolith-web.vercel.app/api/v1/").get()}\"",
+            )
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -57,11 +82,46 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+
+    testOptions { animationsDisabled = true }
+}
+
+androidComponents.onVariants { variant ->
+    val buildType = variant.buildType
+    val target = when (buildType) {
+        "debug" -> providers.gradleProperty("FIXI4V_API_BASE_URL").orElse(providers.environmentVariable("FIXI4V_API_BASE_URL")).orElse("http://10.0.2.2:8080/api/v1/").get()
+        "integration" -> providers.gradleProperty("FIXI4V_INTEGRATION_API_BASE_URL").orElse(providers.environmentVariable("FIXI4V_INTEGRATION_API_BASE_URL")).orElse("http://10.0.2.2:8080/api/v1/").get()
+        else -> providers.gradleProperty("FIXI4V_PRODUCTION_API_BASE_URL").orElse(providers.environmentVariable("FIXI4V_PRODUCTION_API_BASE_URL")).orElse("https://fixi-monolith-web.vercel.app/api/v1/").get()
+    }
+    val verifyTarget = tasks.register("verify${variant.name.replaceFirstChar(Char::uppercase)}ApiTarget") {
+        group = "verification"
+        description = "Validates the API host used by the ${variant.name} variant."
+        doLast {
+            val uri = runCatching { URI(target) }.getOrElse {
+                throw GradleException("${variant.name} requires a valid FIXI4V API base URL.", it)
+            }
+            val host = uri.host?.lowercase().orEmpty()
+            require(uri.isAbsolute && uri.path.endsWith("/api/v1/")) {
+                "${variant.name} API URL must be absolute and end in /api/v1/."
+            }
+            val productionHosts = setOf("fixi-monolith-web.vercel.app", "api-fixi.serviciosdigitalesmx.online")
+            if (buildType != "release") {
+                require(host !in productionHosts) { "Non-production ${variant.name} variant cannot target a production Fixi host." }
+                require(uri.scheme == "https" || (host in setOf("10.0.2.2", "127.0.0.1", "localhost") && buildType in setOf("debug", "integration"))) {
+                    "Non-production API URL must use HTTPS unless it targets the local emulator/loopback API."
+                }
+            } else {
+                require(uri.scheme == "https") { "Production release API URL must use HTTPS." }
+            }
+        }
+    }
+    val preBuildTask = "pre${variant.name.replaceFirstChar(Char::uppercase)}Build"
+    tasks.matching { it.name == preBuildTask }.configureEach { dependsOn(verifyTarget) }
 }
 
 tasks.withType<KotlinCompile>().configureEach {
     when (name) {
-        "compileDebugKotlin", "compileReleaseKotlin" -> exclude(
+        "compileDebugKotlin", "compileIntegrationKotlin", "compileReleaseKotlin" -> exclude(
             "com/techfix/app/core/data/**",
             "com/techfix/app/core/navigation/**",
             "com/techfix/app/core/util/**",
@@ -69,9 +129,15 @@ tasks.withType<KotlinCompile>().configureEach {
             "com/techfix/app/ui/**",
             "com/techfix/app/FixoraApp.kt",
         )
-        "compileDebugUnitTestKotlin", "compileReleaseUnitTestKotlin" -> exclude(
+        "compileDebugUnitTestKotlin", "compileIntegrationUnitTestKotlin", "compileReleaseUnitTestKotlin" -> exclude(
             "com/techfix/app/auth/**",
             "com/techfix/app/core/**",
+            "com/techfix/app/data/**",
+            "com/techfix/app/domain/**",
+            "com/techfix/app/ui/**",
+        )
+        "compileIntegrationAndroidTestKotlin" -> exclude(
+            "com/techfix/app/auth/**",
             "com/techfix/app/data/**",
             "com/techfix/app/domain/**",
             "com/techfix/app/ui/**",
@@ -102,4 +168,9 @@ dependencies {
     implementation(libs.androidx.security.crypto)
 
     testImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.rules)
+    androidTestImplementation(libs.androidx.test.core)
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

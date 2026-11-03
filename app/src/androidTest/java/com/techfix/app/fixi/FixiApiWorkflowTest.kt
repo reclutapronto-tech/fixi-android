@@ -1,0 +1,179 @@
+package com.techfix.app.fixi
+
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.core.app.ActivityScenario
+import androidx.lifecycle.ViewModelProvider
+import com.techfix.app.BuildConfig
+import com.techfix.app.MainActivity
+import android.graphics.Bitmap
+import java.io.ByteArrayOutputStream
+import kotlinx.coroutines.runBlocking
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.SecureRandom
+import java.util.UUID
+
+/** Exercises the shipped Compose screens against a temporary real RepairShop + PostgreSQL. */
+@RunWith(AndroidJUnit4::class)
+class FixiApiWorkflowTest {
+    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun signupLoginCustomerReceptionPersistenceAndShopIsolation() {
+        val account = createTemporaryAccount()
+        compose.onNodeWithText("Correo").performTextInput(account.email)
+        compose.onNodeWithText("Contraseña").performTextInput(account.password)
+        compose.onNodeWithText("Iniciar sesión").performClick()
+        compose.waitUntil(60_000) {
+            compose.onAllNodesWithText("Órdenes abiertas", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+
+        compose.onNodeWithContentDescription("Clientes").performClick()
+        val customerName = "QA ${UUID.randomUUID().toString().take(8)}"
+        compose.onNodeWithText("Nombre completo").performScrollTo().performTextInput(customerName)
+        val phone = "555${UUID.randomUUID().toString().filter(Char::isDigit).take(7)}"
+        compose.onNodeWithText("Teléfono (mínimo 6 caracteres)").performScrollTo().performTextInput(phone)
+        compose.onNodeWithText("Guardar cliente").performScrollTo().performClick()
+        compose.waitUntil(30_000) { compose.onAllNodesWithText(customerName).fetchSemanticsNodes().isNotEmpty() }
+
+        compose.onNodeWithContentDescription("Órdenes").performClick()
+        compose.onNodeWithContentDescription("Recibir equipo").performClick()
+        compose.onNodeWithText(customerName).performScrollTo().performClick()
+        compose.onNodeWithText("Marca").performScrollTo().performTextInput("Pixel")
+        val model = "QA-${UUID.randomUUID().toString().take(6)}"
+        compose.onNodeWithText("Modelo").performScrollTo().performTextInput(model)
+        val issue = "Prueba Android ${UUID.randomUUID().toString().take(8)}"
+        compose.onNodeWithText("Falla reportada (mínimo 5 caracteres)").performScrollTo().performTextInput(issue)
+        compose.onNodeWithText("Sí").performScrollTo().performClick()
+        compose.onNodeWithText("Crear orden y registrar recepción").performScrollTo().performClick()
+        compose.waitUntil(60_000) { compose.onAllNodesWithText("OT-", substring = true).fetchSemanticsNodes().isNotEmpty() }
+
+        val orders = request("GET", "orders?take=50", account.accessToken).getJSONArray("data")
+        val created = (0 until orders.length()).map(orders::getJSONObject).firstOrNull { it.optString("issueDescription") == issue }
+        assertTrue("Order created from Android must be persisted by the real API", created != null)
+        assertEquals(customerName, created!!.getString("customerName"))
+        assertEquals(account.shopId, created.getString("shopId"))
+        val orderId = created.getString("id")
+        val orderCode = created.getString("code")
+        val checklist = request("GET", "orders/$orderId/checklist", account.accessToken).getJSONObject("data")
+        assertTrue("Reception checklist value must persist on the same order", checklist.getBoolean("powersOn"))
+
+        val note = "Android QA ${UUID.randomUUID().toString().take(8)}"
+        compose.onNodeWithText("Agregar nota interna").performScrollTo().performTextInput(note)
+        compose.onNodeWithText("Guardar nota").performScrollTo().performClick()
+        compose.waitUntil(30_000) { compose.onAllNodesWithText(note).fetchSemanticsNodes().isNotEmpty() }
+        val notes = request("GET", "orders/$orderId/notes", account.accessToken).getJSONArray("data")
+        assertTrue("Internal note must persist through the actual API", (0 until notes.length()).any { notes.getJSONObject(it).optString("body") == note })
+
+        val client = FixiClient(compose.activity.applicationContext, BuildConfig.FIXI4V_API_BASE_URL)
+        client.session.accessToken = account.accessToken
+        val imageBytes = ByteArrayOutputStream().use { output ->
+            Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888).apply { compress(Bitmap.CompressFormat.PNG, 100, output); recycle() }
+            output.toByteArray()
+        }
+        val photoName = "android-qa-${UUID.randomUUID().toString().take(8)}.png"
+        val photo = MultipartBody.Part.createFormData("file", photoName, imageBytes.toRequestBody("image/png".toMediaType()))
+        val uploaded = runBlocking { client.api.uploadOrderEvidence(orderId, photo) }
+        assertTrue("Android multipart evidence upload must succeed against RepairShop", uploaded.isSuccessful)
+        val evidence = runBlocking { client.api.orderEvidence(orderId) }
+        assertTrue(evidence.isSuccessful)
+        assertTrue(evidence.body()?.data.orEmpty().any { it.fileName == photoName })
+
+        compose.onNodeWithContentDescription("Volver").performClick()
+        compose.onNodeWithContentDescription("Órdenes").performClick()
+        compose.waitUntil(30_000) { compose.onAllNodesWithText(orderCode).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText(orderCode).performClick()
+        compose.waitUntil(30_000) { compose.onAllNodesWithText("Sin asignar").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Sin asignar").performClick()
+        compose.onNodeWithText("Android Integration").performClick()
+        compose.onNodeWithText("Guardar asignación").performScrollTo().performClick()
+        compose.waitUntil(30_000) { compose.onAllNodesWithText("Técnico: Android Integration").fetchSemanticsNodes().isNotEmpty() }
+        val assigned = request("GET", "orders/$orderId", account.accessToken).getJSONObject("data")
+        assertEquals(account.userId, assigned.getString("assignedTechnicianId"))
+
+        val branchName = "QA ${UUID.randomUUID().toString().take(8)}"
+        request("POST", "settings/branches", account.accessToken, JSONObject().put("name", branchName).put("copyTemplates", true))
+        compose.onNodeWithContentDescription("Volver").performClick()
+        compose.onNodeWithContentDescription("Inicio").performClick()
+        compose.onNodeWithContentDescription("Actualizar").performClick()
+        compose.waitUntil(30_000) {
+            ViewModelProvider(compose.activity)[FixiViewModel::class.java].state.value.account?.shops?.any { it.shopName == branchName } == true
+        }
+        compose.waitUntil(30_000) { compose.onAllNodesWithText(account.shopName).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText(account.shopName).performClick()
+        compose.onNodeWithText(branchName).performClick()
+        compose.waitUntil(60_000) {
+            compose.onAllNodesWithText("No hay órdenes abiertas para esta sucursal.").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onAllNodesWithText(issue).assertCountEquals(0)
+
+        // A fresh Activity/ViewModel must restore through the encrypted rotating refresh cookie.
+        val relaunched = ActivityScenario.launch(MainActivity::class.java)
+        var restoredEmail: String? = null
+        val restoreDeadline = System.currentTimeMillis() + 60_000
+        while (restoredEmail == null && System.currentTimeMillis() < restoreDeadline) {
+            relaunched.onActivity { activity ->
+                restoredEmail = ViewModelProvider(activity)[FixiViewModel::class.java].state.value.account?.user?.email
+            }
+            if (restoredEmail == null) Thread.sleep(250)
+        }
+        relaunched.close()
+        assertEquals("Encrypted refresh cookie should restore the existing test account", account.email, restoredEmail)
+    }
+
+    private fun createTemporaryAccount(): TestAccount {
+        val password = ByteArray(24).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
+        val email = "android-${UUID.randomUUID()}@example.com"
+        val signup = JSONObject()
+            .put("shopName", "Android QA ${UUID.randomUUID().toString().take(8)}")
+            .put("ownerName", "Android Integration")
+            .put("email", email)
+            .put("password", password)
+            .put("country", "MX")
+            .put("timeZone", "America/Mexico_City")
+            .put("acceptTerms", true)
+        val data = request("POST", "auth/signup", null, signup).getJSONObject("data")
+        val user = data.getJSONObject("user")
+        return TestAccount(email, password, data.getString("accessToken"), user.getString("id"), user.getString("shopId"), user.getString("shopName"))
+    }
+
+    private fun request(method: String, path: String, token: String?, body: JSONObject? = null): JSONObject {
+        val connection = (URL(BuildConfig.FIXI4V_API_BASE_URL + path).openConnection() as HttpURLConnection).apply {
+            requestMethod = method
+            connectTimeout = 15_000
+            readTimeout = 30_000
+            setRequestProperty("Accept", "application/json")
+            if (token != null) setRequestProperty("Authorization", "Bearer $token")
+            if (body != null) {
+                setRequestProperty("Content-Type", "application/json")
+                doOutput = true
+                outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            }
+        }
+        val status = connection.responseCode
+        val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+        val text = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+        connection.disconnect()
+        assertTrue("RepairShop $method $path returned HTTP $status", status in 200..299)
+        return if (text.isBlank()) JSONObject() else JSONObject(text)
+    }
+
+    private data class TestAccount(val email: String, val password: String, val accessToken: String, val userId: String, val shopId: String, val shopName: String)
+}

@@ -107,6 +107,23 @@ import kotlinx.serialization.Serializable
     val serialNumber: String? = null, val notes: String? = null, val imei: String? = null,
 )
 
+@Serializable data class PendingReception(
+    val userId: String,
+    val shopId: String,
+    val customerId: String,
+    val brand: String,
+    val model: String,
+    val issue: String,
+    val notes: String? = null,
+    val powersOn: Boolean? = null,
+    val idempotencyKey: String,
+    val deviceId: String? = null,
+    val deviceRequestStarted: Boolean = false,
+    val orderId: String? = null,
+    val orderRequestStarted: Boolean = false,
+    val orderRequestStartedAtEpochMillis: Long? = null,
+)
+
 @Serializable data class RepairOrderCreateRequest(
     val customerId: String, val deviceId: String, val issueDescription: String, val notes: String? = null,
     val issueCategory: String? = null, val priority: String = "Normal", val assignedTechnicianId: String? = null,

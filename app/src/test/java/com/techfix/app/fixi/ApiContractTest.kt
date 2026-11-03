@@ -32,9 +32,10 @@ class ApiContractTest {
     @Test
     fun `order envelope maps server allowed transitions without inventing states`() {
         val value = json.decodeFromString<ApiEnvelope<RepairOrder>>(
-            """{"data":{"id":"o1","shopId":"s1","orderNumber":42,"code":"OT-0042","status":"Diagnosis","statusLabel":"Diagnóstico","customerName":"Ana","customerPhone":"5551234567","deviceLabel":"Samsung A54","issueDescription":"No carga","priority":"Normal","assignedTechnicianId":"u2","assignedTechnicianName":"Luis","allowedNextStatuses":["WaitingForParts","Repairing"]}}""",
+            """{"data":{"id":"o1","shopId":"s1","orderNumber":42,"code":"OT-0042","status":"Diagnosing","statusLabel":"Diagnóstico","customerName":"Ana","customerPhone":"5551234567","deviceLabel":"Samsung A54","issueDescription":"No carga","priority":"Normal","assignedTechnicianId":"u2","assignedTechnicianName":"Luis","allowedNextStatuses":["WaitingParts","InProgress"]}}""",
         )
         assertEquals("OT-0042", value.data?.code)
-        assertEquals(listOf("WaitingForParts", "Repairing"), value.data?.allowedNextStatuses)
+        assertEquals("Diagnosing", value.data?.status)
+        assertEquals(listOf("WaitingParts", "InProgress"), value.data?.allowedNextStatuses)
     }
 }

@@ -6,6 +6,7 @@ import androidx.security.crypto.MasterKey
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import okhttp3.Authenticator
 import okhttp3.Cookie
@@ -18,6 +19,7 @@ import retrofit2.Retrofit
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
 import okhttp3.MediaType.Companion.toMediaType
 import java.util.concurrent.TimeUnit
+import java.io.IOException
 
 private val API_JSON = Json { ignoreUnknownKeys = true; explicitNulls = false }
 
@@ -31,10 +33,21 @@ class FixiSessionStore(context: Context) {
         EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
     )
     @Volatile var accessToken: String? = null
-    fun clear() { accessToken = null; prefs.edit().remove(COOKIE_KEY).apply() }
+    @Volatile var refreshTemporarilyUnavailable: Boolean = false
+    fun clear() { accessToken = null; refreshTemporarilyUnavailable = false; prefs.edit().remove(COOKIE_KEY).apply() }
     fun refreshCookie(): String? = prefs.getString(COOKIE_KEY, null)
     fun saveRefreshCookie(cookie: String?) { prefs.edit().apply { if (cookie == null) remove(COOKIE_KEY) else putString(COOKIE_KEY, cookie) }.apply() }
-    companion object { const val COOKIE_KEY = "rs_refresh" }
+    fun pendingReception(): PendingReception? = prefs.getString(PENDING_RECEPTION_KEY, null)?.let {
+        runCatching { API_JSON.decodeFromString<PendingReception>(it) }.getOrNull()
+    }
+    fun savePendingReception(value: PendingReception) {
+        prefs.edit().putString(PENDING_RECEPTION_KEY, API_JSON.encodeToString(value)).apply()
+    }
+    fun clearPendingReception() { prefs.edit().remove(PENDING_RECEPTION_KEY).apply() }
+    companion object {
+        const val COOKIE_KEY = "rs_refresh"
+        private const val PENDING_RECEPTION_KEY = "pending_reception"
+    }
 }
 
 private class SecureRefreshCookieJar(private val store: FixiSessionStore) : CookieJar {
@@ -83,14 +96,20 @@ class FixiClient(context: Context, baseUrl: String) {
                 if (oldToken != null && response.request.header("Authorization") != "Bearer $oldToken") {
                     return@withLock response.request.newBuilder().header("Authorization", "Bearer $oldToken").build()
                 }
-                val refreshed = runCatching {
-                    refreshApi.refresh().also { /* CookieJar persists Set-Cookie encrypted. */ }
-                }.getOrNull()
-                val login = refreshed?.takeIf { it.isSuccessful }?.body()?.data
+                val refreshed = try {
+                    refreshApi.refresh() // CookieJar persists any rotated cookie encrypted.
+                } catch (_: IOException) {
+                    // A network interruption says nothing about whether the refresh token is valid.
+                    session.refreshTemporarilyUnavailable = true
+                    return@withLock null
+                }
+                val login = refreshed.takeIf { it.isSuccessful }?.body()?.data
                 if (login == null) {
-                    session.clear()
+                    session.refreshTemporarilyUnavailable = !shouldClearRefreshSession(refreshed.code())
+                    if (shouldClearRefreshSession(refreshed.code())) session.clear()
                     null
                 } else {
+                    session.refreshTemporarilyUnavailable = false
                     session.accessToken = login.accessToken
                     response.request.newBuilder().header("Authorization", "Bearer ${login.accessToken}").build()
                 }
@@ -113,10 +132,33 @@ class FixiClient(context: Context, baseUrl: String) {
     val api: FixiApi = Retrofit.Builder().baseUrl(baseUrl).client(authenticated)
         .addConverterFactory(API_JSON.asConverterFactory(mediaType)).build().create(FixiApi::class.java)
 
+    /** Restores directly through refresh so a 401 from a later request cannot hide a transient refresh failure. */
+    suspend fun restoreSession(): LoginResponse? {
+        if (session.refreshCookie() == null) return null
+        val response = refreshApi.refresh()
+        if (shouldClearRefreshSession(response.code())) {
+            session.refreshTemporarilyUnavailable = false
+            session.clear()
+            return null
+        }
+        if (!response.isSuccessful) {
+            session.refreshTemporarilyUnavailable = true
+            throw ApiException(response.code(), response.errorBody()?.string())
+        }
+        val login = response.body()?.data ?: run {
+            session.refreshTemporarilyUnavailable = true
+            throw ApiException(response.code(), null)
+        }
+        session.refreshTemporarilyUnavailable = false
+        session.accessToken = login.accessToken
+        return login
+    }
+
     suspend fun login(email: String, password: String): LoginResponse {
         val response = api.login(LoginRequest(email.trim(), password))
         val session = response.body()?.data ?: throw ApiException(response.code(), response.errorBody()?.string())
         this.session.accessToken = session.accessToken
+        this.session.refreshTemporarilyUnavailable = false
         return session
     }
 

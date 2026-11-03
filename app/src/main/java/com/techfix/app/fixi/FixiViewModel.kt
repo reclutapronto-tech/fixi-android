@@ -8,6 +8,10 @@ import com.techfix.app.BuildConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -47,6 +51,9 @@ data class FixiUiState(
     val receivePowersOn: Boolean? = null,
     val receiveCreatedDeviceId: String? = null,
     val receiveIdempotencyKey: String? = null,
+    val receiveDeviceOutcomeUncertain: Boolean = false,
+    val receiveOrderRequestStarted: Boolean = false,
+    val receiveOrderId: String? = null,
 )
 
 enum class FixiSection(val label: String) {
@@ -57,6 +64,10 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
     private val client = FixiClient(application, BuildConfig.FIXI4V_API_BASE_URL)
     private val _state = MutableStateFlow(FixiUiState())
     val state: StateFlow<FixiUiState> = _state
+    private var shopEpoch = ShopRequestEpoch(0)
+    private var shopRequestsJob = SupervisorJob(viewModelScope.coroutineContext[Job])
+    private var shopRequests = CoroutineScope(viewModelScope.coroutineContext + shopRequestsJob)
+    private var switchingShopJob: Job? = null
 
     init { restoreSession() }
 
@@ -78,26 +89,122 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
     fun onCustomerName(value: String) = _state.update { it.copy(customerName = value, error = null) }
     fun onCustomerPhone(value: String) = _state.update { it.copy(customerPhone = value, error = null) }
     fun onCustomerEmail(value: String) = _state.update { it.copy(customerEmail = value, error = null) }
-    fun onReceiveCustomer(id: String) = _state.update { it.copy(receiveCustomerId = id, receiveCreatedDeviceId = null, error = null) }
-    fun onReceiveBrand(value: String) = _state.update { it.copy(receiveBrand = value, receiveCreatedDeviceId = null, error = null) }
-    fun onReceiveModel(value: String) = _state.update { it.copy(receiveModel = value, receiveCreatedDeviceId = null, error = null) }
+    fun onReceiveCustomer(id: String) = _state.update { if (it.receiveCreatedDeviceId != null) it.copy(error = "El equipo ya se registró para otro cliente y no se puede cambiar.") else it.copy(receiveCustomerId = id, error = null) }
+    fun onReceiveBrand(value: String) = _state.update { if (it.receiveCreatedDeviceId != null) it.copy(error = "El equipo ya se registró. No cambies sus datos mientras se recupera la orden.") else it.copy(receiveBrand = value, error = null) }
+    fun onReceiveModel(value: String) = _state.update { if (it.receiveCreatedDeviceId != null) it.copy(error = "El equipo ya se registró. No cambies sus datos mientras se recupera la orden.") else it.copy(receiveModel = value, error = null) }
     fun onReceiveIssue(value: String) = _state.update { it.copy(receiveIssue = value, error = null) }
     fun onReceiveNotes(value: String) = _state.update { it.copy(receiveNotes = value, error = null) }
     fun onReceivePowersOn(value: Boolean?) = _state.update { it.copy(receivePowersOn = value, error = null) }
     fun startReception() = execute {
         require("orders.manage" in _state.value.account?.permissions.orEmpty()) { "Tu usuario no tiene permiso para recibir equipos." }
         val customerList = client.api.customers(take = 50).requireData()
-        _state.update { it.copy(customers = customerList, receivingOrder = true, receiveCustomerId = null, receiveBrand = "", receiveModel = "", receiveIssue = "", receiveNotes = "", receivePowersOn = null, receiveCreatedDeviceId = null, receiveIdempotencyKey = java.util.UUID.randomUUID().toString(), busy = false) }
+        val user = requireNotNull(_state.value.account?.user) { "No hay una sesión de taller activa." }
+        val saved = client.session.pendingReception()
+        require(saved == null || (saved.userId == user.id && saved.shopId == user.shopId)) {
+            "Hay una recepción pendiente de otro usuario o taller. Regresa a ese taller para recuperarla antes de iniciar otra."
+        }
+        val pending = saved ?: PendingReception(
+            userId = user.id,
+            shopId = user.shopId,
+            customerId = "",
+            brand = "",
+            model = "",
+            issue = "",
+            idempotencyKey = java.util.UUID.randomUUID().toString(),
+        ).also(client.session::savePendingReception)
+        _state.update { it.copy(
+            customers = customerList,
+            receivingOrder = true,
+            receiveCustomerId = pending.customerId.ifBlank { null },
+            receiveBrand = pending.brand,
+            receiveModel = pending.model,
+            receiveIssue = pending.issue,
+            receiveNotes = pending.notes.orEmpty(),
+            receivePowersOn = pending.powersOn,
+            receiveCreatedDeviceId = pending.deviceId,
+            receiveIdempotencyKey = pending.idempotencyKey,
+            receiveDeviceOutcomeUncertain = deviceRetryDecision(pending.deviceId, pending.deviceRequestStarted) == DeviceRetryDecision.BLOCK_AMBIGUOUS,
+            receiveOrderRequestStarted = pending.orderRequestStarted,
+            receiveOrderId = pending.orderId,
+            busy = false,
+        ) }
     }
     fun cancelReception() = _state.update { it.copy(receivingOrder = false, error = null) }
     fun receiveOrder() = execute {
         require("orders.manage" in _state.value.account?.permissions.orEmpty()) { "Tu usuario no tiene permiso para recibir equipos." }
-        val customerId = requireNotNull(_state.value.receiveCustomerId) { "Selecciona un cliente." }
-        val deviceId = _state.value.receiveCreatedDeviceId ?: client.api.createDevice(DeviceCreateRequest(customerId, _state.value.receiveBrand.trim(), _state.value.receiveModel.trim())).requireData().id.also { id -> _state.update { it.copy(receiveCreatedDeviceId = id) } }
-        val idempotencyKey = requireNotNull(_state.value.receiveIdempotencyKey) { "Inicia nuevamente la recepción para crear la orden." }
-        val order = client.api.createOrder(idempotencyKey, RepairOrderCreateRequest(customerId, deviceId, _state.value.receiveIssue.trim(), _state.value.receiveNotes.trim().ifBlank { null })).requireData()
-        val checklistSaved = runCatching { client.api.saveReceptionChecklist(order.id, ReceptionChecklistRequest(powersOn = _state.value.receivePowersOn)).requireData() }.isSuccess
-        _state.update { it.copy(receivingOrder = false, receiveIdempotencyKey = null, selectedOrder = order, busy = false, error = if (checklistSaved) null else "La orden ${order.code} se creó, pero no se pudo guardar el estado físico del equipo.", orders = listOf(order) + it.orders) }
+        val state = _state.value
+        val user = requireNotNull(state.account?.user)
+        val customerId = requireNotNull(state.receiveCustomerId) { "Selecciona un cliente." }
+        var pending = requireNotNull(client.session.pendingReception()) { "La recepción local expiró. Inicia nuevamente." }
+        require(pending.userId == user.id && pending.shopId == user.shopId) { "La recepción pertenece a otro usuario o taller." }
+        val decision = deviceRetryDecision(pending.deviceId, pending.deviceRequestStarted)
+        require(decision != DeviceRetryDecision.BLOCK_AMBIGUOUS) {
+            "No se puede reenviar la creación del equipo: el servidor pudo haberlo guardado. Verifica el equipo en Fixi Web y solicita recuperación antes de continuar."
+        }
+        val editedIssue = state.receiveIssue.trim()
+        val editedNotes = state.receiveNotes.trim().ifBlank { null }
+        if (pending.orderRequestStarted && pending.orderId == null) {
+            require(pending.issue == editedIssue && pending.notes == editedNotes) {
+                "La orden tiene un envío de resultado incierto; conserva los mismos datos para reintentar con la clave original."
+            }
+            require(canRetryOrderWithStoredKey(true, pending.orderRequestStartedAtEpochMillis, System.currentTimeMillis())) {
+                "La clave de reintento de la orden superó las 24 horas del backend. Verifica la orden en Fixi Web antes de intentar otra recepción."
+            }
+        }
+        pending = pending.copy(
+            customerId = customerId,
+            brand = state.receiveBrand.trim(),
+            model = state.receiveModel.trim(),
+            issue = editedIssue,
+            notes = editedNotes,
+            powersOn = state.receivePowersOn,
+        )
+        client.session.savePendingReception(pending)
+        val deviceId = if (decision == DeviceRetryDecision.REUSE_CONFIRMED) requireNotNull(pending.deviceId) else {
+            // Persist before the request. If the process/network dies after server commit but before response,
+            // do not send POST /devices again because that endpoint has no idempotency support yet.
+            pending = pending.copy(deviceRequestStarted = true)
+            client.session.savePendingReception(pending)
+            val created = try {
+                client.api.createDevice(DeviceCreateRequest(customerId, pending.brand, pending.model)).requireData()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Throwable) {
+                _state.update { it.copy(receiveDeviceOutcomeUncertain = true) }
+                throw error
+            }
+            pending = pending.copy(deviceId = created.id)
+            client.session.savePendingReception(pending)
+            _state.update { it.copy(receiveCreatedDeviceId = created.id, receiveDeviceOutcomeUncertain = false) }
+            created.id
+        }
+        val idempotencyKey = pending.idempotencyKey
+        val order = pending.orderId?.let { client.api.order(it).requireData() } ?: run {
+            if (!pending.orderRequestStarted) {
+                pending = pending.copy(orderRequestStarted = true, orderRequestStartedAtEpochMillis = System.currentTimeMillis())
+                client.session.savePendingReception(pending)
+                _state.update { it.copy(receiveOrderRequestStarted = true) }
+            }
+            require(canRetryOrderWithStoredKey(true, pending.orderRequestStartedAtEpochMillis, System.currentTimeMillis())) {
+                "La clave de reintento de la orden superó las 24 horas del backend. Verifica la orden en Fixi Web antes de intentar otra recepción."
+            }
+            client.api.createOrder(idempotencyKey, RepairOrderCreateRequest(customerId, deviceId, pending.issue, pending.notes)).requireData()
+                .also { savedOrder ->
+                    pending = pending.copy(orderId = savedOrder.id)
+                    client.session.savePendingReception(pending)
+                    _state.update { it.copy(receiveOrderId = savedOrder.id) }
+                }
+        }
+        val checklistSaved = try {
+            client.api.saveReceptionChecklist(order.id, ReceptionChecklistRequest(powersOn = _state.value.receivePowersOn)).requireData()
+            true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            false
+        }
+        if (checklistSaved) client.session.clearPendingReception()
+        _state.update { it.copy(receivingOrder = false, receiveIdempotencyKey = null, receiveOrderRequestStarted = if (checklistSaved) false else true, receiveOrderId = if (checklistSaved) null else order.id, selectedOrder = order, busy = false, error = if (checklistSaved) null else "La orden ${order.code} se creó, pero no se pudo guardar el estado físico del equipo.", orders = listOf(order) + it.orders) }
         runCatching { refreshListAndSummary() }
     }
     fun selectSection(section: FixiSection) {
@@ -145,11 +252,24 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
         _state.value = FixiUiState(busy = false)
     }
 
-    fun switchShop(shopId: String) = execute {
-        val response = client.api.switchShop(SwitchShopRequest(shopId)).requireData()
-        client.session.accessToken = response.accessToken
-        _state.update { it.copy(account = response, selectedOrder = null) }
-        loadWorkspace()
+    fun switchShop(shopId: String) {
+        if (_state.value.account?.user?.shopId == shopId) return
+        val epoch = invalidateShopRequests()
+        _state.update { it.clearWorkshopData().copy(busy = true, error = null) }
+        switchingShopJob?.cancel()
+        switchingShopJob = viewModelScope.launch {
+            try {
+                val response = client.api.switchShop(SwitchShopRequest(shopId)).requireData()
+                if (!epoch.isCurrent(shopEpoch)) return@launch
+                client.session.accessToken = response.accessToken
+                _state.update { it.copy(account = response, busy = true, error = null) }
+                loadWorkspace()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Throwable) {
+                if (epoch.isCurrent(shopEpoch)) _state.update { it.copy(busy = false, error = error.message ?: "No se pudo cambiar de taller.") }
+            }
+        }
     }
 
     fun loadWorkspace() = execute {
@@ -238,18 +358,23 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun restoreSession() = viewModelScope.launch {
         try {
-            // A missing in-memory access token triggers a refresh through the rotating, encrypted cookie.
-            val me = client.api.me().requireData()
-            if (me.user.role !in setOf("Admin", "Tech", "Reception", "Cashier")) {
+            val login = client.restoreSession() ?: run {
+                _state.value = FixiUiState(busy = false)
+                return@launch
+            }
+            if (login.user.role !in setOf("Admin", "Tech", "Reception", "Cashier")) {
                 client.session.clear()
                 _state.value = FixiUiState(busy = false)
                 return@launch
             }
-            _state.update { it.copy(account = LoginResponse("", me.user, "", me.shops, me.permissions)) }
+            _state.update { it.copy(account = login) }
             loadWorkspace()
+        } catch (error: CancellationException) {
+            throw error
         } catch (error: Throwable) {
-            client.session.clear()
-            _state.update { it.copy(busy = false, error = null) }
+            val invalid = error is ApiException && shouldClearRefreshSession(error.statusCode)
+            if (invalid) client.session.clear()
+            _state.update { it.copy(busy = false, account = null, error = if (invalid) null else error.message ?: "No se pudo restaurar la sesión. Comprueba tu conexión.") }
         }
     }
 
@@ -259,10 +384,12 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
         _state.update { it.copy(summary = summary, orders = orders, busy = false) }
     }
 
-    private fun execute(action: suspend () -> Unit) = viewModelScope.launch {
+    private fun execute(action: suspend () -> Unit) = shopRequests.launch {
         _state.update { it.copy(busy = true, error = null) }
-        try { action() } catch (error: Throwable) {
-            val expired = error is ApiException && error.statusCode == 401
+        try { action() } catch (error: CancellationException) {
+            throw error
+        } catch (error: Throwable) {
+            val expired = error is ApiException && shouldClearRefreshSession(error.statusCode) && !client.session.refreshTemporarilyUnavailable
             if (expired) client.session.clear()
             _state.update {
                 it.copy(
@@ -274,6 +401,14 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
                 )
             }
         }
+    }
+
+    private fun invalidateShopRequests(): ShopRequestEpoch {
+        shopEpoch = ShopRequestEpoch(shopEpoch.value + 1)
+        shopRequestsJob.cancel()
+        shopRequestsJob = SupervisorJob(viewModelScope.coroutineContext[Job])
+        shopRequests = CoroutineScope(viewModelScope.coroutineContext + shopRequestsJob)
+        return shopEpoch
     }
 }
 
