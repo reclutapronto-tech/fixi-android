@@ -81,11 +81,13 @@ jobs:
           export Notifications__Email__Provider=Simulated
           export App__PublicApiUrl=http://127.0.0.1:8080
           export App__FrontendBaseUrl=http://localhost:5173
+          export AllowedHosts='localhost;127.0.0.1;10.0.2.2'
           nohup dotnet run --no-restore --project repairshop/backend/src/RepairShop.Api/RepairShop.Api.csproj --urls http://0.0.0.0:8080 > "$RUNNER_TEMP/repairshop-api.log" 2>&1 &
           echo "$!" > "$RUNNER_TEMP/repairshop-api.pid"
           for attempt in $(seq 1 90); do
             if curl --fail --silent http://127.0.0.1:8080/readyz > /dev/null; then
-              echo "RepairShop API is ready against temporary PostgreSQL."
+              curl --fail --silent --show-error -H 'Host: 10.0.2.2:8080' http://127.0.0.1:8080/readyz > /dev/null
+              echo "RepairShop API accepts the Android emulator host against temporary PostgreSQL."
               exit 0
             fi
             sleep 2
