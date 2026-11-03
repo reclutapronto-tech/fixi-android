@@ -390,7 +390,7 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
         val pending = client.session.pendingPosSale()?.takeIf { it.userId == account.user.id && it.shopId == account.user.shopId }
         val cart = pending?.body?.lines.orEmpty().mapNotNull { line ->
             val itemId = line.inventoryItemId ?: return@mapNotNull null
-            val item = catalog.firstOrNull { it.id == itemId } ?: PosCatalogItem(itemId, "", name = line.description ?: "Artículo", salePrice = line.unitPrice, currency = pending.body.currency, trackStock = false, available = 0)
+            val item = catalog.firstOrNull { it.id == itemId } ?: PosCatalogItem(itemId, "", name = line.description ?: "Artículo", salePrice = line.unitPrice, currency = pending?.body?.currency ?: _state.value.posCurrency, trackStock = false, available = 0)
             PosCartLine(item, line.quantity)
         }
         _state.update { it.copy(posVisible = true, posCatalog = catalog, posCustomers = customers, cashSession = cashSession, posPendingSale = pending, posCart = cart, posCurrency = pending?.body?.currency ?: it.posCurrency, posCustomerId = pending?.body?.customerId ?: it.posCustomerId, posPaymentMethod = pending?.body?.payments?.firstOrNull()?.method ?: it.posPaymentMethod, posPaymentReference = pending?.body?.payments?.firstOrNull()?.reference.orEmpty(), busy = false, error = null) }

@@ -244,8 +244,6 @@ private fun ReceiveOrderScreen(state: FixiUiState, model: FixiViewModel) {
     }
 }
 
-@Composable
-@OptIn(ExperimentalMaterial3Api::class)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MoreScreen(state: FixiUiState, model: FixiViewModel) {
