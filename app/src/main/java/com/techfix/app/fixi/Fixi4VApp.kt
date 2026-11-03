@@ -51,6 +51,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
@@ -239,7 +240,7 @@ private fun ReceiveOrderScreen(state: FixiUiState, model: FixiViewModel) {
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
-            item { Button(onClick = model::receiveOrder, enabled = !state.busy && !state.receiveDeviceOutcomeUncertain && state.receiveCustomerId != null && state.receiveBrand.trim().length >= 2 && state.receiveModel.trim().length >= 2 && state.receiveIssue.trim().length >= 5, modifier = Modifier.fillMaxWidth()) { Text(if (state.busy) "Guardando…" else "Crear orden y registrar recepción") } }
+            item { Button(onClick = model::receiveOrder, enabled = !state.busy && !state.receiveDeviceOutcomeUncertain && state.receiveCustomerId != null && state.receiveBrand.trim().length >= 2 && state.receiveModel.trim().length >= 2 && state.receiveIssue.trim().length >= 5, modifier = Modifier.fillMaxWidth().testTag("receive_order_submit")) { Text(if (state.busy) "Guardando…" else "Crear orden y registrar recepción") } }
         }
     }
 }

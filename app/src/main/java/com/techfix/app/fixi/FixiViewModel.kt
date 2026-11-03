@@ -245,7 +245,9 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
         ) }
     }
     fun cancelReception() = _state.update { it.copy(receivingOrder = false, error = null) }
-    fun receiveOrder() = execute {
+    fun receiveOrder() : Job {
+        receptionTrace("scheduled scopeActive=${shopRequestsJob.isActive}")
+        return execute {
         receptionTrace("started")
         require("orders.manage" in _state.value.account?.permissions.orEmpty()) { "Tu usuario no tiene permiso para recibir equipos." }
         val state = _state.value
@@ -329,6 +331,7 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
         if (checklistSaved) client.session.clearPendingReception()
         _state.update { it.copy(receivingOrder = false, receiveIdempotencyKey = null, receiveOrderRequestStarted = if (checklistSaved) false else true, receiveOrderId = if (checklistSaved) null else order.id, selectedOrder = order, busy = false, error = if (checklistSaved) null else "La orden ${order.code} se creó, pero no se pudo guardar el estado físico del equipo.", orders = listOf(order) + it.orders) }
         runCatching { refreshListAndSummary() }
+        }
     }
 
     private fun receptionTrace(stage: String) {

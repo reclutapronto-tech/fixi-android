@@ -5,9 +5,11 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.core.app.ActivityScenario
 import androidx.lifecycle.ViewModelProvider
@@ -79,7 +81,7 @@ class FixiApiWorkflowTest {
         assertEquals(model, receptionDraft.receiveModel)
         assertEquals(issue, receptionDraft.receiveIssue)
         assertEquals(true, receptionDraft.receivePowersOn)
-        compose.onNodeWithText("Crear orden y registrar recepción").performScrollTo().performClick()
+        compose.onNodeWithTag("receive_order_submit").performScrollTo().assertIsEnabled().performClick()
         val afterSubmitClick = viewModel.state.value
         Log.i("FixiApiWorkflowTest", "reception-submit busy=${afterSubmitClick.busy} selected=${afterSubmitClick.selectedOrder != null} errorPresent=${afterSubmitClick.error != null}")
         compose.waitUntil(60_000) {
