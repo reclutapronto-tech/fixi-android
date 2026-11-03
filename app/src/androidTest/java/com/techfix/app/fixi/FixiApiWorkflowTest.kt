@@ -102,7 +102,7 @@ class FixiApiWorkflowTest {
         compose.onNodeWithText(orderCode).performClick()
         compose.waitUntil(30_000) { compose.onAllNodesWithText("Sin asignar").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Sin asignar").performClick()
-        compose.onNodeWithText("Android Integration").performClick()
+        compose.onNodeWithText("Android Integration · Admin").performClick()
         compose.onNodeWithText("Guardar asignación").performScrollTo().performClick()
         compose.waitUntil(30_000) { compose.onAllNodesWithText("Técnico: Android Integration").fetchSemanticsNodes().isNotEmpty() }
         val assigned = request("GET", "orders/$orderId", account.accessToken).getJSONObject("data")
