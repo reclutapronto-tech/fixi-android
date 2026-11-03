@@ -156,7 +156,7 @@ private fun OrdersScreen(state: FixiUiState, model: FixiViewModel) {
     val account = state.account ?: return
     Scaffold(
         bottomBar = { FixiBottomBar(state.currentSection, model::selectSection) },
-        topBar = { TopAppBar(title = { Column { Text("Órdenes"); Text(account.user.shopName ?: account.user.role, style = MaterialTheme.typography.labelSmall) } }, actions = { if ("orders.manage" in account.permissions) IconButton(onClick = model::startReception) { Icon(Icons.Rounded.Build, contentDescription = "Recibir equipo") }; IconButton(onClick = model::searchOrders) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar") } }) },
+        topBar = { TopAppBar(title = { Column { Text("Órdenes"); Text(account.user.shopName ?: account.user.role, style = MaterialTheme.typography.labelSmall) } }, actions = { Text(if (state.showOrderBoard) "Lista" else "Tablero", Modifier.clickable(onClick = model::toggleOrderBoard).padding(8.dp), color = MaterialTheme.colorScheme.primary); if ("orders.manage" in account.permissions) IconButton(onClick = model::startReception) { Icon(Icons.Rounded.Build, contentDescription = "Recibir equipo") }; IconButton(onClick = { if (state.showOrderBoard) model.loadOrderBoard() else model.searchOrders() }) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar") } }) },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
             OutlinedTextField(value = state.query, onValueChange = model::onQuery, label = { Text("Buscar folio, cliente o equipo") }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -164,6 +164,25 @@ private fun OrdersScreen(state: FixiUiState, model: FixiViewModel) {
             state.error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(vertical = 8.dp)) }
             when {
                 state.busy && state.orders.isEmpty() -> CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally).padding(20.dp))
+                state.showOrderBoard && state.orderBoard != null -> LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(state.orderBoard.columns, key = { it.status }) { column ->
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(column.label, style = MaterialTheme.typography.titleMedium); Text(column.count.toString(), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                            column.items.forEach { card ->
+                                Card(Modifier.fillMaxWidth().clickable { model.openOrder(card.id) }) {
+                                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(card.code, style = MaterialTheme.typography.titleSmall); Text(if (card.isOverdue) "Atrasada" else card.priority, color = if (card.isOverdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall) }
+                                        Text("${card.customerName} · ${card.deviceLabel}", style = MaterialTheme.typography.bodySmall)
+                                        card.assignedTechnicianName?.let { Text("Técnico: $it", style = MaterialTheme.typography.labelSmall) }
+                                        Text(card.issueDescription, maxLines = 2, style = MaterialTheme.typography.bodySmall)
+                                    }
+                                }
+                            }
+                            if (column.items.isEmpty()) Text("Sin órdenes", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+                state.showOrderBoard && state.orderBoard == null -> if (state.busy) CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally).padding(20.dp)) else Text("No hay columnas para mostrar.", modifier = Modifier.padding(20.dp))
                 state.orders.isEmpty() -> Text("No hay órdenes abiertas para esta sucursal.", modifier = Modifier.padding(20.dp))
                 else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(state.orders, key = { it.id }) { order -> OrderCard(order) { model.openOrder(order.id) } }

@@ -9,7 +9,7 @@ Fixora se mantiene como proyecto Android separado y su cliente visible fue susti
 - Inicio/cierre de sesión Fixi, restauración con refresh token rotativo y renovación automática ante 401.
 - JWT de acceso solo en memoria. La cookie `rs_refresh` se guarda con AndroidX Security Crypto (clave respaldada por Android Keystore); la app envía `X-RS-Refresh` en los endpoints que lo exigen.
 - Identidad, rol, lista de talleres/sucursales accesibles y permisos salen de `/auth/me` y del token; el cambio de sucursal usa `/auth/switch-shop`.
-- Dashboard real, listado de órdenes abiertas, búsqueda, detalle, historial y transición de estado. Para `Tech`, la cola usa `mine=true` y el contador usa `myOpenOrders`.
+- Dashboard real, lista y tablero de órdenes por columnas dinámicas, búsqueda, detalle, historial y transición de estado. Para `Tech`, la cola/tablero usan `mine=true` y el contador usa `myOpenOrders`.
 - Directorio móvil de clientes con búsqueda y alta real mediante `GET /customers` y `POST /customers`; alta visible solo con `orders.manage`.
 - Recepción inicial de equipos: selecciona un cliente existente, crea el dispositivo y la orden con `Idempotency-Key`, y guarda el estado “enciende” en el checklist real. Si el checklist falla después del alta, la orden se conserva y el error se informa; no se repite automáticamente la creación.
 - Consulta y búsqueda real de inventario por nombre/SKU, con existencia disponible/reservada y señal de stock bajo. Sin movimientos ni edición hasta conectar y proteger las acciones de escritura.

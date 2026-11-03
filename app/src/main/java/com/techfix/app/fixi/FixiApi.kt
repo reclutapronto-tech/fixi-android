@@ -27,6 +27,7 @@ interface FixiApi {
     @retrofit2.http.PUT("orders/{id}/checklist") suspend fun saveReceptionChecklist(@Path("id") id: String, @Body body: ReceptionChecklistRequest): Response<ApiEnvelope<kotlinx.serialization.json.JsonElement>>
     @GET("inventory") suspend fun inventory(@Query("q") query: String? = null, @Query("onlyLowStock") onlyLowStock: Boolean? = null, @Query("skip") skip: Int = 0, @Query("take") take: Int = 50): Response<ApiEnvelope<List<InventoryItem>>>
     @GET("orders") suspend fun orders(@Query("q") query: String? = null, @Query("onlyOpen") onlyOpen: Boolean? = true, @Query("mine") mine: Boolean? = null, @Query("skip") skip: Int = 0, @Query("take") take: Int = 50): Response<ApiEnvelope<List<RepairOrder>>>
+    @GET("orders/board") suspend fun orderBoard(@Query("q") query: String? = null, @Query("mine") mine: Boolean? = null): Response<ApiEnvelope<OrderBoard>>
     @GET("orders/{id}") suspend fun order(@Path("id") id: String): Response<ApiEnvelope<RepairOrder>>
     @GET("orders/{id}/history") suspend fun orderHistory(@Path("id") id: String): Response<ApiEnvelope<List<OrderHistoryItem>>>
     @POST("orders/{id}/status") suspend fun changeStatus(@Path("id") id: String, @Body body: ChangeOrderStatusRequest): Response<ApiEnvelope<ChangeOrderStatusResponse>>

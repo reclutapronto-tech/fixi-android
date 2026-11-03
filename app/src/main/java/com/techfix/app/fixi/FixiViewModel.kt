@@ -15,6 +15,8 @@ data class FixiUiState(
     val account: LoginResponse? = null,
     val summary: DashboardSummary? = null,
     val orders: List<RepairOrder> = emptyList(),
+    val orderBoard: OrderBoard? = null,
+    val showOrderBoard: Boolean = false,
     val customers: List<Customer> = emptyList(),
     val inventory: List<InventoryItem> = emptyList(),
     val selectedOrder: RepairOrder? = null,
@@ -52,6 +54,16 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
     fun onEmail(value: String) = _state.update { it.copy(email = value, error = null) }
     fun onPassword(value: String) = _state.update { it.copy(password = value, error = null) }
     fun onQuery(value: String) = _state.update { it.copy(query = value) }
+    fun toggleOrderBoard() {
+        val show = !_state.value.showOrderBoard
+        _state.update { it.copy(showOrderBoard = show) }
+        if (show) loadOrderBoard()
+    }
+    fun loadOrderBoard() = execute {
+        val isTech = _state.value.account?.user?.role == "Tech"
+        val board = client.api.orderBoard(_state.value.query.ifBlank { null }, mine = if (isTech) true else null).requireData()
+        _state.update { it.copy(orderBoard = board, busy = false, error = null) }
+    }
     fun onCustomerName(value: String) = _state.update { it.copy(customerName = value, error = null) }
     fun onCustomerPhone(value: String) = _state.update { it.copy(customerPhone = value, error = null) }
     fun onCustomerEmail(value: String) = _state.update { it.copy(customerEmail = value, error = null) }
@@ -81,7 +93,7 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
         _state.update { it.copy(currentSection = section, error = null) }
         when (section) {
             FixiSection.Home -> loadWorkspace()
-            FixiSection.Orders -> searchOrders()
+            FixiSection.Orders -> if (_state.value.showOrderBoard) loadOrderBoard() else searchOrders()
             FixiSection.Customers -> loadCustomers()
             FixiSection.Inventory -> loadInventory()
             FixiSection.More -> Unit

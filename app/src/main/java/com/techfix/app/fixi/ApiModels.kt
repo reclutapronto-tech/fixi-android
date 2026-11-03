@@ -65,7 +65,7 @@ import kotlinx.serialization.Serializable
 )
 @Serializable data class OrderBoard(val columns: List<OrderBoardColumn> = emptyList())
 @Serializable data class OrderBoardColumn(val status: String, val label: String, val count: Int, val items: List<OrderCard> = emptyList())
-@Serializable data class OrderCard(val id: String, val code: String, val status: String, val customerName: String, val deviceLabel: String, val issueDescription: String, val priority: String, val isOverdue: Boolean = false)
+@Serializable data class OrderCard(val id: String, val code: String, val status: String, val customerName: String, val deviceLabel: String, val issueDescription: String, val priority: String, val assignedTechnicianId: String? = null, val assignedTechnicianName: String? = null, val promisedAtUtc: String? = null, val isOverdue: Boolean = false, val balanceDue: Double = 0.0, val currency: String = "MXN")
 @Serializable data class ChangeOrderStatusRequest(val status: String, val enqueueOutbox: Boolean = false)
 @Serializable data class ChangeOrderStatusResponse(val orderId: String, val fromStatus: String, val toStatus: String, val suggestedMessage: String, val outboxItemId: String? = null, val whatsAppUrl: String? = null)
 @Serializable data class ProblemDetails(val title: String? = null, val detail: String? = null, val status: Int? = null)
