@@ -105,13 +105,9 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
-          pre-emulator-launch-script: |
-            avd_config="${ANDROID_AVD_HOME:-$HOME/.android/avd}/test.avd/config.ini"
-            if grep -q '^disk.dataPartition.size=' "$avd_config"; then
-              sed -i 's/^disk.dataPartition.size=.*/disk.dataPartition.size=4096M/' "$avd_config"
-            else
-              printf '\ndisk.dataPartition.size=4096M\n' >> "$avd_config"
-            fi
+          pre-emulator-launch-script: >-
+            avd_config="${ANDROID_AVD_HOME:-$HOME/.android/avd}/test.avd/config.ini";
+            grep -q '^disk.dataPartition.size=' "$avd_config" && sed -i 's/^disk.dataPartition.size=.*/disk.dataPartition.size=4096M/' "$avd_config" || printf '\ndisk.dataPartition.size=4096M\n' >> "$avd_config"
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: ./gradlew --no-daemon :app:connectedIntegrationAndroidTest
