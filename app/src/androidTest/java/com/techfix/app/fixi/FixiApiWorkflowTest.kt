@@ -160,6 +160,7 @@ class FixiApiWorkflowTest {
             connectTimeout = 15_000
             readTimeout = 30_000
             setRequestProperty("Accept", "application/json")
+            if (path.startsWith("auth/")) setRequestProperty("X-RS-Refresh", "1")
             if (token != null) setRequestProperty("Authorization", "Bearer $token")
             if (body != null) {
                 setRequestProperty("Content-Type", "application/json")
@@ -171,7 +172,7 @@ class FixiApiWorkflowTest {
         val stream = if (status in 200..299) connection.inputStream else connection.errorStream
         val text = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
         connection.disconnect()
-        assertTrue("RepairShop $method $path returned HTTP $status", status in 200..299)
+        assertTrue("RepairShop $method $path returned HTTP $status: ${text.take(1_000)}", status in 200..299)
         return if (text.isBlank()) JSONObject() else JSONObject(text)
     }
 
