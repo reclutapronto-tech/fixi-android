@@ -126,10 +126,17 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: |
-            ./gradlew --no-daemon :app:connectedIntegrationAndroidTest || {
-              adb logcat -d -v time | grep -E 'FixiReception|AndroidRuntime|FATAL EXCEPTION|OkHttp|FixiApiWorkflowTest' > "$RUNNER_TEMP/android-emulator-logcat.txt" || true
-              exit 1
-            }
+            adb logcat -c || true
+            adb logcat -v time -s FixiReception:D FixiApiWorkflowTest:I AndroidRuntime:E ActivityManager:E > "$RUNNER_TEMP/android-emulator-logcat.txt" 2>&1 &
+            LOGCAT_PID=$!
+            if ./gradlew --no-daemon :app:connectedIntegrationAndroidTest; then
+              TEST_EXIT=0
+            else
+              TEST_EXIT=$?
+            fi
+            kill "$LOGCAT_PID" 2>/dev/null || true
+            wait "$LOGCAT_PID" 2>/dev/null || true
+            exit "$TEST_EXIT"
         env:
           FIXI4V_INTEGRATION_API_BASE_URL: http://10.0.2.2:8080/api/v1/
 

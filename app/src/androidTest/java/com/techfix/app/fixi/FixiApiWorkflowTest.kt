@@ -14,6 +14,7 @@ import androidx.lifecycle.ViewModelProvider
 import com.techfix.app.BuildConfig
 import com.techfix.app.MainActivity
 import android.graphics.Bitmap
+import android.util.Log
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.runBlocking
 import okhttp3.MediaType.Companion.toMediaType
@@ -79,6 +80,8 @@ class FixiApiWorkflowTest {
         assertEquals(issue, receptionDraft.receiveIssue)
         assertEquals(true, receptionDraft.receivePowersOn)
         compose.onNodeWithText("Crear orden y registrar recepción").performScrollTo().performClick()
+        val afterSubmitClick = viewModel.state.value
+        Log.i("FixiApiWorkflowTest", "reception-submit busy=${afterSubmitClick.busy} selected=${afterSubmitClick.selectedOrder != null} errorPresent=${afterSubmitClick.error != null}")
         compose.waitUntil(60_000) {
             val current = viewModel.state.value
             current.selectedOrder != null || (!current.busy && current.error != null)
