@@ -125,7 +125,11 @@ jobs:
           profile: pixel_2
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
-          script: ./gradlew --no-daemon :app:connectedIntegrationAndroidTest
+          script: |
+            ./gradlew --no-daemon :app:connectedIntegrationAndroidTest || {
+              adb logcat -d -v time | grep -E 'FixiReception|AndroidRuntime|FATAL EXCEPTION|OkHttp|FixiApiWorkflowTest' > "$RUNNER_TEMP/android-emulator-logcat.txt" || true
+              exit 1
+            }
         env:
           FIXI4V_INTEGRATION_API_BASE_URL: http://10.0.2.2:8080/api/v1/
 
@@ -139,6 +143,7 @@ jobs:
             app/build/outputs/androidTest-results/connected/**/*.xml
             app/build/reports/androidTests/connected/**/*.html
             ${{ runner.temp }}/repairshop-api.log
+            ${{ runner.temp }}/android-emulator-logcat.txt
           if-no-files-found: ignore
           retention-days: 7
 

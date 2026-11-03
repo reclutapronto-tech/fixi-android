@@ -1,6 +1,7 @@
 package com.techfix.app.fixi
 
 import android.app.Application
+import android.util.Log
 import android.net.Uri
 import androidx.core.content.FileProvider
 import androidx.lifecycle.AndroidViewModel
@@ -245,11 +246,13 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
     }
     fun cancelReception() = _state.update { it.copy(receivingOrder = false, error = null) }
     fun receiveOrder() = execute {
+        receptionTrace("started")
         require("orders.manage" in _state.value.account?.permissions.orEmpty()) { "Tu usuario no tiene permiso para recibir equipos." }
         val state = _state.value
         val user = requireNotNull(state.account?.user)
         val customerId = requireNotNull(state.receiveCustomerId) { "Selecciona un cliente." }
         var pending = requireNotNull(client.session.pendingReception()) { "La recepción local expiró. Inicia nuevamente." }
+        receptionTrace("pending-loaded")
         require(pending.userId == user.id && pending.shopId == user.shopId) { "La recepción pertenece a otro usuario o taller." }
         val decision = deviceRetryDecision(pending.deviceId, pending.deviceRequestStarted)
         require(decision != DeviceRetryDecision.BLOCK_AMBIGUOUS) {
@@ -274,11 +277,13 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
             powersOn = state.receivePowersOn,
         )
         client.session.savePendingReception(pending)
+        receptionTrace("pending-saved")
         val deviceId = if (decision == DeviceRetryDecision.REUSE_CONFIRMED) requireNotNull(pending.deviceId) else {
             // Persist before the request. If the process/network dies after server commit but before response,
             // do not send POST /devices again because that endpoint has no idempotency support yet.
             pending = pending.copy(deviceRequestStarted = true)
             client.session.savePendingReception(pending)
+            receptionTrace("device-request-started")
             val created = try {
                 client.api.createDevice(DeviceCreateRequest(customerId, pending.brand, pending.model)).requireData()
             } catch (cancelled: CancellationException) {
@@ -289,6 +294,7 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
             }
             pending = pending.copy(deviceId = created.id)
             client.session.savePendingReception(pending)
+            receptionTrace("device-response-received")
             _state.update { it.copy(receiveCreatedDeviceId = created.id, receiveDeviceOutcomeUncertain = false) }
             created.id
         }
@@ -298,12 +304,14 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
                 pending = pending.copy(orderRequestStarted = true, orderRequestStartedAtEpochMillis = System.currentTimeMillis())
                 client.session.savePendingReception(pending)
                 _state.update { it.copy(receiveOrderRequestStarted = true) }
+            receptionTrace("order-request-started")
             }
             require(canRetryOrderWithStoredKey(true, pending.orderRequestStartedAtEpochMillis, System.currentTimeMillis())) {
                 "La clave de reintento de la orden superó las 24 horas del backend. Verifica la orden en Fixi Web antes de intentar otra recepción."
             }
             client.api.createOrder(idempotencyKey, RepairOrderCreateRequest(customerId, deviceId, pending.issue, pending.notes)).requireData()
                 .also { savedOrder ->
+                    receptionTrace("order-response-received")
                     pending = pending.copy(orderId = savedOrder.id)
                     client.session.savePendingReception(pending)
                     _state.update { it.copy(receiveOrderId = savedOrder.id) }
@@ -311,6 +319,7 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
         }
         val checklistSaved = try {
             client.api.saveReceptionChecklist(order.id, ReceptionChecklistRequest(powersOn = _state.value.receivePowersOn)).requireData()
+            receptionTrace("checklist-saved")
             true
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -320,6 +329,10 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
         if (checklistSaved) client.session.clearPendingReception()
         _state.update { it.copy(receivingOrder = false, receiveIdempotencyKey = null, receiveOrderRequestStarted = if (checklistSaved) false else true, receiveOrderId = if (checklistSaved) null else order.id, selectedOrder = order, busy = false, error = if (checklistSaved) null else "La orden ${order.code} se creó, pero no se pudo guardar el estado físico del equipo.", orders = listOf(order) + it.orders) }
         runCatching { refreshListAndSummary() }
+    }
+
+    private fun receptionTrace(stage: String) {
+        if (BuildConfig.DEBUG) Log.d("FixiReception", stage)
     }
     fun selectSection(section: FixiSection) {
         _state.update { it.copy(currentSection = section, error = null) }
