@@ -50,6 +50,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.viewmodel.compose.viewModel
 
 @Composable
@@ -361,6 +363,7 @@ private fun OrderCard(order: RepairOrder, onClick: () -> Unit) {
 private fun OrderDetail(state: FixiUiState, model: FixiViewModel) {
     val order = state.selectedOrder ?: return
     var technicianMenu by remember { mutableStateOf(false) }
+    val evidencePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> uri?.let(model::uploadOrderEvidence) }
     Scaffold(topBar = { TopAppBar(title = { Text(order.code) }, navigationIcon = { IconButton(onClick = model::closeOrder) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Volver") } }) }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item { Text(order.statusLabel, style = MaterialTheme.typography.headlineSmall); Text(order.customerName); Text(order.customerPhone); Text(order.deviceLabel); Text(order.issueDescription); Text("Prioridad: ${order.priority}"); order.assignedTechnicianName?.let { Text("Técnico: $it") }; Text("Saldo: ${order.currency} ${order.balanceDue}") }
@@ -368,6 +371,35 @@ private fun OrderDetail(state: FixiUiState, model: FixiViewModel) {
                 item { Text("Avanzar orden", style = MaterialTheme.typography.titleMedium) }
                 items(order.allowedNextStatuses) { status ->
                     Button(onClick = { model.changeStatus(status) }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) { Text(status.replace('_', ' ')) }
+                }
+            }
+            item { Text("Evidencias", style = MaterialTheme.typography.titleMedium) }
+            if (state.orderEvidence.isEmpty()) item { Text("No hay archivos adjuntos.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            items(state.orderEvidence, key = { it.id }) { evidence ->
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(10.dp)) {
+                        Text(evidence.fileName ?: evidence.label ?: "Archivo adjunto")
+                        evidence.createdAtUtc.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    }
+                }
+            }
+            if ("orders.work" in state.account?.permissions.orEmpty()) item {
+                Button(onClick = { evidencePicker.launch("image/*") }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) { Text("Agregar foto desde el celular") }
+            }
+            item { Text("Notas", style = MaterialTheme.typography.titleMedium) }
+            if (state.orderNotes.isEmpty()) item { Text("Sin notas registradas.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            items(state.orderNotes, key = { it.id }) { note ->
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(10.dp)) {
+                        Text(note.body)
+                        Text(note.createdByName ?: note.createdAtUtc, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            if ("orders.work" in state.account?.permissions.orEmpty()) item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = state.newOrderNote, onValueChange = model::onNewOrderNote, label = { Text("Agregar nota interna") }, minLines = 2, modifier = Modifier.fillMaxWidth())
+                    Button(onClick = model::addOrderNote, enabled = !state.busy && state.newOrderNote.trim().length >= 2, modifier = Modifier.fillMaxWidth()) { Text("Guardar nota") }
                 }
             }
             item { Text("Historial", style = MaterialTheme.typography.titleMedium) }

@@ -34,6 +34,9 @@ interface FixiApi {
     @POST("orders/{id}/status") suspend fun changeStatus(@Path("id") id: String, @Body body: ChangeOrderStatusRequest): Response<ApiEnvelope<ChangeOrderStatusResponse>>
     @retrofit2.http.PUT("orders/{id}/plan") suspend fun planOrder(@Path("id") id: String, @Body body: PlanOrderRequest): Response<ApiEnvelope<RepairOrder>>
     @Multipart @POST("orders/{orderId}/attachments/upload") suspend fun uploadOrderEvidence(@Path("orderId") id: String, @Part file: MultipartBody.Part, @Part("label") label: okhttp3.RequestBody? = null): Response<ApiEnvelope<OrderAttachment>>
+    @GET("orders/{id}/notes") suspend fun orderNotes(@Path("id") id: String): Response<ApiEnvelope<List<RepairOrderNote>>>
+    @POST("orders/{id}/notes") suspend fun addOrderNote(@Path("id") id: String, @Body body: AddOrderNoteRequest): Response<ApiEnvelope<RepairOrderNote>>
+    @GET("orders/{id}/attachments") suspend fun orderEvidence(@Path("id") id: String): Response<ApiEnvelope<List<OrderEvidence>>>
 }
 
 @kotlinx.serialization.Serializable data class OrderHistoryItem(val id: String, val fromStatus: String, val toStatus: String, val changedAtUtc: String, val changedByName: String? = null, val reason: String? = null)

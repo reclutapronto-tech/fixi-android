@@ -139,3 +139,17 @@ import kotlinx.serialization.Serializable
     val assignedTechnicianId: String?, val priority: String, val promisedAtUtc: String? = null,
 )
 
+@Serializable data class RepairOrderNote(
+    val id: String, val body: String, val createdByUserId: String, val createdAtUtc: String,
+    val isPublic: Boolean = false, val createdByName: String? = null,
+)
+
+@Serializable data class OrderEvidence(
+    val id: String, val url: String? = null, val label: String? = null,
+    val createdByUserId: String = "", val createdAtUtc: String = "", val kind: String = "Link",
+    val fileId: String? = null, val fileName: String? = null, val contentType: String? = null,
+    val sizeBytes: Long? = null,
+)
+
+@Serializable data class AddOrderNoteRequest(val body: String, val isPublic: Boolean = false)
+

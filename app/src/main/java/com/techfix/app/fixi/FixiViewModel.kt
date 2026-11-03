@@ -1,6 +1,7 @@
 package com.techfix.app.fixi
 
 import android.app.Application
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.techfix.app.BuildConfig
@@ -8,6 +9,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.RequestBody.Companion.toRequestBody
 
 data class FixiUiState(
     val busy: Boolean = true,
@@ -23,6 +26,9 @@ data class FixiUiState(
     val inventory: List<InventoryItem> = emptyList(),
     val selectedOrder: RepairOrder? = null,
     val history: List<OrderHistoryItem> = emptyList(),
+    val orderNotes: List<RepairOrderNote> = emptyList(),
+    val orderEvidence: List<OrderEvidence> = emptyList(),
+    val newOrderNote: String = "",
     val email: String = "",
     val password: String = "",
     val query: String = "",
@@ -57,6 +63,7 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
     fun onPassword(value: String) = _state.update { it.copy(password = value, error = null) }
     fun onQuery(value: String) = _state.update { it.copy(query = value) }
     fun onTechnicianSelected(id: String?) = _state.update { it.copy(selectedTechnicianId = id) }
+    fun onNewOrderNote(value: String) = _state.update { it.copy(newOrderNote = value, error = null) }
     fun toggleOrderBoard() {
         val show = !_state.value.showOrderBoard
         _state.update { it.copy(showOrderBoard = show) }
@@ -164,8 +171,36 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
         _state.update { it.copy(loadingDetail = true, error = null) }
         val order = client.api.order(id).requireData()
         val history = client.api.orderHistory(id).requireData()
+        val notes = client.api.orderNotes(id).requireData()
+        val evidence = client.api.orderEvidence(id).requireData()
         val technicians = if ("orders.work" in _state.value.account?.permissions.orEmpty()) client.api.assignableTechnicians().requireData() else emptyList()
-        _state.update { it.copy(selectedOrder = order, history = history, technicians = technicians, selectedTechnicianId = order.assignedTechnicianId, loadingDetail = false, busy = false) }
+        _state.update { it.copy(selectedOrder = order, history = history, orderNotes = notes, orderEvidence = evidence, newOrderNote = "", technicians = technicians, selectedTechnicianId = order.assignedTechnicianId, loadingDetail = false, busy = false) }
+    }
+
+    fun addOrderNote() = execute {
+        val order = requireNotNull(_state.value.selectedOrder)
+        require("orders.work" in _state.value.account?.permissions.orEmpty()) { "Tu usuario no tiene permiso para agregar notas." }
+        client.api.addOrderNote(order.id, AddOrderNoteRequest(_state.value.newOrderNote.trim())).requireData()
+        val notes = client.api.orderNotes(order.id).requireData()
+        _state.update { it.copy(orderNotes = notes, newOrderNote = "", busy = false) }
+    }
+
+    fun uploadOrderEvidence(uri: Uri) = execute {
+        val order = requireNotNull(_state.value.selectedOrder)
+        require("orders.work" in _state.value.account?.permissions.orEmpty()) { "Tu usuario no tiene permiso para subir evidencia." }
+        val resolver = getApplication<Application>().contentResolver
+        val metadata = resolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME, android.provider.OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0) to cursor.getLong(1).takeIf { it >= 0 } else null
+        }
+        val fileName = metadata?.first ?: "evidencia.jpg"
+        require(metadata?.second?.let { it <= 16 * 1024 * 1024 } != false) { "El archivo supera el límite permitido de 16 MB." }
+        val bytes = resolver.openInputStream(uri)?.use { it.readBytes() } ?: error("No se pudo leer la imagen seleccionada.")
+        require(bytes.size <= 16 * 1024 * 1024) { "El archivo supera el límite permitido de 16 MB." }
+        val mediaType = resolver.getType(uri)?.toMediaTypeOrNull() ?: "application/octet-stream".toMediaTypeOrNull()
+        val part = okhttp3.MultipartBody.Part.createFormData("file", fileName, bytes.toRequestBody(mediaType))
+        client.api.uploadOrderEvidence(order.id, part).requireData()
+        val evidence = client.api.orderEvidence(order.id).requireData()
+        _state.update { it.copy(orderEvidence = evidence, busy = false) }
     }
 
     fun saveTechnicianPlan() = execute {
@@ -188,7 +223,7 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
         refreshListAndSummary()
     }
 
-    fun closeOrder() = _state.update { it.copy(selectedOrder = null, history = emptyList()) }
+    fun closeOrder() = _state.update { it.copy(selectedOrder = null, history = emptyList(), orderNotes = emptyList(), orderEvidence = emptyList(), newOrderNote = "") }
 
     private fun restoreSession() = viewModelScope.launch {
         try {
