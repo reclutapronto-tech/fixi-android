@@ -13,6 +13,7 @@ Fixora se mantiene como proyecto Android separado y su cliente visible fue susti
 - Directorio móvil de clientes con búsqueda y alta real mediante `GET /customers` y `POST /customers`; alta visible solo con `orders.manage`.
 - Recepción inicial de equipos: selecciona un cliente existente, crea el dispositivo y la orden con `Idempotency-Key`, y guarda el estado “enciende” en el checklist real. Si el checklist falla después del alta, la orden se conserva y el error se informa; no se repite automáticamente la creación.
 - Consulta y búsqueda real de inventario por nombre/SKU, con existencia disponible/reservada y señal de stock bajo. Sin movimientos ni edición hasta conectar y proteger las acciones de escritura.
+- Detalle de orden carga técnicos asignables del taller y guarda la asignación real. Prioridad y fecha prometida se conservan; sus controles móviles siguen pendientes.
 - Las operaciones de estado se muestran según `orders.work`/`sales`; el backend mantiene la autorización final y el ámbito `shopId` del token.
 - Tema Material 3 claro/oscuro del sistema y estados básicos de carga, vacío y error.
 
@@ -42,7 +43,7 @@ Las respuestas JSON se mapean desde `ApiResponse<T>.data`; errores usan Problem 
 |---|---|
 | Clientes | Directorio y alta Android conectados; detalle 360, edición, duplicados, paginación y pruebas integradas pendientes |
 | Recepción y dispositivos | Alta inicial cliente→equipo→orden y checklist de encendido conectados; editar/consultar equipos, checklist completo, asignación, fotos y firma pendientes |
-| Diagnóstico, técnicos y asignación | Orden expone plan/usuario asignable y notas; falta UI, sin entidad de técnico separada |
+| Diagnóstico, técnicos y asignación | Asignar/quitar responsable ya conectado; edición de prioridad/fecha y notas/diagnóstico pendientes, sin entidad separada de técnicos |
 | Evidencia fotográfica | Endpoint multipart existe; falta picker/cámara, compresión y verificación de descarga |
 | Inventario/movimientos | Consulta Android real; alta/edición, ajustes idempotentes, historial y escaneo por código pendientes |
 | Proveedores/compras | `PurchasingController` real, condicionado por permiso y módulo de suscripción; falta UI |

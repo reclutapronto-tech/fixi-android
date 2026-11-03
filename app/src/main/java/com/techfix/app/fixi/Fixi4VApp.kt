@@ -2,6 +2,7 @@ package com.techfix.app.fixi
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,6 +29,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -357,6 +360,7 @@ private fun OrderCard(order: RepairOrder, onClick: () -> Unit) {
 @Composable
 private fun OrderDetail(state: FixiUiState, model: FixiViewModel) {
     val order = state.selectedOrder ?: return
+    var technicianMenu by remember { mutableStateOf(false) }
     Scaffold(topBar = { TopAppBar(title = { Text(order.code) }, navigationIcon = { IconButton(onClick = model::closeOrder) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Volver") } }) }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item { Text(order.statusLabel, style = MaterialTheme.typography.headlineSmall); Text(order.customerName); Text(order.customerPhone); Text(order.deviceLabel); Text(order.issueDescription); Text("Prioridad: ${order.priority}"); order.assignedTechnicianName?.let { Text("Técnico: $it") }; Text("Saldo: ${order.currency} ${order.balanceDue}") }
@@ -367,6 +371,25 @@ private fun OrderDetail(state: FixiUiState, model: FixiViewModel) {
                 }
             }
             item { Text("Historial", style = MaterialTheme.typography.titleMedium) }
+            if ("orders.work" in state.account?.permissions.orEmpty()) item {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Asignación técnica", style = MaterialTheme.typography.titleMedium)
+                        Box {
+                            OutlinedButton(onClick = { technicianMenu = true }, enabled = !state.busy) {
+                                Text(state.technicians.firstOrNull { it.id == state.selectedTechnicianId }?.displayName ?: "Sin asignar")
+                            }
+                            DropdownMenu(expanded = technicianMenu, onDismissRequest = { technicianMenu = false }) {
+                                DropdownMenuItem(text = { Text("Sin asignar") }, onClick = { model.onTechnicianSelected(null); technicianMenu = false })
+                                state.technicians.filter { it.isActive }.forEach { tech ->
+                                    DropdownMenuItem(text = { Text("${tech.displayName} · ${tech.role}") }, onClick = { model.onTechnicianSelected(tech.id); technicianMenu = false })
+                                }
+                            }
+                        }
+                        Button(onClick = model::saveTechnicianPlan, enabled = !state.busy && state.selectedTechnicianId != order.assignedTechnicianId, modifier = Modifier.fillMaxWidth()) { Text("Guardar asignación") }
+                    }
+                }
+            }
             if (state.loadingDetail) item { CircularProgressIndicator() }
             items(state.history) { event ->
                 Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) { Text("${event.fromStatus} → ${event.toStatus}"); Text(event.changedAtUtc, style = MaterialTheme.typography.bodySmall); event.changedByName?.let { Text(it, style = MaterialTheme.typography.labelSmall) }; event.reason?.let { Text(it) } } }

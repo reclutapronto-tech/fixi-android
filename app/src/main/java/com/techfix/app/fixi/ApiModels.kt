@@ -130,3 +130,12 @@ import kotlinx.serialization.Serializable
     val isLowStock: Boolean = false,
 )
 
+@Serializable data class AssignableTechnician(
+    val id: String, val email: String = "", val displayName: String, val role: String,
+    val isActive: Boolean = true,
+)
+
+@Serializable data class PlanOrderRequest(
+    val assignedTechnicianId: String?, val priority: String, val promisedAtUtc: String? = null,
+)
+

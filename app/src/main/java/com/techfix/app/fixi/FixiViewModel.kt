@@ -16,6 +16,8 @@ data class FixiUiState(
     val summary: DashboardSummary? = null,
     val orders: List<RepairOrder> = emptyList(),
     val orderBoard: OrderBoard? = null,
+    val technicians: List<AssignableTechnician> = emptyList(),
+    val selectedTechnicianId: String? = null,
     val showOrderBoard: Boolean = false,
     val customers: List<Customer> = emptyList(),
     val inventory: List<InventoryItem> = emptyList(),
@@ -54,6 +56,7 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
     fun onEmail(value: String) = _state.update { it.copy(email = value, error = null) }
     fun onPassword(value: String) = _state.update { it.copy(password = value, error = null) }
     fun onQuery(value: String) = _state.update { it.copy(query = value) }
+    fun onTechnicianSelected(id: String?) = _state.update { it.copy(selectedTechnicianId = id) }
     fun toggleOrderBoard() {
         val show = !_state.value.showOrderBoard
         _state.update { it.copy(showOrderBoard = show) }
@@ -161,7 +164,16 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
         _state.update { it.copy(loadingDetail = true, error = null) }
         val order = client.api.order(id).requireData()
         val history = client.api.orderHistory(id).requireData()
-        _state.update { it.copy(selectedOrder = order, history = history, loadingDetail = false, busy = false) }
+        val technicians = if ("orders.work" in _state.value.account?.permissions.orEmpty()) client.api.assignableTechnicians().requireData() else emptyList()
+        _state.update { it.copy(selectedOrder = order, history = history, technicians = technicians, selectedTechnicianId = order.assignedTechnicianId, loadingDetail = false, busy = false) }
+    }
+
+    fun saveTechnicianPlan() = execute {
+        val order = requireNotNull(_state.value.selectedOrder)
+        require("orders.work" in _state.value.account?.permissions.orEmpty()) { "Tu usuario no tiene permiso para asignar órdenes." }
+        val updated = client.api.planOrder(order.id, PlanOrderRequest(_state.value.selectedTechnicianId, order.priority, order.promisedAtUtc)).requireData()
+        _state.update { it.copy(selectedOrder = updated, busy = false) }
+        refreshListAndSummary()
     }
 
     fun changeStatus(status: String) = execute {
