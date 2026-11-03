@@ -47,6 +47,7 @@ class FixiApiWorkflowTest {
         compose.waitUntil(60_000) {
             compose.onAllNodesWithText("Órdenes abiertas", substring = true).fetchSemanticsNodes().isNotEmpty()
         }
+        val viewModel = ViewModelProvider(compose.activity)[FixiViewModel::class.java]
 
         compose.onNodeWithText("Clientes").performClick()
         val customerName = "QA ${UUID.randomUUID().toString().take(8)}"
@@ -55,18 +56,35 @@ class FixiApiWorkflowTest {
         compose.onNodeWithText("Teléfono (mínimo 6 caracteres)").performScrollTo().performTextInput(phone)
         compose.onNodeWithText("Guardar cliente").performScrollTo().performClick()
         compose.waitUntil(30_000) { compose.onAllNodesWithText(customerName).fetchSemanticsNodes().isNotEmpty() }
+        val persistedCustomers = request("GET", "customers?take=50", account.accessToken).getJSONArray("data")
+        val createdCustomer = (0 until persistedCustomers.length()).map(persistedCustomers::getJSONObject)
+            .firstOrNull { it.optString("fullName") == customerName }
+        assertTrue("Customer created from Android must persist through the real API", createdCustomer != null)
+        val customerId = createdCustomer!!.getString("id")
 
         compose.onNodeWithText("Órdenes").performClick()
         compose.onNodeWithContentDescription("Recibir equipo").performClick()
         compose.onNodeWithText(customerName).performScrollTo().performClick()
+        compose.waitUntil(5_000) { viewModel.state.value.receiveCustomerId == customerId }
         compose.onNodeWithText("Marca").performScrollTo().performTextInput("Pixel")
         val model = "QA-${UUID.randomUUID().toString().take(6)}"
         compose.onNodeWithText("Modelo").performScrollTo().performTextInput(model)
         val issue = "Prueba Android ${UUID.randomUUID().toString().take(8)}"
         compose.onNodeWithText("Falla reportada (mínimo 5 caracteres)").performScrollTo().performTextInput(issue)
         compose.onNodeWithText("Sí").performScrollTo().performClick()
+        val receptionDraft = viewModel.state.value
+        assertEquals(customerId, receptionDraft.receiveCustomerId)
+        assertEquals("Pixel", receptionDraft.receiveBrand)
+        assertEquals(model, receptionDraft.receiveModel)
+        assertEquals(issue, receptionDraft.receiveIssue)
+        assertEquals(true, receptionDraft.receivePowersOn)
         compose.onNodeWithText("Crear orden y registrar recepción").performScrollTo().performClick()
-        compose.waitUntil(60_000) { compose.onAllNodesWithText("OT-", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(60_000) {
+            val current = viewModel.state.value
+            current.selectedOrder != null || (!current.busy && current.error != null)
+        }
+        val receptionResult = viewModel.state.value
+        assertTrue("Android reception failed before displaying a created order: ${receptionResult.error}", receptionResult.selectedOrder != null)
 
         val orders = request("GET", "orders?take=50", account.accessToken).getJSONArray("data")
         val created = (0 until orders.length()).map(orders::getJSONObject).firstOrNull { it.optString("issueDescription") == issue }
@@ -74,7 +92,7 @@ class FixiApiWorkflowTest {
         assertEquals(customerName, created!!.getString("customerName"))
         assertEquals(account.shopId, created.getString("shopId"))
         val orderId = created.getString("id")
-        val orderCode = created.getString("code")
+        val orderCode = receptionResult.selectedOrder!!.code
         val checklist = request("GET", "orders/$orderId/checklist", account.accessToken).getJSONObject("data")
         assertTrue("Reception checklist value must persist on the same order", checklist.getBoolean("powersOn"))
 
@@ -117,7 +135,7 @@ class FixiApiWorkflowTest {
         compose.onNodeWithText("Inicio").performClick()
         compose.onNodeWithContentDescription("Actualizar").performClick()
         compose.waitUntil(30_000) {
-            ViewModelProvider(compose.activity)[FixiViewModel::class.java].state.value.account?.shops?.any { it.shopName == branchName } == true
+            viewModel.state.value.account?.shops?.any { it.shopName == branchName } == true
         }
         compose.waitUntil(30_000) { compose.onAllNodesWithText(account.shopName).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText(account.shopName).performClick()
