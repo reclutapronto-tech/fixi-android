@@ -87,6 +87,8 @@ class FixiApiWorkflowTest {
         val submitButton = compose.onNodeWithTag("receive_order_submit").performScrollTo().assertIsEnabled()
         val hasClickAction = submitButton.fetchSemanticsNode().config.contains(SemanticsActions.OnClick)
         assertTrue("Reception CTA must expose its click action", hasClickAction)
+        val ctaNode = submitButton.fetchSemanticsNode()
+        Log.i("FixiApiWorkflowTest", "reception-cta bounds=${ctaNode.boundsInRoot} window=${ctaNode.boundsInWindow} config=${ctaNode.config}")
         submitButton.printToLog("FixiReceptionCta")
         Log.i("FixiApiWorkflowTest", "reception-cta clickAction=$hasClickAction")
         compose.activity.runOnUiThread {
@@ -96,6 +98,7 @@ class FixiApiWorkflowTest {
         }
         compose.waitForIdle()
         compose.onNodeWithTag("receive_order_submit").performScrollTo().performClick()
+        Log.i("FixiApiWorkflowTest", "reception-cta performClick returned stateBusy=${viewModel.state.value.busy}")
         compose.waitUntil(5_000) {
             val current = viewModel.state.value
             current.busy || current.selectedOrder != null || current.error != null
