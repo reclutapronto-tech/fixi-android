@@ -9,10 +9,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.click
+import android.view.inputmethod.InputMethodManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.core.app.ActivityScenario
 import androidx.lifecycle.ViewModelProvider
@@ -88,7 +87,13 @@ class FixiApiWorkflowTest {
         val hasClickAction = submitButton.fetchSemanticsNode().config.contains(SemanticsActions.OnClick)
         assertTrue("Reception CTA must expose its click action", hasClickAction)
         Log.i("FixiApiWorkflowTest", "reception-cta clickAction=$hasClickAction")
-        submitButton.performTouchInput { click() }
+        compose.activity.runOnUiThread {
+            compose.activity.currentFocus?.clearFocus()
+            val inputMethod = compose.activity.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as InputMethodManager
+            inputMethod.hideSoftInputFromWindow(compose.activity.window.decorView.windowToken, 0)
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("receive_order_submit").performScrollTo().performClick()
         compose.waitUntil(5_000) {
             val current = viewModel.state.value
             current.busy || current.selectedOrder != null || current.error != null
