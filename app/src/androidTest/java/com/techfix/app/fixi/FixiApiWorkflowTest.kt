@@ -86,6 +86,7 @@ class FixiApiWorkflowTest {
         val submitButton = compose.onNodeWithTag("receive_order_submit").performScrollTo().assertIsEnabled()
         val hasClickAction = submitButton.fetchSemanticsNode().config.contains(SemanticsActions.OnClick)
         assertTrue("Reception CTA must expose its click action", hasClickAction)
+        submitButton.printToLog("FixiReceptionCta")
         Log.i("FixiApiWorkflowTest", "reception-cta clickAction=$hasClickAction")
         compose.activity.runOnUiThread {
             compose.activity.currentFocus?.clearFocus()
