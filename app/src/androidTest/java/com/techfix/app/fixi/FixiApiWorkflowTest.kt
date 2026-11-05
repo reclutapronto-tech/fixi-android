@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -86,7 +87,7 @@ class FixiApiWorkflowTest {
         val hasClickAction = submitButton.fetchSemanticsNode().config.contains(SemanticsActions.OnClick)
         assertTrue("Reception CTA must expose its click action", hasClickAction)
         Log.i("FixiApiWorkflowTest", "reception-cta clickAction=$hasClickAction")
-        submitButton.performClick()
+        submitButton.performTouchInput { click() }
         compose.waitUntil(5_000) {
             val current = viewModel.state.value
             current.busy || current.selectedOrder != null || current.error != null
