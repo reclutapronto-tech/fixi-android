@@ -383,6 +383,7 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
         if (pending.deviceId == null && !pending.deviceRequestStarted && state.receiveExistingDeviceId != null) {
             require(state.receptionDevices.any { it.id == state.receiveExistingDeviceId && it.customerId == customerId }) { "El equipo no pertenece al cliente seleccionado." }
             pending = pending.copy(deviceId = state.receiveExistingDeviceId)
+            _state.update { it.copy(receiveCreatedDeviceId = state.receiveExistingDeviceId) }
         }
         val decision = deviceRetryDecision(pending.deviceId, pending.deviceRequestStarted)
         require(decision != DeviceRetryDecision.BLOCK_AMBIGUOUS) {
