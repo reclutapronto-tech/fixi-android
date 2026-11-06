@@ -68,6 +68,8 @@ class FixiApiWorkflowTest {
         assertEquals(account.shopName, viewModel.state.value.shopSettings?.name)
         compose.onNodeWithTag("nav_orders").performClick()
         compose.onNodeWithContentDescription("Recibir equipo").performClick()
+        compose.waitUntil(30_000) { viewModel.state.value.receivingOrder || viewModel.state.value.error != null }
+        assertTrue("Reception must open after loading its real customers: ${viewModel.state.value.error}", viewModel.state.value.receivingOrder)
         compose.onNodeWithText("Registrar nuevo cliente").performScrollTo().performClick()
         val customerName = "QA ${UUID.randomUUID().toString().take(8)}"
         compose.onNodeWithText("Nombre completo").performScrollTo().performTextInput(customerName)
@@ -206,6 +208,8 @@ class FixiApiWorkflowTest {
         compose.onNodeWithContentDescription("Volver").performClick()
         compose.onNodeWithTag("nav_orders").performClick()
         compose.onNodeWithContentDescription("Recibir equipo").performClick()
+        compose.waitUntil(30_000) { viewModel.state.value.receivingOrder || viewModel.state.value.error != null }
+        assertTrue("Second reception must open: ${viewModel.state.value.error}", viewModel.state.value.receivingOrder)
         compose.onNodeWithText(customerName).performScrollTo().performClick()
         compose.onNodeWithTag("reception_form_list").performScrollToNode(hasTestTag("reception_next"))
         compose.onNodeWithTag("reception_next").performClick()
@@ -257,8 +261,10 @@ class FixiApiWorkflowTest {
         compose.waitForIdle()
         val instrumentation = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
         // Runner-owned storage survives Gradle's uninstall of the app after instrumentation.
-        val descriptor = instrumentation.uiAutomation.executeShellCommand("mkdir -p /sdcard/Download/fixi-ui-evidence && screencap -p /sdcard/Download/fixi-ui-evidence/$name.png")
-        android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { it.readBytes() }
+        listOf("mkdir -p /sdcard/Download/fixi-ui-evidence", "screencap -p /sdcard/Download/fixi-ui-evidence/$name.png").forEach { command ->
+            val descriptor = instrumentation.uiAutomation.executeShellCommand(command)
+            android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { it.readBytes() }
+        }
     }
 
     private fun createTemporaryAccount(): TestAccount {
