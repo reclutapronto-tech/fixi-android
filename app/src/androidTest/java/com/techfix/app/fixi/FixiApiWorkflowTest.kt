@@ -88,7 +88,8 @@ class FixiApiWorkflowTest {
         compose.onNodeWithText("Modelo").performScrollTo().performTextInput(model)
         val issue = "Prueba Android ${UUID.randomUUID().toString().take(8)}"
         compose.onNodeWithText("Falla reportada (mínimo 5 caracteres)").performScrollTo().performTextInput(issue)
-        compose.onNodeWithText("Sí").performScrollTo().performClick()
+        compose.onNodeWithTag("reception_form_list").performScrollToNode(hasText("Sí"))
+        compose.onNodeWithText("Sí").performClick()
         val receptionDraft = viewModel.state.value
         assertEquals(customerId, receptionDraft.receiveCustomerId)
         assertEquals("Pixel", receptionDraft.receiveBrand)
@@ -248,11 +249,9 @@ class FixiApiWorkflowTest {
     private fun captureEvidence(name: String) {
         compose.waitForIdle()
         val instrumentation = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
-        val screenshot = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
-        val directory = requireNotNull(instrumentation.targetContext.getExternalFilesDir("ui-evidence"))
-        directory.mkdirs()
-        java.io.File(directory, "$name.png").outputStream().use { screenshot.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        screenshot.recycle()
+        // Runner-owned storage survives Gradle's uninstall of the app after instrumentation.
+        val descriptor = instrumentation.uiAutomation.executeShellCommand("mkdir -p /sdcard/Download/fixi-ui-evidence && screencap -p /sdcard/Download/fixi-ui-evidence/$name.png")
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { it.readBytes() }
     }
 
     private fun createTemporaryAccount(): TestAccount {
