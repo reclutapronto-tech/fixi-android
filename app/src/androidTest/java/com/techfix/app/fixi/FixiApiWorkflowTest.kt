@@ -169,6 +169,7 @@ class FixiApiWorkflowTest {
         compose.onNodeWithTag("nav_orders").performClick()
         compose.waitUntil(30_000) { compose.onAllNodesWithText(orderCode).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText(orderCode).performClick()
+        compose.onNodeWithTag("order_detail_list").performScrollToNode(hasText("Sin asignar"))
         compose.waitUntil(30_000) { compose.onAllNodesWithText("Sin asignar").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Sin asignar").performClick()
         compose.onNodeWithText("Android Integration · Admin").performClick()
