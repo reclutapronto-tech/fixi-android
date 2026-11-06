@@ -168,7 +168,7 @@ internal fun WorkshopOrders(state: FixiUiState, model: FixiViewModel) {
     val account = state.account ?: return
     Scaffold(bottomBar = { FixiBottomBar(state.currentSection, model::selectSection) },
         floatingActionButton = { if ("orders.manage" in account.permissions) ExtendedFloatingActionButton(
-            onClick = { if (!state.busy) model.startReception() }, icon = { Icon(Icons.Rounded.Add, "Recibir equipo") }, text = { Text("Recibir equipo") }) },
+            onClick = { model.startReception() }, icon = { Icon(Icons.Rounded.Add, "Recibir equipo") }, text = { Text("Recibir equipo") }) },
         topBar = { TopAppBar(title = { Text("Órdenes", fontWeight = FontWeight.Bold) }, actions = {
             TextButton(onClick = model::toggleOrderBoard) { Text(if (state.showOrderBoard) "Ver lista" else "Ver tablero") }
             IconButton(onClick = { if (state.showOrderBoard) model.loadOrderBoard() else model.searchOrders() }) { Icon(Icons.Rounded.Refresh, "Actualizar") }
