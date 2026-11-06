@@ -52,7 +52,7 @@ class FixiApiWorkflowTest {
         }
         compose.onNodeWithText("Correo").performTextInput(account.email)
         compose.onNodeWithText("Contraseña").performTextInput(account.password)
-        compose.onNodeWithText("Iniciar sesión").performClick()
+        compose.onNodeWithText("Iniciar sesión").performScrollTo().performClick()
         compose.waitUntil(60_000) {
             compose.onAllNodesWithText("Órdenes abiertas", substring = true).fetchSemanticsNodes().isNotEmpty()
         }
@@ -64,8 +64,9 @@ class FixiApiWorkflowTest {
         compose.onNodeWithTag("nav_settings").performClick()
         compose.waitUntil(30_000) { !viewModel.state.value.busy && viewModel.state.value.shopSettings != null }
         assertEquals(account.shopName, viewModel.state.value.shopSettings?.name)
-        compose.onNodeWithTag("nav_catalogs").performClick()
-        compose.onNodeWithText("Clientes").performClick()
+        compose.onNodeWithTag("nav_orders").performClick()
+        compose.onNodeWithContentDescription("Recibir equipo").performClick()
+        compose.onNodeWithText("Registrar nuevo cliente").performScrollTo().performClick()
         val customerName = "QA ${UUID.randomUUID().toString().take(8)}"
         compose.onNodeWithText("Nombre completo").performScrollTo().performTextInput(customerName)
         val phone = "555${UUID.randomUUID().toString().filter(Char::isDigit).take(7)}"
@@ -78,10 +79,8 @@ class FixiApiWorkflowTest {
         assertTrue("Customer created from Android must persist through the real API", createdCustomer != null)
         val customerId = createdCustomer!!.getString("id")
 
-        compose.onNodeWithTag("nav_orders").performClick()
-        compose.onNodeWithContentDescription("Recibir equipo").performClick()
-        compose.onNodeWithText(customerName).performScrollTo().performClick()
         compose.waitUntil(5_000) { viewModel.state.value.receiveCustomerId == customerId }
+        compose.onNodeWithTag("reception_next").performScrollTo().performClick()
         compose.onNodeWithText("Marca").performScrollTo().performTextInput("Pixel")
         val model = "QA-${UUID.randomUUID().toString().take(6)}"
         compose.onNodeWithText("Modelo").performScrollTo().performTextInput(model)
@@ -94,6 +93,12 @@ class FixiApiWorkflowTest {
         assertEquals(model, receptionDraft.receiveModel)
         assertEquals(issue, receptionDraft.receiveIssue)
         assertEquals(true, receptionDraft.receivePowersOn)
+        // Regression: back/forward must preserve the customer, device and failure description.
+        compose.onNodeWithTag("reception_next").performScrollTo().performClick()
+        compose.onNodeWithText("Atrás").performScrollTo().performClick()
+        assertEquals(model, viewModel.state.value.receiveModel)
+        assertEquals(customerId, viewModel.state.value.receiveCustomerId)
+        compose.onNodeWithTag("reception_next").performScrollTo().performClick()
         val submitButton = compose.onNodeWithTag("receive_order_submit").performScrollTo().assertIsEnabled()
         val hasClickAction = submitButton.fetchSemanticsNode().config.contains(SemanticsActions.OnClick)
         assertTrue("Reception CTA must expose its click action", hasClickAction)
@@ -113,9 +118,7 @@ class FixiApiWorkflowTest {
         val visibleSubmit = compose.onNodeWithTag("receive_order_submit").performScrollTo()
         val visibleCta = visibleSubmit.fetchSemanticsNode()
         Log.i("FixiApiWorkflowTest", "reception-cta-after-ime bounds=${visibleCta.boundsInRoot} window=${visibleCta.boundsInWindow}")
-        visibleSubmit.performSemanticsAction(SemanticsActions.OnClick) { invoke ->
-            assertTrue("Reception CTA semantics action must dispatch", invoke())
-        }
+        visibleSubmit.performClick()
         Log.i("FixiApiWorkflowTest", "reception-cta semantics action dispatched stateBusy=${viewModel.state.value.busy}")
         compose.waitUntil(60_000) {
             val current = viewModel.state.value
@@ -142,6 +145,7 @@ class FixiApiWorkflowTest {
         val checklist = request("GET", "orders/$orderId/checklist", account.accessToken).getJSONObject("data")
         assertTrue("Reception checklist value must persist on the same order", checklist.getBoolean("powersOn"))
 
+        compose.onNodeWithTag("order_tab_1").performClick()
         val note = "Android QA ${UUID.randomUUID().toString().take(8)}"
         compose.onNodeWithTag("order_detail_list").performScrollToNode(hasText("Agregar nota interna"))
         compose.onNodeWithText("Agregar nota interna").performTextInput(note)

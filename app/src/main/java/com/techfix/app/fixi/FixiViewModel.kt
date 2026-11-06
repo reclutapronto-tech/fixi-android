@@ -123,6 +123,10 @@ data class FixiUiState(
     val repairTimesReport: RepairTimesReport? = null,
     val quoteStatsReport: QuoteStatsReport? = null,
     val receivingOrder: Boolean = false,
+    val receptionStep: Int = 0,
+    val receptionCustomerQuery: String = "",
+    val receptionCustomerEditor: Boolean = false,
+    val reportDays: Int = 30,
     val receiveCustomerId: String? = null,
     val receiveBrand: String = "",
     val receiveModel: String = "",
@@ -155,6 +159,61 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
     private val inventoryAdjustmentMutex = Mutex()
     private val posMutex = Mutex()
     private var searchDebounceJob: Job? = null
+    private var receptionSearchJob: Job? = null
+
+    fun openOrderBoard() {
+        _state.update { it.copy(showOrderBoard = true) }
+        selectSection(FixiSection.Orders)
+    }
+
+    fun toggleReceptionCustomerEditor() = _state.update { it.copy(receptionCustomerEditor = !it.receptionCustomerEditor, error = null) }
+
+    fun searchReceptionCustomers(query: String) {
+        _state.update { it.copy(receptionCustomerQuery = query) }
+        receptionSearchJob?.cancel()
+        receptionSearchJob = shopRequests.launch {
+            delay(350)
+            try {
+                val result = client.api.customers(query = query.ifBlank { null }, take = 50).requireData()
+                if (_state.value.receptionCustomerQuery == query) _state.update { it.copy(customers = result) }
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (error: Exception) {
+                if (_state.value.receptionCustomerQuery == query) _state.update { it.copy(error = error.message ?: "No se pudieron buscar clientes.") }
+            }
+        }
+    }
+
+    fun receptionNext() {
+        _state.update { state ->
+        when {
+            state.busy -> state
+            state.receptionStep == 0 && state.receiveCustomerId != null -> state.copy(receptionStep = 1, error = null)
+            state.receptionStep == 1 && state.receiveBrand.trim().length >= 2 && state.receiveModel.trim().length >= 2 && state.receiveIssue.trim().length >= 5 -> state.copy(receptionStep = 2, error = null)
+            else -> state
+        }
+        }
+        saveReceptionDraft()
+    }
+
+    private fun saveReceptionDraft() {
+        val state = _state.value
+        val user = state.account?.user ?: return
+        val draft = client.session.pendingReception() ?: return
+        if (draft.userId != user.id || draft.shopId != user.shopId || draft.deviceRequestStarted || draft.orderRequestStarted) return
+        client.session.savePendingReception(draft.copy(customerId = state.receiveCustomerId.orEmpty(), brand = state.receiveBrand.trim(), model = state.receiveModel.trim(), issue = state.receiveIssue.trim(), notes = state.receiveNotes.trim().ifBlank { null }, powersOn = state.receivePowersOn))
+    }
+
+    fun receptionBack() {
+        if (_state.value.busy) return
+        saveReceptionDraft()
+        _state.update { if (it.receptionStep > 0) it.copy(receptionStep = it.receptionStep - 1) else it.copy(receivingOrder = false, error = null) }
+    }
+
+    fun selectReportPeriod(days: Int) {
+        require(days in setOf(1, 7, 30))
+        _state.update { it.copy(reportDays = days, revenueReport = null, repairTimesReport = null, quoteStatsReport = null) }
+        loadReports()
+    }
 
     init { restoreSession() }
 
@@ -216,8 +275,10 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
     fun onReceiveNotes(value: String) = _state.update { it.copy(receiveNotes = value, error = null) }
     fun onReceivePowersOn(value: Boolean?) = _state.update { it.copy(receivePowersOn = value, error = null) }
     fun startReception() = execute {
+        searchDebounceJob?.cancel()
+        receptionSearchJob?.cancel()
         require("orders.manage" in _state.value.account?.permissions.orEmpty()) { "Tu usuario no tiene permiso para recibir equipos." }
-        val customerList = client.api.customers(take = 50).requireData()
+        var customerList = client.api.customers(take = 50).requireData()
         val user = requireNotNull(_state.value.account?.user) { "No hay una sesión de taller activa." }
         val saved = client.session.pendingReception()
         require(saved == null || (saved.userId == user.id && saved.shopId == user.shopId)) {
@@ -232,9 +293,15 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
             issue = "",
             idempotencyKey = java.util.UUID.randomUUID().toString(),
         ).also(client.session::savePendingReception)
+        if (pending.customerId.isNotBlank() && customerList.none { it.id == pending.customerId }) {
+            customerList = listOf(client.api.customer(pending.customerId).requireData()) + customerList
+        }
         _state.update { it.copy(
             customers = customerList,
             receivingOrder = true,
+            receptionStep = if (pending.deviceRequestStarted || pending.orderRequestStarted) 2 else 0,
+            receptionCustomerQuery = "",
+            receptionCustomerEditor = false,
             receiveCustomerId = pending.customerId.ifBlank { null },
             receiveBrand = pending.brand,
             receiveModel = pending.model,
@@ -661,7 +728,7 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
     fun loadReports() = execute {
         require("reports" in _state.value.account?.permissions.orEmpty()) { "Tu usuario no tiene permiso para consultar reportes." }
         val to = java.time.Instant.now().toString()
-        val from = java.time.Instant.now().minus(java.time.Duration.ofDays(30)).toString()
+        val from = java.time.Instant.now().minus(java.time.Duration.ofDays(_state.value.reportDays.toLong())).toString()
         val revenue = client.api.revenueReport(from, to).requireData()
         val repairs = client.api.repairTimesReport(from, to).requireData()
         val quotes = client.api.quoteStatsReport(from, to).requireData()
@@ -728,6 +795,7 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
     } }
 
     fun createCustomer() = execute {
+        if (_state.value.receivingOrder) receptionSearchJob?.cancel()
         require("orders.manage" in _state.value.account?.permissions.orEmpty()) { "Tu usuario no tiene permiso para registrar clientes." }
         val created = client.api.createCustomer(CustomerCreateRequest(
             fullName = _state.value.customerName.trim(),
@@ -736,7 +804,9 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
             address = _state.value.customerAddress.trim().ifBlank { null },
             notes = _state.value.customerNotes.trim().ifBlank { null },
         )).requireData()
-        _state.update { it.copy(customers = listOf(created) + it.customers, customerName = "", customerPhone = "", customerEmail = "", customerAddress = "", customerNotes = "", busy = false) }
+        _state.update { it.copy(customers = listOf(created) + it.customers, customerName = "", customerPhone = "", customerEmail = "", customerAddress = "", customerNotes = "", busy = false,
+            receiveCustomerId = if (it.receivingOrder) created.id else it.receiveCustomerId,
+            receptionCustomerEditor = if (it.receivingOrder) false else it.receptionCustomerEditor) }
     }
 
     fun openCustomer(id: String) = execute {

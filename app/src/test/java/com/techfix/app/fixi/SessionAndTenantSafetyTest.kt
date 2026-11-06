@@ -38,6 +38,9 @@ class SessionAndTenantSafetyTest {
             orderNotes = listOf(RepairOrderNote("n", "secret", "u", "now")),
             orderEvidence = listOf(OrderEvidence("e", "photo.jpg")),
             currentSection = FixiSection.Orders,
+            receptionStep = 2,
+            receptionCustomerQuery = "private customer search",
+            receptionCustomerEditor = true,
         )
 
         val cleared = original.clearWorkshopData()
@@ -52,6 +55,9 @@ class SessionAndTenantSafetyTest {
         assertTrue(cleared.orderNotes.isEmpty())
         assertTrue(cleared.orderEvidence.isEmpty())
         assertEquals(FixiSection.Home, cleared.currentSection)
+        assertEquals(0, cleared.receptionStep)
+        assertEquals("", cleared.receptionCustomerQuery)
+        assertFalse(cleared.receptionCustomerEditor)
     }
 
     @Test

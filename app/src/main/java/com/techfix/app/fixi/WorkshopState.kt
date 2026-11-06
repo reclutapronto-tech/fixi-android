@@ -1,6 +1,10 @@
 package com.techfix.app.fixi
 
 internal fun FixiUiState.clearWorkshopData(): FixiUiState = copy(
+    receptionStep = 0,
+    receptionCustomerQuery = "",
+    receptionCustomerEditor = false,
+    reportDays = 30,
     summary = null,
     orders = emptyList(),
     orderBoard = null,
