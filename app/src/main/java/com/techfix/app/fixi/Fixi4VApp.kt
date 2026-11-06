@@ -58,6 +58,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -678,7 +679,21 @@ internal fun FixiBottomBar(current: FixiSection, onSelect: (FixiSection) -> Unit
     }
     NavigationBar {
         items.forEach { (section, icon) ->
-            NavigationBarItem(selected = selectedSection == section, onClick = { onSelect(section) }, icon = { Icon(icon, contentDescription = section.label) }, label = { Text(section.label, maxLines = 1, style = MaterialTheme.typography.labelSmall) }, modifier = Modifier.testTag("nav_${section.name.lowercase()}"))
+            val compactLabel = when (section) {
+                FixiSection.Reports -> "Reporte"
+                FixiSection.Orders -> "Órdenes"
+                FixiSection.Catalogs -> "Catálogo"
+                FixiSection.Notifications -> "Avisos"
+                FixiSection.Settings -> "Ajustes"
+                else -> section.label
+            }
+            NavigationBarItem(
+                selected = selectedSection == section,
+                onClick = { onSelect(section) },
+                icon = { Icon(icon, contentDescription = section.label) },
+                label = { Text(compactLabel, maxLines = 1, softWrap = false, fontSize = 10.sp) },
+                modifier = Modifier.testTag("nav_${section.name.lowercase()}")
+            )
         }
     }
 }
