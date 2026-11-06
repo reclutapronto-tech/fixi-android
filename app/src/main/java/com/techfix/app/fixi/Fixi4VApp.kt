@@ -798,13 +798,17 @@ private fun OrderDetail(state: FixiUiState, model: FixiViewModel) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Asignación técnica", style = MaterialTheme.typography.titleMedium)
                         Box {
-                            OutlinedButton(onClick = { technicianMenu = true }, enabled = !state.busy) {
+                            OutlinedButton(onClick = { technicianMenu = true }, enabled = !state.busy, modifier = Modifier.testTag("order_technician_picker")) {
                                 Text(state.technicians.firstOrNull { it.id == state.selectedTechnicianId }?.displayName ?: "Sin asignar")
                             }
                             DropdownMenu(expanded = technicianMenu, onDismissRequest = { technicianMenu = false }) {
                                 DropdownMenuItem(text = { Text("Sin asignar") }, onClick = { model.onTechnicianSelected(null); technicianMenu = false })
                                 state.technicians.filter { it.isActive }.forEach { tech ->
-                                    DropdownMenuItem(text = { Text("${tech.displayName} · ${tech.role}") }, onClick = { model.onTechnicianSelected(tech.id); technicianMenu = false })
+                                    DropdownMenuItem(
+                                        text = { Text("${tech.displayName} · ${tech.role}") },
+                                        onClick = { model.onTechnicianSelected(tech.id); technicianMenu = false },
+                                        modifier = Modifier.testTag("assignable_technician_${tech.id}")
+                                    )
                                 }
                             }
                         }

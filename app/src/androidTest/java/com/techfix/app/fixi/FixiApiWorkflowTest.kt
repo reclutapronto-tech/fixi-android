@@ -193,11 +193,10 @@ class FixiApiWorkflowTest {
         captureEvidence("04-foto-autenticada")
         compose.onNodeWithText("Cerrar foto").performClick()
         compose.onNodeWithTag("order_tab_0").performClick()
-        compose.onNodeWithTag("order_detail_list").performScrollToNode(hasText("Sin asignar"))
-        compose.waitUntil(30_000) { compose.onAllNodesWithText("Sin asignar").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("Sin asignar").performClick()
-        compose.onNodeWithText("Android Integration · Admin").performClick()
-        compose.onNodeWithText("Guardar asignación").performScrollTo().performClick()
+        compose.waitUntil(30_000) { compose.onAllNodes(androidx.compose.ui.test.hasTestTag("order_technician_picker")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("order_technician_picker").performClick()
+        compose.onNodeWithTag("assignable_technician_${account.userId}").performClick()
+        compose.onNodeWithText("Guardar asignación").performClick()
         compose.waitUntil(30_000) {
             viewModel.state.value.selectedOrder?.assignedTechnicianId == account.userId && !viewModel.state.value.busy
         }
