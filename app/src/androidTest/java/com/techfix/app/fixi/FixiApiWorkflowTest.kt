@@ -1,6 +1,7 @@
 package com.techfix.app.fixi
 
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -193,9 +194,11 @@ class FixiApiWorkflowTest {
         captureEvidence("04-foto-autenticada")
         compose.onNodeWithText("Cerrar foto").performClick()
         compose.onNodeWithTag("order_tab_0").performClick()
-        compose.waitUntil(30_000) { compose.onAllNodes(androidx.compose.ui.test.hasTestTag("order_technician_picker")).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithTag("order_technician_picker").performClick()
-        compose.onNodeWithTag("assignable_technician_${account.userId}").performClick()
+        compose.onNodeWithTag("order_tab_0").assertIsSelected()
+        compose.waitUntil(30_000) { compose.onAllNodesWithText("Sin asignar").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Sin asignar").performClick()
+        compose.waitUntil(30_000) { compose.onAllNodesWithText("Android Integration · Admin").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Android Integration · Admin").performClick()
         compose.onNodeWithText("Guardar asignación").performClick()
         compose.waitUntil(30_000) {
             viewModel.state.value.selectedOrder?.assignedTechnicianId == account.userId && !viewModel.state.value.busy
