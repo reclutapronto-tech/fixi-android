@@ -12,6 +12,7 @@ import androidx.compose.ui.test.printToLog
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.semantics.SemanticsActions
@@ -81,7 +82,8 @@ class FixiApiWorkflowTest {
         val customerId = createdCustomer!!.getString("id")
 
         compose.waitUntil(5_000) { viewModel.state.value.receiveCustomerId == customerId }
-        compose.onNodeWithTag("reception_next").performScrollTo().performClick()
+        compose.onNodeWithTag("reception_form_list").performScrollToNode(hasTestTag("reception_next"))
+        compose.onNodeWithTag("reception_next").performClick()
         compose.waitUntil(30_000) { viewModel.state.value.receptionStep == 1 && !viewModel.state.value.busy }
         compose.onNodeWithText("Marca").performScrollTo().performTextInput("Pixel")
         val model = "QA-${UUID.randomUUID().toString().take(6)}"
@@ -97,12 +99,15 @@ class FixiApiWorkflowTest {
         assertEquals(issue, receptionDraft.receiveIssue)
         assertEquals(true, receptionDraft.receivePowersOn)
         // Regression: back/forward must preserve the customer, device and failure description.
-        compose.onNodeWithTag("reception_next").performScrollTo().performClick()
-        compose.onNodeWithText("Atrás").performScrollTo().performClick()
+        compose.onNodeWithTag("reception_form_list").performScrollToNode(hasTestTag("reception_next"))
+        compose.onNodeWithTag("reception_next").performClick()
+        compose.onNodeWithTag("reception_form_list").performScrollToNode(hasText("Atrás"))
+        compose.onNodeWithText("Atrás").performClick()
         compose.waitUntil(30_000) { viewModel.state.value.receptionStep == 1 && !viewModel.state.value.busy }
         assertEquals(model, viewModel.state.value.receiveModel)
         assertEquals(customerId, viewModel.state.value.receiveCustomerId)
-        compose.onNodeWithTag("reception_next").performScrollTo().performClick()
+        compose.onNodeWithTag("reception_form_list").performScrollToNode(hasTestTag("reception_next"))
+        compose.onNodeWithTag("reception_next").performClick()
         val submitButton = compose.onNodeWithTag("receive_order_submit").performScrollTo().assertIsEnabled()
         captureEvidence("02-confirmar-recepcion")
         val hasClickAction = submitButton.fetchSemanticsNode().config.contains(SemanticsActions.OnClick)
@@ -202,12 +207,14 @@ class FixiApiWorkflowTest {
         compose.onNodeWithTag("nav_orders").performClick()
         compose.onNodeWithContentDescription("Recibir equipo").performClick()
         compose.onNodeWithText(customerName).performScrollTo().performClick()
-        compose.onNodeWithTag("reception_next").performScrollTo().performClick()
+        compose.onNodeWithTag("reception_form_list").performScrollToNode(hasTestTag("reception_next"))
+        compose.onNodeWithTag("reception_next").performClick()
         compose.waitUntil(30_000) { !viewModel.state.value.busy && viewModel.state.value.receptionDevices.any { it.id == createdDevice.getString("id") } }
         compose.onNodeWithTag("reception_device_${createdDevice.getString("id")}").performScrollTo().performClick()
         val secondIssue = "Segunda recepción ${UUID.randomUUID().toString().take(8)}"
         compose.onNodeWithText("Falla reportada (mínimo 5 caracteres)").performScrollTo().performTextInput(secondIssue)
-        compose.onNodeWithTag("reception_next").performScrollTo().performClick()
+        compose.onNodeWithTag("reception_form_list").performScrollToNode(hasTestTag("reception_next"))
+        compose.onNodeWithTag("reception_next").performClick()
         compose.onNodeWithTag("receive_order_submit").performScrollTo().performClick()
         compose.waitUntil(60_000) { viewModel.state.value.selectedOrder != null || (!viewModel.state.value.busy && viewModel.state.value.error != null) }
         assertEquals(secondIssue, viewModel.state.value.selectedOrder?.issueDescription)
