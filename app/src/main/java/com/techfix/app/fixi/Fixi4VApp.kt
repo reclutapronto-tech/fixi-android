@@ -121,7 +121,7 @@ private fun WorkshopHome(state: FixiUiState, model: FixiViewModel) {
             TopAppBar(
                 title = { Column { Text("Fixi 4V"); Text(account.user.shopName ?: account.user.role, style = MaterialTheme.typography.labelSmall) } },
                 actions = {
-                    if (account.shops.size > 1) Text(account.user.shopName ?: "Sucursal", modifier = Modifier.clickable { branchPicker = !branchPicker }.padding(8.dp), style = MaterialTheme.typography.labelMedium)
+                    if (account.shops.size > 1) Text(account.user.shopName ?: "Sucursal", modifier = Modifier.clickable { branchPicker = !branchPicker }.testTag("branch_picker").padding(8.dp), style = MaterialTheme.typography.labelMedium)
                     IconButton(onClick = model::loadWorkspace) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar") }
                     IconButton(onClick = model::logout) { Icon(Icons.Rounded.Logout, contentDescription = "Cerrar sesión") }
                 },

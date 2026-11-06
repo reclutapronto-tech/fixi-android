@@ -190,7 +190,7 @@ class FixiApiWorkflowTest {
             viewModel.state.value.account?.shops?.any { it.shopName == branchName } == true
         }
         compose.waitUntil(30_000) { compose.onAllNodesWithText(account.shopName).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText(account.shopName).performClick()
+        compose.onNodeWithTag("branch_picker").performClick()
         compose.onNodeWithText(branchName).performClick()
         compose.waitUntil(60_000) {
             compose.onAllNodesWithText("No hay órdenes abiertas para esta sucursal.").fetchSemanticsNodes().isNotEmpty()
