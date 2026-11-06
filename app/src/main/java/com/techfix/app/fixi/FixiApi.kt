@@ -14,6 +14,7 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface FixiApi {
+    @retrofit2.http.Streaming @GET("files/{id}") suspend fun storedFile(@Path("id") id: String): Response<ResponseBody>
     @POST("auth/login") suspend fun login(@Body body: LoginRequest): Response<ApiEnvelope<LoginResponse>>
     @Headers("X-RS-Refresh: 1") @POST("auth/refresh") suspend fun refresh(): Response<ApiEnvelope<LoginResponse>>
     @Headers("X-RS-Refresh: 1") @POST("auth/logout") suspend fun logout(): Response<Unit>

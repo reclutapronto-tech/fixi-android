@@ -81,6 +81,7 @@ class FixiApiWorkflowTest {
 
         compose.waitUntil(5_000) { viewModel.state.value.receiveCustomerId == customerId }
         compose.onNodeWithTag("reception_next").performScrollTo().performClick()
+        compose.waitUntil(30_000) { viewModel.state.value.receptionStep == 1 && !viewModel.state.value.busy }
         compose.onNodeWithText("Marca").performScrollTo().performTextInput("Pixel")
         val model = "QA-${UUID.randomUUID().toString().take(6)}"
         compose.onNodeWithText("Modelo").performScrollTo().performTextInput(model)
@@ -96,6 +97,7 @@ class FixiApiWorkflowTest {
         // Regression: back/forward must preserve the customer, device and failure description.
         compose.onNodeWithTag("reception_next").performScrollTo().performClick()
         compose.onNodeWithText("Atrás").performScrollTo().performClick()
+        compose.waitUntil(30_000) { viewModel.state.value.receptionStep == 1 && !viewModel.state.value.busy }
         assertEquals(model, viewModel.state.value.receiveModel)
         assertEquals(customerId, viewModel.state.value.receiveCustomerId)
         compose.onNodeWithTag("reception_next").performScrollTo().performClick()
@@ -174,6 +176,11 @@ class FixiApiWorkflowTest {
         compose.waitUntil(30_000) { compose.onAllNodesWithText(orderCode).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText(orderCode).performClick()
         compose.waitUntil(30_000) { viewModel.state.value.selectedOrder?.id == orderId && !viewModel.state.value.loadingDetail }
+        compose.onNodeWithTag("order_tab_3").performClick()
+        compose.waitUntil(30_000) { compose.onAllNodes(androidx.compose.ui.test.hasTestTag("evidence_preview")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Ver foto").performScrollTo().performClick()
+        compose.onNodeWithText("Cerrar foto").performClick()
+        compose.onNodeWithTag("order_tab_0").performClick()
         compose.onNodeWithTag("order_detail_list").performScrollToNode(hasText("Sin asignar"))
         compose.waitUntil(30_000) { compose.onAllNodesWithText("Sin asignar").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Sin asignar").performClick()
@@ -184,6 +191,25 @@ class FixiApiWorkflowTest {
         }
         val assigned = request("GET", "orders/$orderId", account.accessToken).getJSONObject("data")
         assertEquals(account.userId, assigned.getString("assignedTechnicianId"))
+
+        // A second reception reuses the actual device; it must not POST another device.
+        compose.onNodeWithContentDescription("Volver").performClick()
+        compose.onNodeWithTag("nav_orders").performClick()
+        compose.onNodeWithContentDescription("Recibir equipo").performClick()
+        compose.onNodeWithText(customerName).performScrollTo().performClick()
+        compose.onNodeWithTag("reception_next").performScrollTo().performClick()
+        compose.waitUntil(30_000) { !viewModel.state.value.busy && viewModel.state.value.receptionDevices.any { it.id == createdDevice.getString("id") } }
+        compose.onNodeWithTag("reception_device_${createdDevice.getString("id")}").performScrollTo().performClick()
+        val secondIssue = "Segunda recepción ${UUID.randomUUID().toString().take(8)}"
+        compose.onNodeWithText("Falla reportada (mínimo 5 caracteres)").performScrollTo().performTextInput(secondIssue)
+        compose.onNodeWithTag("reception_next").performScrollTo().performClick()
+        compose.onNodeWithTag("receive_order_submit").performScrollTo().performClick()
+        compose.waitUntil(60_000) { viewModel.state.value.selectedOrder != null || (!viewModel.state.value.busy && viewModel.state.value.error != null) }
+        assertEquals(secondIssue, viewModel.state.value.selectedOrder?.issueDescription)
+        val devicesAfterReuse = request("GET", "devices?customerId=$customerId", account.accessToken).getJSONArray("data")
+        assertEquals("Reusing a device must not create a duplicate", devices.length(), devicesAfterReuse.length())
+        val secondOrderId = requireNotNull(viewModel.state.value.selectedOrder).id
+        assertEquals(secondIssue, request("GET", "orders/$secondOrderId", account.accessToken).getJSONObject("data").getString("issueDescription"))
 
         val branchName = "QA ${UUID.randomUUID().toString().take(8)}"
         request("POST", "settings/branches", account.accessToken, JSONObject().put("name", branchName).put("copyTemplates", true))

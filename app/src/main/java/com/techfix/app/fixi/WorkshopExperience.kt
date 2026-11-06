@@ -222,6 +222,9 @@ internal fun WorkshopOrders(state: FixiUiState, model: FixiViewModel) {
 internal fun WorkshopReception(state: FixiUiState, model: FixiViewModel) {
     val focus = LocalFocusManager.current
     val step = state.receptionStep
+    LaunchedEffect(step, state.receiveCustomerId) {
+        if (step == 1 && state.receiveCustomerId != null) model.loadReceptionDevices()
+    }
     BackHandler { model.receptionBack() }
     Scaffold(topBar = { TopAppBar(title = { Text("Nueva recepción") }, navigationIcon = {
         IconButton(onClick = model::receptionBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Cancelar") }
@@ -267,8 +270,20 @@ internal fun WorkshopReception(state: FixiUiState, model: FixiViewModel) {
                 }
                 1 -> {
                     item { Text("Equipo y falla", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
-                    item { OutlinedTextField(state.receiveBrand, model::onReceiveBrand, enabled = state.receiveCreatedDeviceId == null, label = { Text("Marca") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
-                    item { OutlinedTextField(state.receiveModel, model::onReceiveModel, enabled = state.receiveCreatedDeviceId == null, label = { Text("Modelo") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
+                    if (state.receptionDevices.isNotEmpty() && state.receiveCreatedDeviceId == null) {
+                        item { Text("Equipos de este cliente", style = MaterialTheme.typography.titleMedium) }
+                        items(state.receptionDevices, key = { it.id }) { device ->
+                            OutlinedCard(onClick = { model.selectReceptionDevice(device) }, enabled = !state.busy, modifier = Modifier.fillMaxWidth().testTag("reception_device_${device.id}")) {
+                                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    RadioButton(selected = state.receiveExistingDeviceId == device.id, onClick = null)
+                                    Text("${device.brand} ${device.model}", Modifier.padding(start = 8.dp))
+                                }
+                            }
+                        }
+                        item { TextButton(onClick = { model.selectReceptionDevice(null) }, enabled = !state.busy) { Text("Registrar otro equipo") } }
+                    }
+                    item { OutlinedTextField(state.receiveBrand, model::onReceiveBrand, enabled = state.receiveCreatedDeviceId == null && state.receiveExistingDeviceId == null, label = { Text("Marca") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
+                    item { OutlinedTextField(state.receiveModel, model::onReceiveModel, enabled = state.receiveCreatedDeviceId == null && state.receiveExistingDeviceId == null, label = { Text("Modelo") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
                     item { OutlinedTextField(state.receiveIssue, model::onReceiveIssue, enabled = !state.receiveOrderRequestStarted, label = { Text("Falla reportada (mínimo 5 caracteres)") }, minLines = 3, modifier = Modifier.fillMaxWidth()) }
                     item { OutlinedTextField(state.receiveNotes, model::onReceiveNotes, enabled = !state.receiveOrderRequestStarted, label = { Text("Notas de recepción (opcional)") }, minLines = 2, modifier = Modifier.fillMaxWidth()) }
                     item { Text("¿El equipo enciende?", style = MaterialTheme.typography.titleMedium) }

@@ -571,13 +571,18 @@ private fun CatalogsScreen(state: FixiUiState, model: FixiViewModel) {
                     }
                 }
             }
-            if (account.permissions.any { it in setOf("sales", "inventory.manage") }) item {
-                Card(Modifier.fillMaxWidth().clickable { model.selectSection(FixiSection.More) }) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Ventas, caja y compras", style = MaterialTheme.typography.titleMedium)
-                        Text("Abre las operaciones disponibles para tu usuario y esta sucursal.", style = MaterialTheme.typography.bodySmall)
-                    }
+            if ("inventory.manage" in account.permissions) item {
+                Card(onClick = model::openPurchasing, modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(18.dp)) { Text("Proveedores y compras", style = MaterialTheme.typography.titleMedium); Text("Órdenes de compra y recepción de mercancía", style = MaterialTheme.typography.bodyMedium) }
                 }
+            }
+            if ("sales" in account.permissions) {
+                item { Card(onClick = model::openPos, modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(18.dp)) { Text("Punto de venta", style = MaterialTheme.typography.titleMedium); Text("Productos, cobro y ticket", style = MaterialTheme.typography.bodyMedium) }
+                } }
+                item { Card(onClick = model::openCashRegister, modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(18.dp)) { Text("Caja", style = MaterialTheme.typography.titleMedium); Text("Apertura, movimientos y cierre", style = MaterialTheme.typography.bodyMedium) }
+                } }
             }
         }
     }
@@ -956,14 +961,7 @@ private fun OrderDetail(state: FixiUiState, model: FixiViewModel) {
             if (section == 3) {
             item { Text("Evidencias", style = MaterialTheme.typography.titleMedium) }
             if (state.orderEvidence.isEmpty()) item { Text("No hay archivos adjuntos.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            items(state.orderEvidence, key = { it.id }) { evidence ->
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(10.dp)) {
-                        Text(evidence.fileName ?: evidence.label ?: "Archivo adjunto")
-                        evidence.createdAtUtc.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    }
-                }
-            }
+            items(state.orderEvidence, key = { it.id }) { evidence -> EvidenceCard(evidence, model) }
             if ("orders.work" in state.account?.permissions.orEmpty()) item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = {

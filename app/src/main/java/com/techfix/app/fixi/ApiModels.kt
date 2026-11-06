@@ -406,6 +406,7 @@ import kotlinx.serialization.Serializable
     val orderId: String? = null,
     val orderRequestStarted: Boolean = false,
     val orderRequestStartedAtEpochMillis: Long? = null,
+    val selectedExistingDeviceId: String? = null,
 )
 
 @Serializable data class RepairOrderCreateRequest(

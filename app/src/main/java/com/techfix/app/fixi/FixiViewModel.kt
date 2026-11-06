@@ -16,6 +16,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
@@ -126,6 +127,8 @@ data class FixiUiState(
     val receptionStep: Int = 0,
     val receptionCustomerQuery: String = "",
     val receptionCustomerEditor: Boolean = false,
+    val receptionDevices: List<Device> = emptyList(),
+    val receiveExistingDeviceId: String? = null,
     val reportDays: Int = 30,
     val receiveCustomerId: String? = null,
     val receiveBrand: String = "",
@@ -150,6 +153,36 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
     private val client = FixiClient(application, BuildConfig.FIXI4V_API_BASE_URL)
     private val _state = MutableStateFlow(FixiUiState())
     val state: StateFlow<FixiUiState> = _state
+
+    /** Same-shop authenticated download; no public URL, external host or disk image cache. */
+    suspend fun evidencePreview(fileId: String): android.graphics.Bitmap = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val response = client.api.storedFile(fileId)
+        if (!response.isSuccessful) throw ApiException(response.code(), null)
+        val body = requireNotNull(response.body())
+        val bytes = body.use {
+            require(it.contentLength() <= 16L * 1024 * 1024) { "El archivo supera el límite de vista previa." }
+            it.byteStream().use { input ->
+                val output = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(8192)
+                var total = 0
+                while (true) {
+                    kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    require(total <= 16 * 1024 * 1024) { "El archivo supera el límite de vista previa." }
+                    output.write(buffer, 0, count)
+                }
+                output.toByteArray()
+            }
+        }
+        val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        require(bounds.outWidth > 0 && bounds.outHeight > 0) { "El archivo no es una imagen compatible." }
+        var sample = 1
+        while (bounds.outWidth / sample > 1600 || bounds.outHeight / sample > 1600) sample *= 2
+        requireNotNull(android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }))
+    }
     private var shopEpoch = ShopRequestEpoch(0)
     private var shopRequestsJob = SupervisorJob(viewModelScope.coroutineContext[Job])
     private var shopRequests = CoroutineScope(viewModelScope.coroutineContext + shopRequestsJob)
@@ -164,6 +197,18 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
     fun openOrderBoard() {
         _state.update { it.copy(showOrderBoard = true) }
         selectSection(FixiSection.Orders)
+    }
+
+    fun loadReceptionDevices() = execute {
+        val customerId = requireNotNull(_state.value.receiveCustomerId)
+        val devices = client.api.devices(customerId).requireData()
+        if (_state.value.receiveCustomerId == customerId) _state.update { it.copy(receptionDevices = devices, busy = false) }
+    }
+
+    fun selectReceptionDevice(device: Device?) {
+        if (_state.value.busy || _state.value.receiveCreatedDeviceId != null) return
+        if (device != null && (device.customerId != _state.value.receiveCustomerId || _state.value.receptionDevices.none { it.id == device.id })) return
+        _state.update { it.copy(receiveExistingDeviceId = device?.id, receiveBrand = device?.brand.orEmpty(), receiveModel = device?.model.orEmpty(), error = null) }
     }
 
     fun toggleReceptionCustomerEditor() = _state.update { it.copy(receptionCustomerEditor = !it.receptionCustomerEditor, error = null) }
@@ -200,7 +245,7 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
         val user = state.account?.user ?: return
         val draft = client.session.pendingReception() ?: return
         if (draft.userId != user.id || draft.shopId != user.shopId || draft.deviceRequestStarted || draft.orderRequestStarted) return
-        client.session.savePendingReception(draft.copy(customerId = state.receiveCustomerId.orEmpty(), brand = state.receiveBrand.trim(), model = state.receiveModel.trim(), issue = state.receiveIssue.trim(), notes = state.receiveNotes.trim().ifBlank { null }, powersOn = state.receivePowersOn))
+        client.session.savePendingReception(draft.copy(customerId = state.receiveCustomerId.orEmpty(), brand = state.receiveBrand.trim(), model = state.receiveModel.trim(), issue = state.receiveIssue.trim(), notes = state.receiveNotes.trim().ifBlank { null }, powersOn = state.receivePowersOn, selectedExistingDeviceId = state.receiveExistingDeviceId))
     }
 
     fun receptionBack() {
@@ -268,7 +313,7 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
     fun onCustomerEmail(value: String) = _state.update { it.copy(customerEmail = value, error = null) }
     fun onCustomerAddress(value: String) = _state.update { it.copy(customerAddress = value, error = null) }
     fun onCustomerNotes(value: String) = _state.update { it.copy(customerNotes = value, error = null) }
-    fun onReceiveCustomer(id: String) = _state.update { if (it.receiveCreatedDeviceId != null) it.copy(error = "El equipo ya se registró para otro cliente y no se puede cambiar.") else it.copy(receiveCustomerId = id, error = null) }
+    fun onReceiveCustomer(id: String) = _state.update { if (it.receiveCreatedDeviceId != null) it.copy(error = "El equipo ya se registró para otro cliente y no se puede cambiar.") else it.copy(receiveCustomerId = id, receiveExistingDeviceId = null, receptionDevices = emptyList(), error = null) }
     fun onReceiveBrand(value: String) = _state.update { if (it.receiveCreatedDeviceId != null) it.copy(error = "El equipo ya se registró. No cambies sus datos mientras se recupera la orden.") else it.copy(receiveBrand = value, error = null) }
     fun onReceiveModel(value: String) = _state.update { if (it.receiveCreatedDeviceId != null) it.copy(error = "El equipo ya se registró. No cambies sus datos mientras se recupera la orden.") else it.copy(receiveModel = value, error = null) }
     fun onReceiveIssue(value: String) = _state.update { it.copy(receiveIssue = value, error = null) }
@@ -302,6 +347,8 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
             receptionStep = if (pending.deviceRequestStarted || pending.orderRequestStarted) 2 else 0,
             receptionCustomerQuery = "",
             receptionCustomerEditor = false,
+            receptionDevices = emptyList(),
+            receiveExistingDeviceId = pending.selectedExistingDeviceId,
             receiveCustomerId = pending.customerId.ifBlank { null },
             receiveBrand = pending.brand,
             receiveModel = pending.model,
@@ -333,6 +380,10 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
         var pending = requireNotNull(client.session.pendingReception()) { "La recepción local expiró. Inicia nuevamente." }
         receptionTrace("pending-loaded")
         require(pending.userId == user.id && pending.shopId == user.shopId) { "La recepción pertenece a otro usuario o taller." }
+        if (pending.deviceId == null && !pending.deviceRequestStarted && state.receiveExistingDeviceId != null) {
+            require(state.receptionDevices.any { it.id == state.receiveExistingDeviceId && it.customerId == customerId }) { "El equipo no pertenece al cliente seleccionado." }
+            pending = pending.copy(deviceId = state.receiveExistingDeviceId)
+        }
         val decision = deviceRetryDecision(pending.deviceId, pending.deviceRequestStarted)
         require(decision != DeviceRetryDecision.BLOCK_AMBIGUOUS) {
             "No se puede reenviar la creación del equipo: el servidor pudo haberlo guardado. Verifica el equipo en Fixi Web y solicita recuperación antes de continuar."
