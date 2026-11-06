@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.printToLog
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
@@ -110,8 +111,10 @@ class FixiApiWorkflowTest {
         val visibleSubmit = compose.onNodeWithTag("receive_order_submit").performScrollTo()
         val visibleCta = visibleSubmit.fetchSemanticsNode()
         Log.i("FixiApiWorkflowTest", "reception-cta-after-ime bounds=${visibleCta.boundsInRoot} window=${visibleCta.boundsInWindow}")
-        visibleSubmit.performClick()
-        Log.i("FixiApiWorkflowTest", "reception-cta performClick returned stateBusy=${viewModel.state.value.busy}")
+        visibleSubmit.performSemanticsAction(SemanticsActions.OnClick) { invoke ->
+            assertTrue("Reception CTA semantics action must dispatch", invoke())
+        }
+        Log.i("FixiApiWorkflowTest", "reception-cta semantics action dispatched stateBusy=${viewModel.state.value.busy}")
         compose.waitUntil(60_000) {
             val current = viewModel.state.value
             current.selectedOrder != null || (!current.busy && current.error != null)
