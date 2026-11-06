@@ -193,7 +193,7 @@ class FixiApiWorkflowTest {
         compose.onNodeWithText("Ver foto").performScrollTo().performClick()
         captureEvidence("04-foto-autenticada")
         compose.onNodeWithText("Cerrar foto").performClick()
-        compose.onNodeWithTag("order_tab_0").performClick()
+        compose.onNodeWithTag("order_tab_0").performScrollTo().performClick()
         compose.onNodeWithTag("order_tab_0").assertIsSelected()
         compose.waitUntil(30_000) { compose.onAllNodesWithText("Sin asignar").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Sin asignar").performClick()
