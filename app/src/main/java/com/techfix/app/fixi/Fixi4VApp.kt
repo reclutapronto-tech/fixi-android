@@ -28,6 +28,8 @@ import androidx.compose.material.icons.rounded.Assessment
 import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -722,6 +724,25 @@ internal fun OrderCard(order: RepairOrder, onClick: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun OrderDetail(state: FixiUiState, model: FixiViewModel) {
+    var pendingConfirmation by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
+    pendingConfirmation?.let { pending ->
+        AlertDialog(
+            onDismissRequest = { if (!state.busy) pendingConfirmation = null },
+            title = { Text("Confirmar operaciÃ³n") },
+            text = { Text(pending.first) },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (!state.busy) {
+                        pendingConfirmation = null
+                        pending.second.invoke()
+                    }
+                }, enabled = !state.busy) { Text("Confirmar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingConfirmation = null }, enabled = !state.busy) { Text("Cancelar") }
+            }
+        )
+    }
     val order = state.selectedOrder ?: return
     val context = LocalContext.current
     var section by androidx.compose.runtime.saveable.rememberSaveable(order.id) { mutableStateOf(0) }
@@ -907,7 +928,7 @@ private fun OrderDetail(state: FixiUiState, model: FixiViewModel) {
                         OutlinedTextField(value = state.qaChecklist.notes.orEmpty(), onValueChange = { model.onQaChecklist(state.qaChecklist.copy(notes = it.ifBlank { null })) }, label = { Text("Notas de calidad") }, minLines = 2, modifier = Modifier.fillMaxWidth())
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(onClick = { model.saveQaChecklist(false) }, enabled = !state.busy) { Text("Guardar revisión") }
-                            Button(onClick = { model.saveQaChecklist(true) }, enabled = !state.busy) { Text("Aprobar QA") }
+                            Button(onClick = { pendingConfirmation = "Â¿Aprobar el control de calidad de esta orden?" to { model.saveQaChecklist(true) } }, enabled = !state.busy) { Text("Aprobar QA") }
                         }
                     }
                 }
@@ -928,8 +949,8 @@ private fun OrderDetail(state: FixiUiState, model: FixiViewModel) {
                                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                         if (quote.status == "Draft") OutlinedButton(onClick = { model.sendQuote(quote.id) }, enabled = !state.busy) { Text("Enviar") }
                                         if (quote.status == "Draft" || quote.status == "Sent") {
-                                            OutlinedButton(onClick = { model.decideQuote(quote.id, true) }, enabled = !state.busy) { Text("Aprobada") }
-                                            OutlinedButton(onClick = { model.decideQuote(quote.id, false) }, enabled = !state.busy) { Text("Rechazada") }
+                                            OutlinedButton(onClick = { pendingConfirmation = "Â¿Marcar esta cotizaciÃ³n como aprobada?" to { model.decideQuote(quote.id, true) } }, enabled = !state.busy) { Text("Aprobada") }
+                                            OutlinedButton(onClick = { pendingConfirmation = "Â¿Rechazar esta cotizaciÃ³n?" to { model.decideQuote(quote.id, false) } }, enabled = !state.busy) { Text("Rechazada") }
                                         }
                                     }
                                 }
@@ -977,7 +998,7 @@ private fun OrderDetail(state: FixiUiState, model: FixiViewModel) {
                                 }
                                 OutlinedTextField(state.paymentReference, model::onPaymentReference, label = { Text("Referencia (opcional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                                 Text("El servidor valida el saldo y registra efectivo en la caja abierta.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Button(onClick = model::addOrderPayment, enabled = !state.busy && (state.paymentAmount.replace(',', '.').toDoubleOrNull() ?: 0.0) > 0.0 && (state.paymentAmount.replace(',', '.').toDoubleOrNull() ?: Double.MAX_VALUE) <= (f?.balanceDue ?: 0.0)) { Text("Confirmar pago") }
+                                Button(onClick = { pendingConfirmation = "Â¿Registrar el pago de ${state.paymentAmount} ${f?.currency ?: order.currency}? Verifica el monto antes de continuar." to { model.addOrderPayment() } }, enabled = !state.busy && (state.paymentAmount.replace(',', '.').toDoubleOrNull() ?: 0.0) > 0.0 && (state.paymentAmount.replace(',', '.').toDoubleOrNull() ?: Double.MAX_VALUE) <= (f?.balanceDue ?: 0.0)) { Text("Confirmar pago") }
                             }
                         }
                     }
