@@ -12,6 +12,8 @@ import androidx.compose.ui.test.printToLog
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.semantics.SemanticsActions
 import android.view.inputmethod.InputMethodManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -141,8 +143,10 @@ class FixiApiWorkflowTest {
         assertTrue("Reception checklist value must persist on the same order", checklist.getBoolean("powersOn"))
 
         val note = "Android QA ${UUID.randomUUID().toString().take(8)}"
-        compose.onNodeWithText("Agregar nota interna").performScrollTo().performTextInput(note)
-        compose.onNodeWithText("Guardar nota").performScrollTo().performClick()
+        compose.onNodeWithTag("order_detail_list").performScrollToNode(hasText("Agregar nota interna"))
+        compose.onNodeWithText("Agregar nota interna").performTextInput(note)
+        compose.onNodeWithTag("order_detail_list").performScrollToNode(hasText("Guardar nota"))
+        compose.onNodeWithText("Guardar nota").performClick()
         compose.waitUntil(30_000) { compose.onAllNodesWithText(note).fetchSemanticsNodes().isNotEmpty() }
         val notes = request("GET", "orders/$orderId/notes", account.accessToken).getJSONArray("data")
         assertTrue("Internal note must persist through the actual API", (0 until notes.length()).any { notes.getJSONObject(it).optString("body") == note })

@@ -881,7 +881,7 @@ private fun OrderDetail(state: FixiUiState, model: FixiViewModel) {
         model.consumeSharedPdf()
     }
     Scaffold(topBar = { TopAppBar(title = { Text(order.code) }, navigationIcon = { IconButton(onClick = model::closeOrder) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Volver") } }) }) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(16.dp).testTag("order_detail_list"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
                 Text(order.statusLabel, style = MaterialTheme.typography.headlineSmall)
                 Text(order.customerName)
