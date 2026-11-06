@@ -836,7 +836,7 @@ private fun FixiBottomBar(current: FixiSection, onSelect: (FixiSection) -> Unit)
     }
     NavigationBar {
         items.forEach { (section, icon) ->
-            NavigationBarItem(selected = selectedSection == section, onClick = { onSelect(section) }, icon = { Icon(icon, contentDescription = section.label) }, label = { Text(section.label, maxLines = 1, style = MaterialTheme.typography.labelSmall) })
+            NavigationBarItem(selected = selectedSection == section, onClick = { onSelect(section) }, icon = { Icon(icon, contentDescription = section.label) }, label = { Text(section.label, maxLines = 1, style = MaterialTheme.typography.labelSmall) }, modifier = Modifier.testTag("nav_${section.name.lowercase()}"))
         }
     }
 }

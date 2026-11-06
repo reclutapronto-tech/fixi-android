@@ -61,10 +61,10 @@ class FixiApiWorkflowTest {
         compose.onNodeWithText("Notificaciones").performClick()
         compose.waitUntil(30_000) { viewModel.state.value.notificationsLoaded || viewModel.state.value.error != null }
         assertTrue("Notifications screen must load real RepairShop outbox data", viewModel.state.value.error == null)
-        compose.onNodeWithText("Configuración").performClick()
+        compose.onNodeWithTag("nav_settings").performClick()
         compose.waitUntil(30_000) { !viewModel.state.value.busy && viewModel.state.value.shopSettings != null }
         assertEquals(account.shopName, viewModel.state.value.shopSettings?.name)
-        compose.onNodeWithText("Catálogos").performClick()
+        compose.onNodeWithTag("nav_catalogs").performClick()
         compose.onNodeWithText("Clientes").performClick()
         val customerName = "QA ${UUID.randomUUID().toString().take(8)}"
         compose.onNodeWithText("Nombre completo").performScrollTo().performTextInput(customerName)
@@ -78,7 +78,7 @@ class FixiApiWorkflowTest {
         assertTrue("Customer created from Android must persist through the real API", createdCustomer != null)
         val customerId = createdCustomer!!.getString("id")
 
-        compose.onNodeWithText("Órdenes").performClick()
+        compose.onNodeWithTag("nav_orders").performClick()
         compose.onNodeWithContentDescription("Recibir equipo").performClick()
         compose.onNodeWithText(customerName).performScrollTo().performClick()
         compose.waitUntil(5_000) { viewModel.state.value.receiveCustomerId == customerId }
@@ -166,7 +166,7 @@ class FixiApiWorkflowTest {
         assertTrue(evidence.body()?.data.orEmpty().any { it.fileName == photoName })
 
         compose.onNodeWithContentDescription("Volver").performClick()
-        compose.onNodeWithText("Órdenes").performClick()
+        compose.onNodeWithTag("nav_orders").performClick()
         compose.waitUntil(30_000) { compose.onAllNodesWithText(orderCode).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText(orderCode).performClick()
         compose.waitUntil(30_000) { compose.onAllNodesWithText("Sin asignar").fetchSemanticsNodes().isNotEmpty() }
@@ -180,7 +180,7 @@ class FixiApiWorkflowTest {
         val branchName = "QA ${UUID.randomUUID().toString().take(8)}"
         request("POST", "settings/branches", account.accessToken, JSONObject().put("name", branchName).put("copyTemplates", true))
         compose.onNodeWithContentDescription("Volver").performClick()
-        compose.onNodeWithText("Inicio").performClick()
+        compose.onNodeWithTag("nav_home").performClick()
         compose.onNodeWithContentDescription("Actualizar").performClick()
         compose.waitUntil(30_000) {
             viewModel.state.value.account?.shops?.any { it.shopName == branchName } == true
