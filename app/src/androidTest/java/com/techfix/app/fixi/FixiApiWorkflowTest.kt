@@ -55,6 +55,13 @@ class FixiApiWorkflowTest {
         }
         val viewModel = ViewModelProvider(compose.activity)[FixiViewModel::class.java]
 
+        compose.onNodeWithText("Notificaciones").performClick()
+        compose.waitUntil(30_000) { viewModel.state.value.notificationsLoaded || viewModel.state.value.error != null }
+        assertTrue("Notifications screen must load real RepairShop outbox data", viewModel.state.value.error == null)
+        compose.onNodeWithText("Configuración").performClick()
+        compose.waitUntil(30_000) { !viewModel.state.value.busy && viewModel.state.value.shopSettings != null }
+        assertEquals(account.shopName, viewModel.state.value.shopSettings?.name)
+        compose.onNodeWithText("Catálogos").performClick()
         compose.onNodeWithText("Clientes").performClick()
         val customerName = "QA ${UUID.randomUUID().toString().take(8)}"
         compose.onNodeWithText("Nombre completo").performScrollTo().performTextInput(customerName)
@@ -96,15 +103,15 @@ class FixiApiWorkflowTest {
             val inputMethod = compose.activity.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as InputMethodManager
             inputMethod.hideSoftInputFromWindow(compose.activity.window.decorView.windowToken, 0)
         }
-        compose.waitForIdle()
-        compose.onNodeWithTag("receive_order_submit").performScrollTo().performClick()
-        Log.i("FixiApiWorkflowTest", "reception-cta performClick returned stateBusy=${viewModel.state.value.busy}")
-        compose.waitUntil(5_000) {
-            val current = viewModel.state.value
-            current.busy || current.selectedOrder != null || current.error != null
+        compose.waitUntil(10_000) {
+            compose.activity.window.decorView.rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime()) == false
         }
-        val afterSubmitClick = viewModel.state.value
-        Log.i("FixiApiWorkflowTest", "reception-submit busy=${afterSubmitClick.busy} selected=${afterSubmitClick.selectedOrder != null} errorPresent=${afterSubmitClick.error != null}")
+        compose.waitForIdle()
+        val visibleSubmit = compose.onNodeWithTag("receive_order_submit").performScrollTo()
+        val visibleCta = visibleSubmit.fetchSemanticsNode()
+        Log.i("FixiApiWorkflowTest", "reception-cta-after-ime bounds=${visibleCta.boundsInRoot} window=${visibleCta.boundsInWindow}")
+        visibleSubmit.performClick()
+        Log.i("FixiApiWorkflowTest", "reception-cta performClick returned stateBusy=${viewModel.state.value.busy}")
         compose.waitUntil(60_000) {
             val current = viewModel.state.value
             current.selectedOrder != null || (!current.busy && current.error != null)

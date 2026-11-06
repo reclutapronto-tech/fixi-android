@@ -65,3 +65,28 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
+
+      - name: Build signed release APK (trusted branch only)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/codex/fixi-android-ci-hardening'
+        env:
+          FIXI_RELEASE_KEYSTORE_BASE64: ${{ secrets.FIXI_RELEASE_KEYSTORE_BASE64 }}
+          FIXI_RELEASE_STORE_PASSWORD: ${{ secrets.FIXI_RELEASE_STORE_PASSWORD }}
+          FIXI_RELEASE_KEY_PASSWORD: ${{ secrets.FIXI_RELEASE_KEY_PASSWORD }}
+          FIXI_RELEASE_KEY_ALIAS: ${{ secrets.FIXI_RELEASE_KEY_ALIAS }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$FIXI_RELEASE_KEYSTORE_BASE64"
+          export FIXI_RELEASE_KEYSTORE_FILE="$RUNNER_TEMP/fixi-release.p12"
+          printf '%s' "$FIXI_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$FIXI_RELEASE_KEYSTORE_FILE"
+          chmod 600 "$FIXI_RELEASE_KEYSTORE_FILE"
+          ./gradlew --no-daemon :app:verifyReleaseApiTarget :app:assembleRelease
+
+      - name: Upload signed release APK
+        if: github.event_name == 'push' && github.ref == 'refs/heads/codex/fixi-android-ci-hardening'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: fixi-android-release
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30

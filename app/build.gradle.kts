@@ -8,6 +8,17 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+val releaseKeystorePath = providers.environmentVariable("FIXI_RELEASE_KEYSTORE_FILE").orElse("")
+val releaseStorePassword = providers.environmentVariable("FIXI_RELEASE_STORE_PASSWORD").orElse("")
+val releaseKeyAlias = providers.environmentVariable("FIXI_RELEASE_KEY_ALIAS").orElse("")
+val releaseKeyPassword = providers.environmentVariable("FIXI_RELEASE_KEY_PASSWORD").orElse("")
+val releaseSigningConfigured = listOf(
+    releaseKeystorePath.get(),
+    releaseStorePassword.get(),
+    releaseKeyAlias.get(),
+    releaseKeyPassword.get(),
+).all(String::isNotBlank)
+
 android {
     namespace = "com.techfix.app"
     compileSdk = 35
@@ -26,6 +37,17 @@ android {
 
         buildConfigField("String", "FIXI4V_API_BASE_URL", "\"\"")
 
+    }
+
+    signingConfigs {
+        create("fixiRelease") {
+            if (releaseSigningConfigured) {
+                storeFile = file(releaseKeystorePath.get())
+                storePassword = releaseStorePassword.get()
+                keyAlias = releaseKeyAlias.get()
+                keyPassword = releaseKeyPassword.get()
+            }
+        }
     }
 
     buildTypes {
@@ -51,6 +73,7 @@ android {
         }
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("fixiRelease")
             buildConfigField(
                 "String",
                 "FIXI4V_API_BASE_URL",
@@ -84,6 +107,22 @@ android {
     }
 
     testOptions { animationsDisabled = true }
+}
+
+val verifyReleaseSigning = tasks.register("verifyReleaseSigning") {
+    group = "verification"
+    description = "Requires a release signing key before producing an installable APK."
+    doLast {
+        require(releaseSigningConfigured) {
+            "Release APK signing requires FIXI_RELEASE_KEYSTORE_FILE, FIXI_RELEASE_STORE_PASSWORD, FIXI_RELEASE_KEY_ALIAS, and FIXI_RELEASE_KEY_PASSWORD."
+        }
+        require(file(releaseKeystorePath.get()).isFile) {
+            "The configured Fixi release keystore does not exist."
+        }
+    }
+}
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    dependsOn(verifyReleaseSigning)
 }
 
 androidComponents.onVariants { variant ->

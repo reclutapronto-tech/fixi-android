@@ -24,6 +24,10 @@ import androidx.compose.material.icons.rounded.ListAlt
 import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Assessment
+import androidx.compose.material.icons.rounded.Category
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -67,8 +71,13 @@ fun Fixi4VApp(model: FixiViewModel = viewModel()) {
         state.receivingOrder -> ReceiveOrderScreen(state, model)
         state.customerSummary != null -> CustomerDetailScreen(state, model)
         state.selectedOrder != null -> OrderDetail(state, model)
+        state.reportsVisible || state.purchasingVisible || state.cashVisible || state.posVisible -> MoreScreen(state, model)
         state.currentSection == FixiSection.Home -> WorkshopHome(state, model)
+        state.currentSection == FixiSection.Reports -> MoreScreen(state, model)
         state.currentSection == FixiSection.Orders -> OrdersScreen(state, model)
+        state.currentSection == FixiSection.Catalogs -> CatalogsScreen(state, model)
+        state.currentSection == FixiSection.Notifications -> NotificationsScreen(state, model)
+        state.currentSection == FixiSection.Settings -> WorkshopSettingsScreen(state, model)
         state.currentSection == FixiSection.Customers -> CustomersScreen(state, model)
         state.currentSection == FixiSection.Inventory -> InventoryScreen(state, model)
         else -> MoreScreen(state, model)
@@ -699,18 +708,135 @@ private fun InventoryScreen(state: FixiUiState, model: FixiViewModel) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CatalogsScreen(state: FixiUiState, model: FixiViewModel) {
+    val account = state.account ?: return
+    Scaffold(
+        bottomBar = { FixiBottomBar(state.currentSection, model::selectSection) },
+        topBar = { TopAppBar(title = { Text("Catálogos") }, actions = { IconButton(onClick = model::loadWorkspace) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar") } }) },
+    ) { padding ->
+        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item { Text("Consulta la información de tu taller", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            item {
+                Card(Modifier.fillMaxWidth().clickable { model.selectSection(FixiSection.Customers) }) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Clientes", style = MaterialTheme.typography.titleMedium)
+                        Text("Busca clientes y abre su historial real de equipos, órdenes y ventas.", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+            item {
+                Card(Modifier.fillMaxWidth().clickable { model.selectSection(FixiSection.Inventory) }) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Inventario", style = MaterialTheme.typography.titleMedium)
+                        Text("Consulta existencias, SKU, stock bajo y movimientos del taller.", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+            if (account.permissions.any { it in setOf("sales", "inventory.manage") }) item {
+                Card(Modifier.fillMaxWidth().clickable { model.selectSection(FixiSection.More) }) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Ventas, caja y compras", style = MaterialTheme.typography.titleMedium)
+                        Text("Abre las operaciones disponibles para tu usuario y esta sucursal.", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun NotificationsScreen(state: FixiUiState, model: FixiViewModel) {
+    Scaffold(
+        bottomBar = { FixiBottomBar(state.currentSection, model::selectSection) },
+        topBar = { TopAppBar(title = { Text("Notificaciones") }, actions = { IconButton(onClick = model::loadNotifications) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar") } }) },
+    ) { padding ->
+        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            state.error?.let { message -> item { Text(message, color = MaterialTheme.colorScheme.error) } }
+            if (state.busy && state.notifications.isEmpty()) item { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.padding(20.dp)) } }
+            if (!state.busy && state.notifications.isEmpty() && state.error == null) item { Text("No hay mensajes en la cola de este taller.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            items(state.notifications, key = { it.id }) { notification ->
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(notification.title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                            Text(notification.status, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+                        }
+                        Text("${notification.channel} · ${notification.recipient}", style = MaterialTheme.typography.bodySmall)
+                        Text(notification.body, style = MaterialTheme.typography.bodyMedium)
+                        Text("Intentos: ${notification.attemptCount} · ${notification.createdAtUtc}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        notification.lastError?.let { Text("Último error: $it", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                        if (notification.status != "Sent") {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(onClick = { model.retryNotification(notification.id) }, enabled = !state.busy) { Text("Reintentar") }
+                                OutlinedButton(onClick = { model.cancelNotification(notification.id) }, enabled = !state.busy && notification.status != "Cancelled") { Text("Cancelar") }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun WorkshopSettingsScreen(state: FixiUiState, model: FixiViewModel) {
+    val account = state.account ?: return
+    val settings = state.shopSettings
+    Scaffold(
+        bottomBar = { FixiBottomBar(state.currentSection, model::selectSection) },
+        topBar = { TopAppBar(title = { Text("Configuración") }, actions = { IconButton(onClick = model::loadShopSettings) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar") } }) },
+    ) { padding ->
+        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            state.error?.let { message -> item { Text(message, color = MaterialTheme.colorScheme.error) } }
+            if (state.busy && settings == null) item { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.padding(20.dp)) } }
+            settings?.let { shop ->
+                item { Text(shop.name, style = MaterialTheme.typography.headlineSmall) }
+                item { Text(listOfNotNull(shop.phone, shop.email, shop.addressLine, shop.city, shop.country).joinToString(" · ").ifBlank { "Datos de contacto no configurados" }, style = MaterialTheme.typography.bodyMedium) }
+                item { MetricCard("Moneda predeterminada", shop.defaultCurrency, Modifier.fillMaxWidth()) }
+                item { MetricCard("Moneda de reportes", shop.reportingCurrency, Modifier.fillMaxWidth()) }
+                item { MetricCard("Zona horaria", shop.timeZone, Modifier.fillMaxWidth()) }
+                item { MetricCard("Garantía predeterminada", "${shop.defaultWarrantyDays} días", Modifier.fillMaxWidth()) }
+                item { MetricCard("Vigencia de cotización", "${shop.quoteValidityDays} días", Modifier.fillMaxWidth()) }
+                item { MetricCard("Mensajería del taller", if (shop.notificationsEnabled) "Activada · ${shop.defaultNotificationChannel}" else "Desactivada", Modifier.fillMaxWidth()) }
+                item { Text("Estos valores vienen de RepairShop. La edición administrativa completa no está disponible en Android.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
+            if (account.shops.size > 1) {
+                item { Text("Talleres y sucursales autorizados", style = MaterialTheme.typography.titleLarge) }
+                items(account.shops, key = { it.shopId }) { shop ->
+                    Card(Modifier.fillMaxWidth().clickable(enabled = !state.busy && shop.shopId != account.user.shopId) { model.switchShop(shop.shopId) }) {
+                        Column(Modifier.padding(14.dp)) {
+                            Text(shop.shopName, style = MaterialTheme.typography.titleSmall)
+                            Text("${shop.role}${if (shop.shopId == account.user.shopId) " · Activo" else ""}", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+            item { OutlinedButton(onClick = model::logout, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) { Text("Cerrar sesión") } }
+        }
+    }
+}
+
 @Composable
 private fun FixiBottomBar(current: FixiSection, onSelect: (FixiSection) -> Unit) {
     val items = listOf(
         FixiSection.Home to Icons.Rounded.Home,
+        FixiSection.Reports to Icons.Rounded.Assessment,
         FixiSection.Orders to Icons.Rounded.ListAlt,
-        FixiSection.Customers to Icons.Rounded.People,
-        FixiSection.Inventory to Icons.Rounded.Inventory2,
-        FixiSection.More to Icons.Rounded.MoreHoriz,
+        FixiSection.Catalogs to Icons.Rounded.Category,
+        FixiSection.Notifications to Icons.Rounded.Notifications,
+        FixiSection.Settings to Icons.Rounded.Settings,
     )
+    val selectedSection = when (current) {
+        FixiSection.Customers, FixiSection.Inventory, FixiSection.More -> FixiSection.Catalogs
+        else -> current
+    }
     NavigationBar {
         items.forEach { (section, icon) ->
-            NavigationBarItem(selected = current == section, onClick = { onSelect(section) }, icon = { Icon(icon, contentDescription = section.label) }, label = { Text(section.label, maxLines = 1) })
+            NavigationBarItem(selected = selectedSection == section, onClick = { onSelect(section) }, icon = { Icon(icon, contentDescription = section.label) }, label = { Text(section.label, maxLines = 1, style = MaterialTheme.typography.labelSmall) })
         }
     }
 }

@@ -19,6 +19,10 @@ interface FixiApi {
     @Headers("X-RS-Refresh: 1") @POST("auth/logout") suspend fun logout(): Response<Unit>
     @Headers("X-RS-Refresh: 1") @POST("auth/switch-shop") suspend fun switchShop(@Body body: SwitchShopRequest): Response<ApiEnvelope<LoginResponse>>
     @GET("auth/me") suspend fun me(): Response<ApiEnvelope<MeResponse>>
+    @GET("settings") suspend fun shopSettings(): Response<ApiEnvelope<ShopSettings>>
+    @GET("notifications") suspend fun notifications(@Query("skip") skip: Int = 0, @Query("take") take: Int = 50): Response<ApiEnvelope<List<ShopNotification>>>
+    @POST("notifications/{id}/retry") suspend fun retryNotification(@Path("id") id: String): Response<ApiEnvelope<ShopNotification>>
+    @POST("notifications/{id}/cancel") suspend fun cancelNotification(@Path("id") id: String): Response<ApiEnvelope<ShopNotification>>
     @GET("dashboard/summary") suspend fun dashboard(): Response<ApiEnvelope<DashboardSummary>>
     @GET("customers") suspend fun customers(@Query("q") query: String? = null, @Query("skip") skip: Int = 0, @Query("take") take: Int = 50): Response<ApiEnvelope<List<Customer>>>
     @POST("customers") suspend fun createCustomer(@Body body: CustomerCreateRequest): Response<ApiEnvelope<Customer>>

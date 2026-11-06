@@ -38,4 +38,24 @@ class ApiContractTest {
         assertEquals("Diagnosing", value.data?.status)
         assertEquals(listOf("WaitingParts", "InProgress"), value.data?.allowedNextStatuses)
     }
+
+    @Test
+    fun `notification outbox maps the RepairShop response contract`() {
+        val value = json.decodeFromString<ApiEnvelope<List<ShopNotification>>>(
+            """{"data":[{"id":"n1","channel":"WhatsApp","recipient":"5551234567","title":"Orden lista","body":"Puedes recoger tu equipo","status":"Pending","attemptCount":1,"nextAttemptAtUtc":"2026-11-05T12:00:00Z","lastError":"Proveedor temporalmente no disponible","templateKey":"order_ready","relatedEntityType":"RepairOrder","relatedEntityId":"o1","provider":"ConfiguredProvider","sentAtUtc":null,"createdAtUtc":"2026-11-05T11:00:00Z"}]}""",
+        )
+        assertEquals("Pending", value.data?.single()?.status)
+        assertEquals("WhatsApp", value.data?.single()?.channel)
+        assertEquals("o1", value.data?.single()?.relatedEntityId)
+    }
+
+    @Test
+    fun `shop settings maps read-only operational fields from RepairShop`() {
+        val value = json.decodeFromString<ApiEnvelope<ShopSettings>>(
+            """{"data":{"id":"s1","organizationId":"org1","name":"Taller Centro","phone":"5551234567","addressLine":"Centro 1","city":"CDMX","country":"MX","legalName":"Taller Centro SA","taxId":"XAXX010101000","taxCondition":"General","email":"taller@example.test","logoFileId":null,"logoUrl":null,"defaultCurrency":"MXN","reportingCurrency":"MXN","phoneCountryCode":"+52","timeZone":"America/Mexico_City","defaultWarrantyDays":30,"quoteValidityDays":7,"receptionTerms":"Revisado con el cliente","warrantyTerms":"Garantía de 30 días","pickupHours":"Lun-Vie","googleReviewUrl":null,"readyReminderDays":"1,3","staleOrderDays":14,"notificationsEnabled":true,"defaultNotificationChannel":"WhatsApp","sendFeedbackSurvey":false,"requireOpenCashSession":true,"isActive":true}}""",
+        )
+        assertEquals("Taller Centro", value.data?.name)
+        assertEquals("MXN", value.data?.reportingCurrency)
+        assertEquals(true, value.data?.notificationsEnabled)
+    }
 }

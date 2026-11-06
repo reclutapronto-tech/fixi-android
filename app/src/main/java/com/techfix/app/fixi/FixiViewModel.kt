@@ -88,6 +88,9 @@ data class FixiUiState(
     val customerNotes: String = "",
     val loadingDetail: Boolean = false,
     val currentSection: FixiSection = FixiSection.Home,
+    val notifications: List<ShopNotification> = emptyList(),
+    val notificationsLoaded: Boolean = false,
+    val shopSettings: ShopSettings? = null,
     val reportsVisible: Boolean = false,
     val purchasingVisible: Boolean = false,
     val suppliers: List<Supplier> = emptyList(),
@@ -134,7 +137,9 @@ data class FixiUiState(
 )
 
 enum class FixiSection(val label: String) {
-    Home("Inicio"), Orders("Órdenes"), Customers("Clientes"), Inventory("Inventario"), More("Más"),
+    Home("Inicio"), Reports("Reportes"), Orders("Órdenes"), Catalogs("Catálogos"),
+    Notifications("Notificaciones"), Settings("Configuración"),
+    Customers("Clientes"), Inventory("Inventario"), More("Más"),
 }
 
 class FixiViewModel(application: Application) : AndroidViewModel(application) {
@@ -343,10 +348,23 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
         if (BuildConfig.DEBUG) Log.d("FixiReception", stage)
     }
     fun selectSection(section: FixiSection) {
-        _state.update { it.copy(currentSection = section, error = null) }
+        _state.update {
+            it.copy(
+                currentSection = section,
+                error = null,
+                reportsVisible = section == FixiSection.Reports,
+                purchasingVisible = false,
+                cashVisible = false,
+                posVisible = false,
+            )
+        }
         when (section) {
             FixiSection.Home -> loadWorkspace()
+            FixiSection.Reports -> loadReports()
             FixiSection.Orders -> if (_state.value.showOrderBoard) loadOrderBoard() else searchOrders()
+            FixiSection.Catalogs -> Unit
+            FixiSection.Notifications -> loadNotifications()
+            FixiSection.Settings -> loadShopSettings()
             FixiSection.Customers -> loadCustomers()
             FixiSection.Inventory -> loadInventory()
             FixiSection.More -> Unit
@@ -354,11 +372,39 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun openReports() {
-        _state.update { it.copy(reportsVisible = true, error = null) }
+        _state.update { it.copy(currentSection = FixiSection.Reports, reportsVisible = true, error = null) }
         loadReports()
     }
 
-    fun closeReports() = _state.update { it.copy(reportsVisible = false, error = null) }
+    fun closeReports() {
+        _state.update { it.copy(currentSection = FixiSection.Home, reportsVisible = false, error = null) }
+        loadWorkspace()
+    }
+
+    fun loadNotifications() = execute {
+        require("orders.work" in _state.value.account?.permissions.orEmpty()) { "Tu usuario no tiene permiso para consultar mensajes." }
+        val items = client.api.notifications().requireData()
+        _state.update { it.copy(notifications = items, notificationsLoaded = true, busy = false, error = null) }
+    }
+
+    fun retryNotification(id: String) = execute {
+        require("orders.work" in _state.value.account?.permissions.orEmpty()) { "Tu usuario no tiene permiso para gestionar mensajes." }
+        client.api.retryNotification(id).requireData()
+        val items = client.api.notifications().requireData()
+        _state.update { it.copy(notifications = items, notificationsLoaded = true, busy = false, error = null) }
+    }
+
+    fun cancelNotification(id: String) = execute {
+        require("orders.work" in _state.value.account?.permissions.orEmpty()) { "Tu usuario no tiene permiso para gestionar mensajes." }
+        client.api.cancelNotification(id).requireData()
+        val items = client.api.notifications().requireData()
+        _state.update { it.copy(notifications = items, notificationsLoaded = true, busy = false, error = null) }
+    }
+
+    fun loadShopSettings() = execute {
+        val settings = client.api.shopSettings().requireData()
+        _state.update { it.copy(shopSettings = settings, busy = false, error = null) }
+    }
 
     fun openPurchasing() {
         _state.update { it.copy(purchasingVisible = true, error = null) }
