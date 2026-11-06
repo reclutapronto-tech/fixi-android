@@ -126,7 +126,9 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: |
-            adb logcat -c || true; adb logcat -v time -s FixiReception:I FixiReceptionUI:I FixiReceptionCta:I FixiApiWorkflowTest:I AndroidRuntime:E ActivityManager:E > "$RUNNER_TEMP/android-emulator-logcat.txt" 2>&1 & LOGCAT_PID=$!; ./gradlew --no-daemon :app:connectedIntegrationAndroidTest; TEST_EXIT=$?; adb exec-out screencap -p > "$RUNNER_TEMP/android-emulator-screen.png" || true; kill "$LOGCAT_PID" 2>/dev/null || true; wait "$LOGCAT_PID" 2>/dev/null || true; exit "$TEST_EXIT"
+            adb shell wm size 720x1600
+            adb shell wm density 320
+            adb logcat -c || true; adb logcat -v time -s FixiReception:I FixiReceptionUI:I FixiReceptionCta:I FixiApiWorkflowTest:I AndroidRuntime:E ActivityManager:E > "$RUNNER_TEMP/android-emulator-logcat.txt" 2>&1 & LOGCAT_PID=$!; ./gradlew --no-daemon :app:connectedIntegrationAndroidTest; TEST_EXIT=$?; adb exec-out screencap -p > "$RUNNER_TEMP/android-emulator-screen.png" || true; adb pull /sdcard/Android/data/mx.serviciosdigitalesmx.fixi.integration/files/ui-evidence "$RUNNER_TEMP/ui-evidence" || true; kill "$LOGCAT_PID" 2>/dev/null || true; wait "$LOGCAT_PID" 2>/dev/null || true; exit "$TEST_EXIT"
         env:
           FIXI4V_INTEGRATION_API_BASE_URL: http://10.0.2.2:8080/api/v1/
 
@@ -142,6 +144,7 @@ jobs:
             ${{ runner.temp }}/repairshop-api.log
             ${{ runner.temp }}/android-emulator-logcat.txt
             ${{ runner.temp }}/android-emulator-screen.png
+            ${{ runner.temp }}/ui-evidence/*.png
           if-no-files-found: ignore
           retention-days: 7
 

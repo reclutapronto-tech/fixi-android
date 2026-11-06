@@ -739,22 +739,29 @@ private fun OrderDetail(state: FixiUiState, model: FixiViewModel) {
             state.error?.let { item { WorkshopError(it) } }
             if (section == 0) {
             item {
-                Text(order.statusLabel, style = MaterialTheme.typography.headlineSmall)
-                Text(order.customerName)
-                Text(order.customerPhone)
+                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(order.statusLabel, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                        Text(order.deviceLabel, style = MaterialTheme.typography.headlineSmall)
+                        Text(order.issueDescription, style = MaterialTheme.typography.bodyLarge)
+                        androidx.compose.material3.HorizontalDivider()
+                        Text(order.customerName, style = MaterialTheme.typography.titleLarge)
+                        Text(order.customerPhone, style = MaterialTheme.typography.bodyMedium)
+                        Text("Saldo pendiente: ${workshopMoney(order.balanceDue, order.currency)}", style = MaterialTheme.typography.titleMedium)
+                        if (order.isOverdue) Text("Entrega atrasada", color = MaterialTheme.colorScheme.error)
+                    }
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { context.startActivity(Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:${android.net.Uri.encode(order.customerPhone)}"))) }) { Text("Llamar cliente") }
                     val phone = order.customerPhone.filter(Char::isDigit)
                     OutlinedButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://wa.me/$phone"))) }, enabled = phone.isNotBlank()) { Text("WhatsApp") }
                 }
-                Text(order.deviceLabel)
-                Text(order.issueDescription)
-                Text("Prioridad: ${order.priority}")
+                Text("Prioridad: ${when (order.priority) { "Low" -> "Baja"; "High" -> "Alta"; "Urgent" -> "Urgente"; else -> "Normal" }}", style = MaterialTheme.typography.labelLarge)
                 order.assignedTechnicianName?.let { Text("Técnico: $it") }
                 if ("orders.manage" in state.account?.permissions.orEmpty()) {
                     OutlinedButton(onClick = model::beginOrderEdit, enabled = !state.busy) { Text("Editar orden") }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     OutlinedButton(onClick = { model.shareOrderDocument("intake") }, enabled = !state.busy) { Text("Comprobante recepción") }
                     if (order.warrantyDays != null) OutlinedButton(onClick = { model.shareOrderDocument("warranty") }, enabled = !state.busy) { Text("Certificado garantía") }
                 }
@@ -981,7 +988,6 @@ private fun OrderDetail(state: FixiUiState, model: FixiViewModel) {
                 Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) { Text("${event.fromStatus} → ${event.toStatus}"); Text(event.changedAtUtc, style = MaterialTheme.typography.bodySmall); event.changedByName?.let { Text(it, style = MaterialTheme.typography.labelSmall) }; event.reason?.let { Text(it) } } }
             }
             }
-            state.error?.let { item { Text(it, color = MaterialTheme.colorScheme.error) } }
         }
     }
 }

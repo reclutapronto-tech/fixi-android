@@ -57,6 +57,7 @@ class FixiApiWorkflowTest {
             compose.onAllNodesWithText("Órdenes abiertas", substring = true).fetchSemanticsNodes().isNotEmpty()
         }
         val viewModel = ViewModelProvider(compose.activity)[FixiViewModel::class.java]
+        captureEvidence("01-inicio")
 
         compose.onNodeWithText("Notificaciones").performClick()
         compose.waitUntil(30_000) { viewModel.state.value.notificationsLoaded || viewModel.state.value.error != null }
@@ -102,6 +103,7 @@ class FixiApiWorkflowTest {
         assertEquals(customerId, viewModel.state.value.receiveCustomerId)
         compose.onNodeWithTag("reception_next").performScrollTo().performClick()
         val submitButton = compose.onNodeWithTag("receive_order_submit").performScrollTo().assertIsEnabled()
+        captureEvidence("02-confirmar-recepcion")
         val hasClickAction = submitButton.fetchSemanticsNode().config.contains(SemanticsActions.OnClick)
         assertTrue("Reception CTA must expose its click action", hasClickAction)
         val ctaNode = submitButton.fetchSemanticsNode()
@@ -128,6 +130,7 @@ class FixiApiWorkflowTest {
         }
         val receptionResult = viewModel.state.value
         assertTrue("Android reception failed before displaying a created order: ${receptionResult.error}", receptionResult.selectedOrder != null)
+        captureEvidence("03-orden-creada")
 
         val orders = request("GET", "orders?take=50", account.accessToken).getJSONArray("data")
         val created = (0 until orders.length()).map(orders::getJSONObject).firstOrNull { it.optString("issueDescription") == issue }
@@ -179,6 +182,7 @@ class FixiApiWorkflowTest {
         compose.onNodeWithTag("order_tab_3").performClick()
         compose.waitUntil(30_000) { compose.onAllNodes(androidx.compose.ui.test.hasTestTag("evidence_preview")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Ver foto").performScrollTo().performClick()
+        captureEvidence("04-foto-autenticada")
         compose.onNodeWithText("Cerrar foto").performClick()
         compose.onNodeWithTag("order_tab_0").performClick()
         compose.onNodeWithTag("order_detail_list").performScrollToNode(hasText("Sin asignar"))
@@ -239,6 +243,16 @@ class FixiApiWorkflowTest {
         }
         relaunched.close()
         assertEquals("Encrypted refresh cookie should restore the existing test account", account.email, restoredEmail)
+    }
+
+    private fun captureEvidence(name: String) {
+        compose.waitForIdle()
+        val instrumentation = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+        val screenshot = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
+        val directory = requireNotNull(instrumentation.targetContext.getExternalFilesDir("ui-evidence"))
+        directory.mkdirs()
+        java.io.File(directory, "$name.png").outputStream().use { screenshot.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        screenshot.recycle()
     }
 
     private fun createTemporaryAccount(): TestAccount {
