@@ -1,5 +1,7 @@
 # Verificación técnica integral de Fixi V4 Android
 
+> Seguimiento 2026-11-06: el informe siguiente corresponde al commit histórico indicado. La entrega Android 4.0.1 y sus ejecuciones CI/E2E están documentadas en [FIXI_SAMII_PARITY_DELIVERY.md](FIXI_SAMII_PARITY_DELIVERY.md). En las ejecuciones actuales se descubren diez pruebas unitarias. No se debe interpretar este informe histórico como certificación del código posterior ni de paridad completa con Samii.
+
 **Fecha:** 2026-11-03
 **Alcance:** inspección del commit `964bc22a8f1bf44325ccec0149cc602c71394392`, compilación/tests locales, lectura estática del backend Fixi 4V y consulta de GitHub Actions. No se hizo ningún cambio funcional, solicitud a la API de producción, escritura de datos, migración, despliegue ni prueba en dispositivo.
 
@@ -227,3 +229,13 @@ Esta actualización complementa la auditoría fechada 2026-11-03; los resultados
 - Esa ejecución también aprobó **31/31** pruebas de RepairShop. La ruta de toque físico `performClick()` de este emulador sigue sin disparar el callback aunque el nodo expone `OnClick`; la acción semántica real sí entra al callback, persiste y recupera la orden. No se afirma prueba física.
 - La ejecución `42246488020` avanzó además con `POST /orders/{id}/notes` **200**, `POST /orders/{id}/attachments/upload` **200** y `GET /orders/{id}/attachments` **200**. Se detuvo luego porque la consulta `Órdenes` encontraba dos nodos (título de pantalla y pestaña inferior), no por una respuesta de Fixi. Se añadieron etiquetas estables a las seis pestañas y el test ahora selecciona el destino por etiqueta. Asignación de técnico y cambio/aislamiento de sucursal aún no están verificados por esa corrida.
 - La inspección del APK público y publicación en la web quedan condicionadas a tener un release firmado generado por CI. No se debe distribuir el APK debug.
+
+## Addendum — verificación final 843444e (2026-11-06)
+
+Esta ejecución posterior sustituye los pendientes anteriores sobre CI e integración. Rama `codex/fixi-android-ci-hardening`, commit `843444e2551d383a30943f37bda0d3eb0ce94fa8`.
+
+- [Android CI 42288724800](https://github.com/serviciosdigitalesmx/fixi-android/actions/runs/42288724800): exitoso. Debug y release compilados; 10/10 pruebas unitarias; validación de rechazo del endpoint productivo en debug.
+- [RepairShop Integration and Android Emulator 42288724812](https://github.com/serviciosdigitalesmx/fixi-android/actions/runs/42288724812): exitoso. RepairShop/PostgreSQL efímeros 31/31; test instrumentado Android 15 1/1, cero fallos y omisiones.
+- Recepción real probada: cliente, dispositivo, orden y recuperación HTTP 201/200; checklist, nota y foto guardados y leídos; `PUT /orders/{id}/plan` guardó técnico y la API devolvió la orden actualizada. La segunda orden reutilizó el dispositivo. El cambio de sucursal no mostró órdenes de la sucursal anterior; relanzar Activity restauró sesión cifrada.
+- APK release de CI (4.0.1, code 2) instalada mediante `adb install -r` en Redmi 13C. Se abrieron Inicio, Órdenes y tablero. SHA-256: `59505F1DD8C84BF328864A34B2AC5C062F49B8B45704B99CD2499F701E39BA27`.
+- El E2E usa RepairShop real sobre PostgreSQL efímero, no producción. La instalación física comprueba arranque y navegación; no valida cámara física, mensajería externa ni todos los módulos administrativos/financieros.

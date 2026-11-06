@@ -1,5 +1,7 @@
 # Fixi 4V · Paridad Web / API / Android
 
+> Actualización 2026-11-06: esta matriz conserva el diagnóstico histórico. Para el cruce visual observado en el Redmi y los cambios Android posteriores, consultar [FIXI_SAMII_UX_CROSSCHECK.md](FIXI_SAMII_UX_CROSSCHECK.md) y [FIXI_SAMII_PARITY_DELIVERY.md](FIXI_SAMII_PARITY_DELIVERY.md). Las ausencias históricas de esta tabla no describen por sí solas el estado del código actual. La paridad completa con Samii todavía no está certificada.
+
 Auditoría estática de los repositorios locales. Fecha: 2026-11-03. No se hicieron solicitudes a producción ni mutaciones remotas. La web es evidencia de código; no se declara verificación funcional de navegador. `IMPLEMENTADO Y VERIFICADO` se reserva para flujos probados integralmente en entorno aislado; los flujos Android existentes no se pudieron probar contra una cuenta de integración.
 
 ## Evidencia y contexto
@@ -89,4 +91,14 @@ Contratos REST usados desde Android tras el cambio de esta rama:
 - Prueba en dispositivo/ADB no ejecutada en esta fase; ADB no está conectado.
 - Contrato API propio para alta/consulta/edición de gastos (si Fixi Web/negocio lo requiere como módulo distinto a movimientos de caja).
 - Aclarar ruta pública efectiva de API entre deployment `/fixi4` y código del frontend, sin deducirla de URL de la web.
+
+## Validación operativa con Samii y Fixi en Redmi — 2026-11-06
+
+Rama `codex/fixi-android-ci-hardening`, commit `843444e2551d383a30943f37bda0d3eb0ce94fa8`.
+
+- Android CI: [42288724800](https://github.com/serviciosdigitalesmx/fixi-android/actions/runs/42288724800), aprobado. 10/10 pruebas unitarias; debug y release compilados; URL productiva rechazada para debug.
+- Integración RepairShop + emulador Android 15: [42288724812](https://github.com/serviciosdigitalesmx/fixi-android/actions/runs/42288724812), aprobado. Backend/PostgreSQL efímeros 31/31; caso instrumentado 1/1, 0 fallos y 0 omitidos.
+- El flujo instrumentado comprobó login, sucursal activa, alta de cliente dentro de recepción, alta de equipo y orden, recuperación por API, checklist, nota, fotografía multipart/lectura autenticada, asignación técnica, segunda recepción con dispositivo reutilizado, filtro al cambiar de sucursal y restauración de sesión.
+- La APK release 4.0.1/code 2 se instaló en el Redmi 13C mediante ADB. Inicio, Órdenes y tablero abrieron en el dispositivo. Se compactaron los rótulos de la barra inferior para mantener visibles los destinos y conservar sus nombres completos accesibles.
+- Esto no certifica paridad completa ni valida cámara física, entrega de WhatsApp/push, todos los flujos financieros o administración completa. Consulte [`FIXI_SAMII_PARITY_DELIVERY.md`](FIXI_SAMII_PARITY_DELIVERY.md).
 
