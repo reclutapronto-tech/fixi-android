@@ -728,7 +728,7 @@ private fun OrderDetail(state: FixiUiState, model: FixiViewModel) {
     pendingConfirmation?.let { pending ->
         AlertDialog(
             onDismissRequest = { if (!state.busy) pendingConfirmation = null },
-            title = { Text("Confirmar operaciÃ³n") },
+            title = { Text("Confirmar operación") },
             text = { Text(pending.first) },
             confirmButton = {
                 TextButton(onClick = {
@@ -928,7 +928,7 @@ private fun OrderDetail(state: FixiUiState, model: FixiViewModel) {
                         OutlinedTextField(value = state.qaChecklist.notes.orEmpty(), onValueChange = { model.onQaChecklist(state.qaChecklist.copy(notes = it.ifBlank { null })) }, label = { Text("Notas de calidad") }, minLines = 2, modifier = Modifier.fillMaxWidth())
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(onClick = { model.saveQaChecklist(false) }, enabled = !state.busy) { Text("Guardar revisión") }
-                            Button(onClick = { pendingConfirmation = "Â¿Aprobar el control de calidad de esta orden?" to { model.saveQaChecklist(true) } }, enabled = !state.busy) { Text("Aprobar QA") }
+                            Button(onClick = { pendingConfirmation = "¿Aprobar el control de calidad de esta orden?" to { model.saveQaChecklist(true) } }, enabled = !state.busy) { Text("Aprobar QA") }
                         }
                     }
                 }
@@ -949,8 +949,8 @@ private fun OrderDetail(state: FixiUiState, model: FixiViewModel) {
                                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                         if (quote.status == "Draft") OutlinedButton(onClick = { model.sendQuote(quote.id) }, enabled = !state.busy) { Text("Enviar") }
                                         if (quote.status == "Draft" || quote.status == "Sent") {
-                                            OutlinedButton(onClick = { pendingConfirmation = "Â¿Marcar esta cotizaciÃ³n como aprobada?" to { model.decideQuote(quote.id, true) } }, enabled = !state.busy) { Text("Aprobada") }
-                                            OutlinedButton(onClick = { pendingConfirmation = "Â¿Rechazar esta cotizaciÃ³n?" to { model.decideQuote(quote.id, false) } }, enabled = !state.busy) { Text("Rechazada") }
+                                            OutlinedButton(onClick = { pendingConfirmation = "¿Marcar esta cotización como aprobada?" to { model.decideQuote(quote.id, true) } }, enabled = !state.busy) { Text("Aprobada") }
+                                            OutlinedButton(onClick = { pendingConfirmation = "¿Rechazar esta cotización?" to { model.decideQuote(quote.id, false) } }, enabled = !state.busy) { Text("Rechazada") }
                                         }
                                     }
                                 }
@@ -998,7 +998,7 @@ private fun OrderDetail(state: FixiUiState, model: FixiViewModel) {
                                 }
                                 OutlinedTextField(state.paymentReference, model::onPaymentReference, label = { Text("Referencia (opcional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                                 Text("El servidor valida el saldo y registra efectivo en la caja abierta.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Button(onClick = { pendingConfirmation = "Â¿Registrar el pago de ${state.paymentAmount} ${f?.currency ?: order.currency}? Verifica el monto antes de continuar." to { model.addOrderPayment() } }, enabled = !state.busy && (state.paymentAmount.replace(',', '.').toDoubleOrNull() ?: 0.0) > 0.0 && (state.paymentAmount.replace(',', '.').toDoubleOrNull() ?: Double.MAX_VALUE) <= (f?.balanceDue ?: 0.0)) { Text("Confirmar pago") }
+                                Button(onClick = { pendingConfirmation = "¿Registrar el pago de ${state.paymentAmount} ${f?.currency ?: order.currency}? Verifica el monto antes de continuar." to { model.addOrderPayment() } }, enabled = !state.busy && (state.paymentAmount.replace(',', '.').toDoubleOrNull() ?: 0.0) > 0.0 && (state.paymentAmount.replace(',', '.').toDoubleOrNull() ?: Double.MAX_VALUE) <= (f?.balanceDue ?: 0.0)) { Text("Confirmar pago") }
                             }
                         }
                     }
