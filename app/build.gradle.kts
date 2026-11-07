@@ -31,8 +31,8 @@ android {
         applicationId = "mx.serviciosdigitalesmx.fixi"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "4.0.1"
+        versionCode = 3
+        versionName = "4.0.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("String", "FIXI4V_API_BASE_URL", "\"\"")
