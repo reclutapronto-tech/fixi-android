@@ -11,16 +11,18 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ListAlt
 import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.Logout
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.ListAlt
 import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.MoreHoriz
@@ -28,9 +30,13 @@ import androidx.compose.material.icons.rounded.Assessment
 import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -43,6 +49,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -56,9 +63,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.techfix.app.core.designsystem.FixiBrand
+import com.techfix.app.core.designsystem.FixiThemeMode
+import com.techfix.app.core.designsystem.LocalFixiAppearance
+import com.techfix.app.core.designsystem.FixiSize
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -629,11 +644,32 @@ private fun NotificationsScreen(state: FixiUiState, model: FixiViewModel) {
 private fun WorkshopSettingsScreen(state: FixiUiState, model: FixiViewModel) {
     val account = state.account ?: return
     val settings = state.shopSettings
+    val appearance = LocalFixiAppearance.current
     Scaffold(
         bottomBar = { FixiBottomBar(state.currentSection, model::selectSection) },
         topBar = { TopAppBar(title = { Text("Configuración") }, actions = { IconButton(onClick = model::loadShopSettings) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar") } }) },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            item {
+                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Apariencia", style = MaterialTheme.typography.titleMedium)
+                        Text("Preferencias de esta app en este dispositivo", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Tema", style = MaterialTheme.typography.labelLarge)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            FixiThemeMode.entries.forEach { option ->
+                                FilterChip(selected = appearance.mode == option, onClick = { appearance.onModeChange(option) }, label = { Text(option.label) })
+                            }
+                        }
+                        Text("Identidad", style = MaterialTheme.typography.labelLarge)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            FixiBrand.entries.forEach { option ->
+                                FilterChip(selected = appearance.brand == option, onClick = { appearance.onBrandChange(option) }, label = { Text(option.label) })
+                            }
+                        }
+                    }
+                }
+            }
             state.error?.let { message -> item { Text(message, color = MaterialTheme.colorScheme.error) } }
             if (state.busy && settings == null) item { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.padding(20.dp)) } }
             settings?.let { shop ->
@@ -665,34 +701,53 @@ private fun WorkshopSettingsScreen(state: FixiUiState, model: FixiViewModel) {
 
 @Composable
 internal fun FixiBottomBar(current: FixiSection, onSelect: (FixiSection) -> Unit) {
+    var moreExpanded by remember { mutableStateOf(false) }
     val items = listOf(
         FixiSection.Home to Icons.Rounded.Home,
-        FixiSection.Reports to Icons.Rounded.Assessment,
-        FixiSection.Orders to Icons.Rounded.ListAlt,
+        FixiSection.Orders to Icons.AutoMirrored.Rounded.ListAlt,
         FixiSection.Catalogs to Icons.Rounded.Category,
         FixiSection.Notifications to Icons.Rounded.Notifications,
-        FixiSection.Settings to Icons.Rounded.Settings,
     )
     val selectedSection = when (current) {
         FixiSection.Customers, FixiSection.Inventory, FixiSection.More -> FixiSection.Catalogs
+        FixiSection.Reports, FixiSection.Settings -> FixiSection.More
         else -> current
     }
-    NavigationBar {
-        items.forEach { (section, icon) ->
-            val compactLabel = when (section) {
-                FixiSection.Reports -> "Reporte"
-                FixiSection.Orders -> "Órdenes"
-                FixiSection.Catalogs -> "Catálogo"
-                FixiSection.Notifications -> "Avisos"
-                FixiSection.Settings -> "Ajustes"
-                else -> section.label
+    Box {
+        NavigationBar {
+            items.forEach { (section, icon) ->
+                val compactLabel = when (section) {
+                    FixiSection.Orders -> "Órdenes"
+                    FixiSection.Catalogs -> "Catálogo"
+                    FixiSection.Notifications -> "Avisos"
+                    else -> section.label
+                }
+            NavigationBarItem(
+                    selected = selectedSection == section,
+                    onClick = { onSelect(section) },
+                    icon = { Icon(icon, contentDescription = section.label) },
+                    label = { Text(compactLabel, maxLines = 1, softWrap = false, fontSize = 10.sp) },
+                    modifier = Modifier.testTag("nav_${section.name.lowercase()}")
+                )
             }
             NavigationBarItem(
-                selected = selectedSection == section,
-                onClick = { onSelect(section) },
-                icon = { Icon(icon, contentDescription = section.label) },
-                label = { Text(compactLabel, maxLines = 1, softWrap = false, fontSize = 10.sp) },
-                modifier = Modifier.testTag("nav_${section.name.lowercase()}")
+                selected = selectedSection == FixiSection.More,
+                onClick = { moreExpanded = true },
+                icon = { Icon(Icons.Rounded.MoreHoriz, contentDescription = "Más opciones") },
+                label = { Text("Más", maxLines = 1, softWrap = false, fontSize = 10.sp) },
+                modifier = Modifier.testTag("nav_more"),
+            )
+        }
+        DropdownMenu(expanded = moreExpanded, onDismissRequest = { moreExpanded = false }, modifier = Modifier.align(Alignment.TopEnd)) {
+            DropdownMenuItem(
+                text = { Text("Reportes") }, leadingIcon = { Icon(Icons.Rounded.Assessment, null) },
+                modifier = Modifier.testTag("menu_reports"),
+                onClick = { moreExpanded = false; onSelect(FixiSection.Reports) },
+            )
+            DropdownMenuItem(
+                text = { Text("Configuración") }, leadingIcon = { Icon(Icons.Rounded.Settings, null) },
+                modifier = Modifier.testTag("menu_settings"),
+                onClick = { moreExpanded = false; onSelect(FixiSection.Settings) },
             )
         }
     }
@@ -707,14 +762,21 @@ private fun MetricCard(title: String, value: String, modifier: Modifier = Modifi
 
 @Composable
 internal fun OrderCard(order: RepairOrder, onClick: () -> Unit) {
-    Card(Modifier.fillMaxWidth().clickable(onClick = onClick), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(order.code, style = MaterialTheme.typography.titleMedium); Text(order.statusLabel, color = if (order.isOverdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) }
-            Text(order.customerName, style = MaterialTheme.typography.bodyLarge)
-            Text(order.deviceLabel, style = MaterialTheme.typography.bodyMedium)
-            Text(order.issueDescription, style = MaterialTheme.typography.bodySmall, maxLines = 2)
-            Text(order.assignedTechnicianName ?: "Sin técnico asignado", style = MaterialTheme.typography.labelLarge)
-            Text("Saldo ${workshopMoney(order.balanceDue, order.currency)}", style = MaterialTheme.typography.titleSmall)
+    Card(
+        Modifier.fillMaxWidth().heightIn(min = FixiSize.orderCardMinimum).clickable(onClick = onClick),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    ) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(order.code, style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                Text(order.statusLabel, style = MaterialTheme.typography.labelMedium, color = if (order.isOverdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+            }
+            Text(order.deviceLabel, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(order.customerName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, modifier = Modifier.weight(1f))
+                Text("Saldo ${workshopMoney(order.balanceDue, order.currency)}", style = MaterialTheme.typography.labelMedium, maxLines = 1)
+            }
         }
     }
 }
@@ -722,6 +784,25 @@ internal fun OrderCard(order: RepairOrder, onClick: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun OrderDetail(state: FixiUiState, model: FixiViewModel) {
+    var pendingConfirmation by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
+    pendingConfirmation?.let { pending ->
+        AlertDialog(
+            onDismissRequest = { if (!state.busy) pendingConfirmation = null },
+            title = { Text("Confirmar operación") },
+            text = { Text(pending.first) },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (!state.busy) {
+                        pendingConfirmation = null
+                        pending.second.invoke()
+                    }
+                }, enabled = !state.busy) { Text("Confirmar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingConfirmation = null }, enabled = !state.busy) { Text("Cancelar") }
+            }
+        )
+    }
     val order = state.selectedOrder ?: return
     val context = LocalContext.current
     var section by androidx.compose.runtime.saveable.rememberSaveable(order.id) { mutableStateOf(0) }
@@ -743,9 +824,17 @@ private fun OrderDetail(state: FixiUiState, model: FixiViewModel) {
     Scaffold(topBar = {
         Column {
             TopAppBar(title = { Column { Text(order.code); Text(order.statusLabel, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) } }, navigationIcon = { IconButton(onClick = model::closeOrder) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Volver") } })
-            androidx.compose.material3.ScrollableTabRow(selectedTabIndex = section, edgePadding = 16.dp) {
-                listOf("Resumen", "Trabajo", "Cobros", "Fotos", "Historial").forEachIndexed { index, title ->
-                    androidx.compose.material3.Tab(selected = section == index, onClick = { section = index }, text = { Text(title) }, modifier = Modifier.testTag("order_tab_$index"))
+            Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf("Resumen", "Trabajo", "Cobros").forEachIndexed { index, title ->
+                        FilterChip(selected = section == index, onClick = { section = index }, label = { Text(title, maxLines = 1) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("order_tab_$index"))
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf(3 to "Fotos", 4 to "Historial").forEach { (index, title) ->
+                        FilterChip(selected = section == index, onClick = { section = index }, label = { Text(title, maxLines = 1) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("order_tab_$index"))
+                    }
+                    Spacer(Modifier.weight(1f))
                 }
             }
         }
@@ -907,7 +996,7 @@ private fun OrderDetail(state: FixiUiState, model: FixiViewModel) {
                         OutlinedTextField(value = state.qaChecklist.notes.orEmpty(), onValueChange = { model.onQaChecklist(state.qaChecklist.copy(notes = it.ifBlank { null })) }, label = { Text("Notas de calidad") }, minLines = 2, modifier = Modifier.fillMaxWidth())
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(onClick = { model.saveQaChecklist(false) }, enabled = !state.busy) { Text("Guardar revisión") }
-                            Button(onClick = { model.saveQaChecklist(true) }, enabled = !state.busy) { Text("Aprobar QA") }
+                            Button(onClick = { pendingConfirmation = "¿Aprobar el control de calidad de esta orden?" to { model.saveQaChecklist(true) } }, enabled = !state.busy) { Text("Aprobar QA") }
                         }
                     }
                 }
@@ -928,8 +1017,8 @@ private fun OrderDetail(state: FixiUiState, model: FixiViewModel) {
                                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                         if (quote.status == "Draft") OutlinedButton(onClick = { model.sendQuote(quote.id) }, enabled = !state.busy) { Text("Enviar") }
                                         if (quote.status == "Draft" || quote.status == "Sent") {
-                                            OutlinedButton(onClick = { model.decideQuote(quote.id, true) }, enabled = !state.busy) { Text("Aprobada") }
-                                            OutlinedButton(onClick = { model.decideQuote(quote.id, false) }, enabled = !state.busy) { Text("Rechazada") }
+                                            OutlinedButton(onClick = { pendingConfirmation = "¿Marcar esta cotización como aprobada?" to { model.decideQuote(quote.id, true) } }, enabled = !state.busy) { Text("Aprobada") }
+                                            OutlinedButton(onClick = { pendingConfirmation = "¿Rechazar esta cotización?" to { model.decideQuote(quote.id, false) } }, enabled = !state.busy) { Text("Rechazada") }
                                         }
                                     }
                                 }
@@ -977,7 +1066,7 @@ private fun OrderDetail(state: FixiUiState, model: FixiViewModel) {
                                 }
                                 OutlinedTextField(state.paymentReference, model::onPaymentReference, label = { Text("Referencia (opcional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                                 Text("El servidor valida el saldo y registra efectivo en la caja abierta.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Button(onClick = model::addOrderPayment, enabled = !state.busy && (state.paymentAmount.replace(',', '.').toDoubleOrNull() ?: 0.0) > 0.0 && (state.paymentAmount.replace(',', '.').toDoubleOrNull() ?: Double.MAX_VALUE) <= (f?.balanceDue ?: 0.0)) { Text("Confirmar pago") }
+                                Button(onClick = { pendingConfirmation = "¿Registrar el pago de ${state.paymentAmount} ${f?.currency ?: order.currency}? Verifica el monto antes de continuar." to { model.addOrderPayment() } }, enabled = !state.busy && (state.paymentAmount.replace(',', '.').toDoubleOrNull() ?: 0.0) > 0.0 && (state.paymentAmount.replace(',', '.').toDoubleOrNull() ?: Double.MAX_VALUE) <= (f?.balanceDue ?: 0.0)) { Text("Confirmar pago") }
                             }
                         }
                     }
@@ -1016,8 +1105,22 @@ private fun ChecklistChoice(label: String, value: Boolean?, onChange: (Boolean?)
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(label, style = MaterialTheme.typography.labelMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf<Pair<Boolean?, String>>(null to "—", true to "Sí", false to "No").forEach { (choice, title) ->
-                OutlinedButton(onClick = { onChange(choice) }, modifier = Modifier.weight(1f)) { Text(if (value == choice) "✓ $title" else title) }
+            listOf<Pair<Boolean?, String>>(null to "Sin revisar", true to "Sí", false to "No").forEach { (choice, title) ->
+                val selected = value == choice
+                val container = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant
+                val content = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                Surface(
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                        .clickable { onChange(choice) }
+                        .semantics { role = Role.RadioButton; this.selected = selected },
+                    shape = MaterialTheme.shapes.medium,
+                    color = container,
+                ) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                        if (selected) Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(16.dp), tint = content)
+                        Text(title, style = MaterialTheme.typography.labelMedium, color = content, maxLines = 1)
+                    }
+                }
             }
         }
     }

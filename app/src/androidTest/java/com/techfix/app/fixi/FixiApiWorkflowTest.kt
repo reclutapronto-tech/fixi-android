@@ -64,7 +64,8 @@ class FixiApiWorkflowTest {
         compose.onNodeWithTag("nav_notifications").performClick()
         compose.waitUntil(30_000) { viewModel.state.value.notificationsLoaded || viewModel.state.value.error != null }
         assertTrue("Notifications screen must load real RepairShop outbox data", viewModel.state.value.error == null)
-        compose.onNodeWithTag("nav_settings").performClick()
+        compose.onNodeWithTag("nav_more").performClick()
+        compose.onNodeWithTag("menu_settings").performClick()
         compose.waitUntil(30_000) { !viewModel.state.value.busy && viewModel.state.value.shopSettings != null }
         assertEquals(account.shopName, viewModel.state.value.shopSettings?.name)
         compose.onNodeWithTag("nav_orders").performClick()
@@ -193,7 +194,7 @@ class FixiApiWorkflowTest {
         compose.onNodeWithText("Ver foto").performScrollTo().performClick()
         captureEvidence("04-foto-autenticada")
         compose.onNodeWithText("Cerrar foto").performClick()
-        compose.onNodeWithTag("order_tab_0").performScrollTo().performClick()
+        compose.onNodeWithTag("order_tab_0").performClick()
         compose.onNodeWithTag("order_tab_0").assertIsSelected()
         compose.waitUntil(30_000) { compose.onAllNodesWithText("Sin asignar").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Sin asignar").performClick()
