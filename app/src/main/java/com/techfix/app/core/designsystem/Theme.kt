@@ -6,44 +6,35 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 
-private val FixoraLightScheme = lightColorScheme(
-    primary = PrimaryLight,
-    onPrimary = OnPrimaryLight,
-    primaryContainer = PrimaryContainerLight,
-    onPrimaryContainer = OnPrimaryContainerLight,
-    secondary = AccentLight,
-    onSecondary = OnAccentLight,
-    background = BackgroundLight,
-    onBackground = TextPrimaryLight,
-    surface = SurfaceLight,
-    onSurface = TextPrimaryLight,
-    surfaceVariant = SurfaceVariantLight,
-    onSurfaceVariant = TextSecondaryLight,
-    outline = BorderLight,
-    outlineVariant = BorderLight,
-    error = ErrorLight,
-    onError = OnErrorLight,
+enum class FixiBrand(val label: String) {
+    PETROLEUM("Azul petróleo"), VERMILION("Bermellón"), COPPER("Cobrizo");
+
+    companion object {
+        fun fromPreference(value: String?): FixiBrand = entries.firstOrNull { it.name == value } ?: PETROLEUM
+    }
+}
+
+enum class FixiThemeMode(val label: String) {
+    SYSTEM("Seguir sistema"), LIGHT("Claro"), DARK("Oscuro");
+
+    companion object {
+        fun fromPreference(value: String?): FixiThemeMode = entries.firstOrNull { it.name == value } ?: SYSTEM
+    }
+}
+
+data class FixiAppearanceController(
+    val brand: FixiBrand,
+    val mode: FixiThemeMode,
+    val onBrandChange: (FixiBrand) -> Unit,
+    val onModeChange: (FixiThemeMode) -> Unit,
 )
 
-private val FixoraDarkScheme = darkColorScheme(
-    primary = PrimaryDark,
-    onPrimary = OnPrimaryDark,
-    primaryContainer = PrimaryContainerDark,
-    onPrimaryContainer = OnPrimaryContainerDark,
-    secondary = AccentDark,
-    onSecondary = OnAccentDark,
-    background = BackgroundDark,
-    onBackground = TextPrimaryDark,
-    surface = SurfaceDark,
-    onSurface = TextPrimaryDark,
-    surfaceVariant = SurfaceVariantDark,
-    onSurfaceVariant = TextSecondaryDark,
-    outline = BorderDark,
-    outlineVariant = BorderDark,
-    error = ErrorDark,
-    onError = OnStatusDark,
-)
+val LocalFixiAppearance = staticCompositionLocalOf {
+    FixiAppearanceController(FixiBrand.PETROLEUM, FixiThemeMode.SYSTEM, {}, {})
+}
 
 private val LightExtendedColors = ExtendedColors(
     accent = AccentLight,
@@ -66,8 +57,6 @@ private val DarkExtendedColors = ExtendedColors(
     onSuccess = OnStatusDark,
     warning = WarningDark,
     onWarning = OnStatusDark,
-    // Dark mode reuses the fill colors as ink — they already read as light
-    // text on the dark surfaces.
     accentOnSurface = AccentDark,
     successOnSurface = SuccessDark,
     warningOnSurface = WarningDark,
@@ -81,20 +70,67 @@ object FixoraTheme {
         get() = LocalExtendedColors.current
 }
 
+private data class BrandPair(val light: Color, val lightContainer: Color, val dark: Color, val darkContainer: Color)
+
+private fun FixiBrand.colors() = when (this) {
+    FixiBrand.PETROLEUM -> BrandPair(Color(0xFF075B67), Color(0xFFD5E9EB), Color(0xFF79C7D0), Color(0xFF17454C))
+    FixiBrand.VERMILION -> BrandPair(Color(0xFFAE3F32), Color(0xFFF8DED8), Color(0xFFFF9A88), Color(0xFF5A241D))
+    FixiBrand.COPPER -> BrandPair(Color(0xFF8C501E), Color(0xFFF3E1D0), Color(0xFFE9AA70), Color(0xFF50331F))
+}
+
 @Composable
 fun FixoraTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    brand: FixiBrand = FixiBrand.PETROLEUM,
+    appearance: FixiAppearanceController = LocalFixiAppearance.current,
     content: @Composable () -> Unit,
 ) {
-    val colorScheme = if (darkTheme) FixoraDarkScheme else FixoraLightScheme
-    val extendedColors = if (darkTheme) DarkExtendedColors else LightExtendedColors
-
-    CompositionLocalProvider(LocalExtendedColors provides extendedColors) {
-        MaterialTheme(
-            colorScheme = colorScheme,
-            typography = FixoraTypography,
-            shapes = FixoraShapes,
-            content = content,
+    val brandColors = brand.colors()
+    val colorScheme = if (darkTheme) {
+        darkColorScheme(
+            primary = brandColors.dark,
+            onPrimary = Color(0xFF102124),
+            primaryContainer = brandColors.darkContainer,
+            onPrimaryContainer = Color(0xFFF1FAFA),
+            secondary = AccentDark,
+            onSecondary = OnAccentDark,
+            tertiary = SuccessDark,
+            background = BackgroundDark,
+            onBackground = TextPrimaryDark,
+            surface = SurfaceDark,
+            onSurface = TextPrimaryDark,
+            surfaceVariant = SurfaceVariantDark,
+            onSurfaceVariant = TextSecondaryDark,
+            outline = BorderDark,
+            outlineVariant = BorderDark,
+            error = ErrorDark,
+            onError = OnStatusDark,
         )
+    } else {
+        lightColorScheme(
+            primary = brandColors.light,
+            onPrimary = Color.White,
+            primaryContainer = brandColors.lightContainer,
+            onPrimaryContainer = Color(0xFF172528),
+            secondary = AccentLight,
+            onSecondary = OnAccentLight,
+            tertiary = SuccessLight,
+            background = BackgroundLight,
+            onBackground = TextPrimaryLight,
+            surface = SurfaceLight,
+            onSurface = TextPrimaryLight,
+            surfaceVariant = SurfaceVariantLight,
+            onSurfaceVariant = TextSecondaryLight,
+            outline = BorderLight,
+            outlineVariant = BorderLight,
+            error = ErrorLight,
+            onError = OnErrorLight,
+        )
+    }
+    CompositionLocalProvider(
+        LocalExtendedColors provides if (darkTheme) DarkExtendedColors else LightExtendedColors,
+        LocalFixiAppearance provides appearance,
+    ) {
+        MaterialTheme(colorScheme = colorScheme, typography = FixoraTypography, shapes = FixoraShapes, content = content)
     }
 }
