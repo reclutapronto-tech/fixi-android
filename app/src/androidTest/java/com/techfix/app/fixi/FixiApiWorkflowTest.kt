@@ -166,7 +166,11 @@ class FixiApiWorkflowTest {
         compose.onNodeWithText("Agregar nota interna").performTextInput(note)
         compose.onNodeWithTag("order_detail_list").performScrollToNode(hasText("Guardar nota"))
         compose.onNodeWithText("Guardar nota").performClick()
-        compose.waitUntil(30_000) { compose.onAllNodesWithText(note).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(30_000) {
+            val state = viewModel.state.value
+            state.orderNotes.any { it.body == note } || state.error != null
+        }
+        assertTrue("Internal note must return in Android state after the real API write: ${viewModel.state.value.error}", viewModel.state.value.orderNotes.any { it.body == note })
         val notes = request("GET", "orders/$orderId/notes", account.accessToken).getJSONArray("data")
         assertTrue("Internal note must persist through the actual API", (0 until notes.length()).any { notes.getJSONObject(it).optString("body") == note })
 
