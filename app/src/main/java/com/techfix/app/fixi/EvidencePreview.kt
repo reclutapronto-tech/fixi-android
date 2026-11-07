@@ -18,10 +18,14 @@ internal fun EvidenceCard(evidence: OrderEvidence, model: FixiViewModel) {
     var retry by remember(evidence.id) { mutableIntStateOf(0) }
     var expanded by remember(evidence.id) { mutableStateOf(false) }
     var error by remember(evidence.id, retry) { mutableStateOf(false) }
-    val bitmap by produceState<Bitmap?>(null, evidence.fileId, retry) {
-        val file = evidence.fileId ?: return@produceState
-        if (evidence.contentType?.startsWith("image/") != true) return@produceState
-        try { value = model.evidencePreview(file) }
+    var bitmap by remember(evidence.fileId, retry) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(evidence.fileId, evidence.contentType, retry) {
+        bitmap = null
+        val file = evidence.fileId
+        if (file == null || evidence.contentType?.startsWith("image/") != true) {
+            return@LaunchedEffect
+        }
+        try { bitmap = model.evidencePreview(file) }
         catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { error = true }
     }

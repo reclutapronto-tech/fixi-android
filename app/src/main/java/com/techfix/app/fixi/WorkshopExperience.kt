@@ -90,10 +90,39 @@ internal fun WorkshopError(message: String) {
 
 @Composable
 private fun ActionMetric(title: String, value: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Card(onClick = onClick, modifier = modifier, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(value, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            Text(title, style = MaterialTheme.typography.labelLarge)
+    Card(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 92.dp),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun ReceptionProgress(step: Int) {
+    val labels = listOf("Cliente", "Equipo", "Confirmar")
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("Paso ${step + 1} de 3", style = MaterialTheme.typography.labelLarge)
+            Text(labels[step.coerceIn(0, 2)], style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        }
+        LinearProgressIndicator(progress = { (step + 1) / 3f }, modifier = Modifier.fillMaxWidth())
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            labels.forEachIndexed { index, label ->
+                Surface(
+                    modifier = Modifier.weight(1f),
+                    color = if (index <= step) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                    shape = MaterialTheme.shapes.medium,
+                ) {
+                    Text(label, Modifier.padding(horizontal = 8.dp, vertical = 9.dp), style = MaterialTheme.typography.labelMedium, color = if (index <= step) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                }
+            }
         }
     }
 }
@@ -120,7 +149,7 @@ internal fun WorkshopOverview(state: FixiUiState, model: FixiViewModel) {
             IconButton(onClick = model::loadWorkspace) { Icon(Icons.Rounded.Refresh, "Actualizar") }
         })
     }) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 Text("Hola, ${account.user.displayName.substringBefore(' ')}", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                 Text("Así va tu taller", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -181,7 +210,7 @@ internal fun WorkshopOrders(state: FixiUiState, model: FixiViewModel) {
             if (state.showOrderBoard) {
                 if (state.orderBoard != null) LazyRow(Modifier.weight(1f), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 88.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     items(state.orderBoard.columns, key = { it.status }) { column ->
-                        Column(Modifier.width(300.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.width(300.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.large) {
                                 Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text(column.label, style = MaterialTheme.typography.titleMedium)
@@ -191,15 +220,14 @@ internal fun WorkshopOrders(state: FixiUiState, model: FixiViewModel) {
                             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 if (column.items.isEmpty()) item { Text("Sin órdenes", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                                 items(column.items, key = { it.id }) { order ->
-                                    Card(onClick = { model.openOrder(order.id) }, modifier = Modifier.fillMaxWidth()) {
-                                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Text(order.code, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                                            Text(order.deviceLabel, style = MaterialTheme.typography.titleSmall)
-                                            Text(order.customerName)
-                                            Text(order.issueDescription, maxLines = 2, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                            Text(order.assignedTechnicianName ?: "Sin técnico asignado", style = MaterialTheme.typography.labelLarge)
-                                            if (order.isOverdue) Text("Atrasada", color = MaterialTheme.colorScheme.error)
-                                            Text("Saldo ${workshopMoney(order.balanceDue, order.currency)}", fontWeight = FontWeight.SemiBold)
+                                    Card(onClick = { model.openOrder(order.id) }, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
+                                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                                Text(order.code, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                                if (order.isOverdue) Text("Atrasada", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                                            }
+                                            Text(order.deviceLabel, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                                            Text(order.customerName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                                         }
                                     }
                                 }
@@ -230,13 +258,7 @@ internal fun WorkshopReception(state: FixiUiState, model: FixiViewModel) {
         IconButton(onClick = model::receptionBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Cancelar") }
     }) }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding).imePadding().testTag("reception_form_list"), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Cliente", "Equipo", "Confirmar").forEachIndexed { index, title ->
-                    Surface(modifier = Modifier.weight(1f), color = if (step == index) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.medium) {
-                        Text("${index + 1}. $title", Modifier.padding(10.dp), style = MaterialTheme.typography.labelLarge)
-                    }
-                }
-            } }
+            item { ReceptionProgress(step) }
             state.error?.let { item { WorkshopError(it) } }
             if (state.busy) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
             when (step) {

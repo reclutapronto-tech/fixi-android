@@ -64,7 +64,8 @@ class FixiApiWorkflowTest {
         compose.onNodeWithTag("nav_notifications").performClick()
         compose.waitUntil(30_000) { viewModel.state.value.notificationsLoaded || viewModel.state.value.error != null }
         assertTrue("Notifications screen must load real RepairShop outbox data", viewModel.state.value.error == null)
-        compose.onNodeWithTag("nav_settings").performClick()
+        compose.onNodeWithTag("nav_more").performClick()
+        compose.onNodeWithTag("menu_settings").performClick()
         compose.waitUntil(30_000) { !viewModel.state.value.busy && viewModel.state.value.shopSettings != null }
         assertEquals(account.shopName, viewModel.state.value.shopSettings?.name)
         compose.onNodeWithTag("nav_orders").performClick()
