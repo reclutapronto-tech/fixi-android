@@ -20,7 +20,7 @@ Fixora se mantiene como proyecto Android separado y su cliente visible fue susti
 
 ## Endpoints verificados en ASP.NET Core
 
-El cliente usa la base configurable `https://fixi-monolith-web.vercel.app/api/v1/`. `frontend/vercel.json` reescribe `/api/*` a `https://api-fixi.serviciosdigitalesmx.online/fixi4/api/*`. Los controladores declaran rutas `api/v1/...`.
+El cliente Android release usa directamente `https://api-fixi.serviciosdigitalesmx.online/fixi4/api/v1/`, evitando una dependencia de resolución DNS del host del frontend. `frontend/vercel.json` también reescribe `/api/*` desde la web a `https://api-fixi.serviciosdigitalesmx.online/fixi4/api/*`. Los controladores declaran rutas `api/v1/...`.
 
 | Método | Ruta | Uso |
 |---|---|---|
