@@ -31,8 +31,8 @@ android {
         applicationId = "mx.serviciosdigitalesmx.fixi"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "4.0.2"
+        versionCode = 4
+        versionName = "4.0.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("String", "FIXI4V_API_BASE_URL", "\"\"")
@@ -77,7 +77,7 @@ android {
             buildConfigField(
                 "String",
                 "FIXI4V_API_BASE_URL",
-                "\"${providers.gradleProperty("FIXI4V_PRODUCTION_API_BASE_URL").orElse(providers.environmentVariable("FIXI4V_PRODUCTION_API_BASE_URL")).orElse("https://fixi-monolith-web.vercel.app/api/v1/").get()}\"",
+                "\"${providers.gradleProperty("FIXI4V_PRODUCTION_API_BASE_URL").orElse(providers.environmentVariable("FIXI4V_PRODUCTION_API_BASE_URL")).orElse("https://api-fixi.serviciosdigitalesmx.online/fixi4/api/v1/").get()}\"",
             )
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -130,7 +130,7 @@ androidComponents.onVariants { variant ->
     val target = when (buildType) {
         "debug" -> providers.gradleProperty("FIXI4V_API_BASE_URL").orElse(providers.environmentVariable("FIXI4V_API_BASE_URL")).orElse("http://10.0.2.2:8080/api/v1/").get()
         "integration" -> providers.gradleProperty("FIXI4V_INTEGRATION_API_BASE_URL").orElse(providers.environmentVariable("FIXI4V_INTEGRATION_API_BASE_URL")).orElse("http://10.0.2.2:8080/api/v1/").get()
-        else -> providers.gradleProperty("FIXI4V_PRODUCTION_API_BASE_URL").orElse(providers.environmentVariable("FIXI4V_PRODUCTION_API_BASE_URL")).orElse("https://fixi-monolith-web.vercel.app/api/v1/").get()
+        else -> providers.gradleProperty("FIXI4V_PRODUCTION_API_BASE_URL").orElse(providers.environmentVariable("FIXI4V_PRODUCTION_API_BASE_URL")).orElse("https://api-fixi.serviciosdigitalesmx.online/fixi4/api/v1/").get()
     }
     val verifyTarget = tasks.register("verify${variant.name.replaceFirstChar(Char::uppercase)}ApiTarget") {
         group = "verification"
