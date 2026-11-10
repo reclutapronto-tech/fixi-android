@@ -419,8 +419,8 @@ private fun buildParityUrl(operation: ParityOperation, form: Map<String, String>
         require(value.isNotBlank()) { "Falta ${field.label}." }
         path = path.replace("{${field.key}}", Uri.encode(value))
     }
-    val unresolved = Regex("""\{[^}]+}""").find(path)
-    require(unresolved == null) { "Falta completar ${unresolved?.value ?: "un parámetro de ruta"}." }
+    val unresolved = findUnresolvedParityPathParameter(path)
+    require(unresolved == null) { "Falta completar ${unresolved ?: "un parámetro de ruta"}." }
 
     val query = operation.fields
         .filter { it.target == ParityFieldTarget.QUERY }
