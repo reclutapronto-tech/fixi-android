@@ -85,6 +85,7 @@ fun Fixi4VApp(model: FixiViewModel = viewModel()) {
     when {
         state.account == null -> WorkshopLogin(state, model)
         state.receivingOrder -> WorkshopReception(state, model)
+        state.parity.visible -> ParityHubScreen(state, model)
         state.customerSummary != null -> CustomerDetailScreen(state, model)
         state.selectedOrder != null -> OrderDetail(state, model)
         state.reportsVisible || state.purchasingVisible || state.cashVisible || state.posVisible -> MoreScreen(state, model)
@@ -335,7 +336,17 @@ private fun MoreScreen(state: FixiUiState, model: FixiViewModel) {
                         }
                     }
                 }
-                item { Text("Reembolsos, devoluciones, facturación y administración todavía no están conectados en Android.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                item {
+                    Card(Modifier.fillMaxWidth().clickable(onClick = model::openParityHub)) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("Más funciones", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "Ventas avanzadas, devoluciones, documentos comerciales, personal, sucursales, transferencias, configuración y reportes completos.",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
+                }
             } else {
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -709,8 +720,8 @@ internal fun FixiBottomBar(current: FixiSection, onSelect: (FixiSection) -> Unit
         FixiSection.Notifications to Icons.Rounded.Notifications,
     )
     val selectedSection = when (current) {
-        FixiSection.Customers, FixiSection.Inventory, FixiSection.More -> FixiSection.Catalogs
-        FixiSection.Reports, FixiSection.Settings -> FixiSection.More
+        FixiSection.Customers, FixiSection.Inventory -> FixiSection.Catalogs
+        FixiSection.Reports, FixiSection.Settings, FixiSection.More -> FixiSection.More
         else -> current
     }
     Box {
@@ -748,6 +759,11 @@ internal fun FixiBottomBar(current: FixiSection, onSelect: (FixiSection) -> Unit
                 text = { Text("Configuración") }, leadingIcon = { Icon(Icons.Rounded.Settings, null) },
                 modifier = Modifier.testTag("menu_settings"),
                 onClick = { moreExpanded = false; onSelect(FixiSection.Settings) },
+            )
+            DropdownMenuItem(
+                text = { Text("Más funciones") }, leadingIcon = { Icon(Icons.Rounded.MoreHoriz, null) },
+                modifier = Modifier.testTag("menu_advanced"),
+                onClick = { moreExpanded = false; onSelect(FixiSection.More) },
             )
         }
     }
@@ -868,6 +884,15 @@ private fun OrderDetail(state: FixiUiState, model: FixiViewModel) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     OutlinedButton(onClick = { model.shareOrderDocument("intake") }, enabled = !state.busy) { Text("Comprobante recepción") }
                     if (order.warrantyDays != null) OutlinedButton(onClick = { model.shareOrderDocument("warranty") }, enabled = !state.busy) { Text("Certificado garantía") }
+                }
+            }
+            item {
+                OutlinedButton(
+                    onClick = model::openSelectedOrderParity,
+                    enabled = !state.busy,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Funciones avanzadas de esta orden")
                 }
             }
             if (state.editingOrder) item {

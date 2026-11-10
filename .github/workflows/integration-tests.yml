@@ -36,10 +36,13 @@ jobs:
       - name: Checkout RepairShop source at verified commit
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
         with:
-          repository: serviciosdigitalesmx/hotel-pms-mexico
-          ref: 2fbeb90ef0c7dd613307b54dd94b7f37af47a841
+          repository: serviciosdigitalesmx/fixi-repairshop-v4
+          ref: fe71cf4f11676a4548d0dbd368e3cba8af3684a5
           path: repairshop
           persist-credentials: false
+
+      - name: Verify advanced Android actions against real controller routes
+        run: python3 scripts/verify_parity_catalog.py --backend-root repairshop
 
       - name: Set up .NET 8
         uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4

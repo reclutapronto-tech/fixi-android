@@ -113,6 +113,7 @@ internal fun FixiUiState.clearWorkshopData(): FixiUiState = copy(
     receiveDeviceOutcomeUncertain = false,
     receiveOrderRequestStarted = false,
     receiveOrderId = null,
+    parity = ParityUiState(),
 )
 
 internal enum class DeviceRetryDecision { CREATE, REUSE_CONFIRMED, BLOCK_AMBIGUOUS }

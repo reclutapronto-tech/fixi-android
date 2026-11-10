@@ -141,6 +141,7 @@ data class FixiUiState(
     val receiveDeviceOutcomeUncertain: Boolean = false,
     val receiveOrderRequestStarted: Boolean = false,
     val receiveOrderId: String? = null,
+    val parity: ParityUiState = ParityUiState(),
 )
 
 enum class FixiSection(val label: String) {
@@ -150,8 +151,8 @@ enum class FixiSection(val label: String) {
 }
 
 class FixiViewModel(application: Application) : AndroidViewModel(application) {
-    private val client = FixiClient(application, BuildConfig.FIXI4V_API_BASE_URL)
-    private val _state = MutableStateFlow(FixiUiState())
+    internal val client = FixiClient(application, BuildConfig.FIXI4V_API_BASE_URL)
+    internal val _state = MutableStateFlow(FixiUiState())
     val state: StateFlow<FixiUiState> = _state
 
     /** Same-shop authenticated download; no public URL, external host or disk image cache. */
@@ -1214,7 +1215,7 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
         _state.update { it.copy(summary = summary, orders = orders, busy = false) }
     }
 
-    private fun execute(action: suspend () -> Unit) = shopRequests.launch {
+    internal fun execute(action: suspend () -> Unit) = shopRequests.launch {
         _state.update { it.copy(busy = true, error = null) }
         try { action() } catch (error: CancellationException) {
             throw error
@@ -1227,7 +1228,7 @@ class FixiViewModel(application: Application) : AndroidViewModel(application) {
                     loadingDetail = false,
                     account = if (expired) null else it.account,
                     selectedOrder = if (expired) null else it.selectedOrder,
-                    error = error.message ?: "No se pudo completar la solicitud",
+                    error = fixiErrorMessage(error),
                 )
             }
         }

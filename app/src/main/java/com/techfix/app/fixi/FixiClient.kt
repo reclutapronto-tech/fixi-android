@@ -18,8 +18,13 @@ import okhttp3.Response
 import retrofit2.Retrofit
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
 import okhttp3.MediaType.Companion.toMediaType
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import java.util.concurrent.TimeUnit
 import java.io.IOException
+import java.net.SocketTimeoutException
 
 private val API_JSON = Json { ignoreUnknownKeys = true; explicitNulls = false }
 
@@ -79,6 +84,27 @@ class FixiSessionStore(context: Context) {
         prefs.edit().putString(PENDING_POS_SALE_KEY, API_JSON.encodeToString(value)).apply()
     }
     fun clearPendingPosSale() { prefs.edit().remove(PENDING_POS_SALE_KEY).apply() }
+
+    fun pendingParityOperation(): Pair<String, String>? {
+        val fingerprint = prefs.getString(PENDING_PARITY_FINGERPRINT_KEY, null) ?: return null
+        val key = prefs.getString(PENDING_PARITY_IDEMPOTENCY_KEY, null) ?: return null
+        return fingerprint to key
+    }
+
+    fun savePendingParityOperation(fingerprint: String, key: String) {
+        prefs.edit()
+            .putString(PENDING_PARITY_FINGERPRINT_KEY, fingerprint)
+            .putString(PENDING_PARITY_IDEMPOTENCY_KEY, key)
+            .apply()
+    }
+
+    fun clearPendingParityOperation() {
+        prefs.edit()
+            .remove(PENDING_PARITY_FINGERPRINT_KEY)
+            .remove(PENDING_PARITY_IDEMPOTENCY_KEY)
+            .apply()
+    }
+
     companion object {
         const val COOKIE_KEY = "rs_refresh"
         private const val PENDING_RECEPTION_KEY = "pending_reception"
@@ -172,6 +198,12 @@ class FixiClient(context: Context, baseUrl: String) {
     val api: FixiApi = Retrofit.Builder().baseUrl(baseUrl).client(authenticated)
         .addConverterFactory(API_JSON.asConverterFactory(mediaType)).build().create(FixiApi::class.java)
 
+    val rawApi: FixiRawApi = Retrofit.Builder()
+        .baseUrl(baseUrl)
+        .client(authenticated)
+        .build()
+        .create(FixiRawApi::class.java)
+
     /** Restores directly through refresh so a 401 from a later request cannot hide a transient refresh failure. */
     suspend fun restoreSession(): LoginResponse? {
         if (session.refreshCookie() == null) return null
@@ -217,15 +249,43 @@ class FixiClient(context: Context, baseUrl: String) {
     }
 }
 
-class ApiException(val statusCode: Int, payload: String?) : Exception(
-    runCatching {
-        API_JSON.decodeFromString<ProblemDetails>(payload.orEmpty()).detail
-    }.getOrNull() ?: when (statusCode) {
-        401 -> "La sesión venció o las credenciales no son válidas."
-        403 -> "Tu usuario no tiene permiso para esta operación."
-        404 -> "No se encontró el registro solicitado."
-        429 -> "Demasiados intentos. Espera un momento y vuelve a intentar."
-        else -> "No se pudo completar la solicitud (HTTP $statusCode)."
-    },
-)
+class ApiException(val statusCode: Int, payload: String?) : Exception(apiExceptionMessage(statusCode, payload))
+
+internal fun apiExceptionMessage(statusCode: Int, payload: String?): String {
+    val root = runCatching { API_JSON.parseToJsonElement(payload.orEmpty()) as? JsonObject }.getOrNull()
+    val detail = (root?.get("detail") as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotBlank)
+    val title = (root?.get("title") as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotBlank)
+    val fieldErrors = (root?.get("errors") as? JsonObject)?.entries
+        ?.flatMap { (field, messages) ->
+            val values = when (messages) {
+                is JsonArray -> messages.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+                is JsonPrimitive -> listOfNotNull(messages.contentOrNull)
+                else -> emptyList()
+            }
+            values.map { "$field: $it" }
+        }
+        ?.distinct()
+        ?.joinToString(" · ")
+        ?.takeIf(String::isNotBlank)
+    val serverMessage = detail ?: title
+
+    return when (statusCode) {
+        400 -> (fieldErrors ?: serverMessage)?.let { "Revisa los datos: $it" } ?: "Los datos enviados no son válidos. Revisa los campos e inténtalo de nuevo."
+        401 -> serverMessage ?: "La sesión venció o las credenciales no son válidas."
+        402 -> serverMessage ?: "Esta operación requiere un plan o módulo activo del taller."
+        403 -> serverMessage ?: "Tu usuario no tiene permiso para esta operación."
+        404 -> serverMessage ?: "No se encontró el registro solicitado."
+        409 -> serverMessage ?: "La operación entra en conflicto con el estado actual. Actualiza la información e inténtalo de nuevo."
+        429 -> serverMessage ?: "Demasiados intentos. Espera un momento y vuelve a intentar."
+        in 500..599 -> serverMessage ?: "RepairShop no está disponible temporalmente. Inténtalo más tarde."
+        else -> serverMessage ?: "No se pudo completar la solicitud (HTTP $statusCode)."
+    }
+}
+
+internal fun fixiErrorMessage(error: Throwable): String = when (error) {
+    is ApiException -> error.message ?: "RepairShop rechazó la solicitud."
+    is SocketTimeoutException -> "RepairShop tardó demasiado en responder. Comprueba tu conexión e inténtalo de nuevo."
+    is IOException -> "No se pudo conectar con RepairShop. Comprueba tu conexión e inténtalo de nuevo."
+    else -> error.message?.takeIf(String::isNotBlank) ?: "No se pudo completar la solicitud."
+}
 

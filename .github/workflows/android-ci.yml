@@ -32,8 +32,14 @@ jobs:
       - name: Configure Gradle
         uses: gradle/actions/setup-gradle@48b5f213c81028ace310571dc5ec0fbbca0b2947 # v4
 
-      - name: Build debug APK and run unit tests
-        run: ./gradlew --no-daemon :app:verifyDebugApiTarget :app:assembleDebug :app:testDebugUnitTest
+      - name: Run Android unit tests
+        run: ./gradlew --no-daemon :app:testDebugUnitTest
+
+      - name: Run Android lint
+        run: ./gradlew --no-daemon :app:lintDebug
+
+      - name: Build debug APK
+        run: ./gradlew --no-daemon :app:verifyDebugApiTarget :app:assembleDebug
 
       - name: Confirm production API is rejected for debug builds
         shell: bash
@@ -55,6 +61,18 @@ jobs:
         with:
           name: android-unit-test-report
           path: app/build/test-results/testDebugUnitTest/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Publish lint report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: android-lint-report
+          path: |
+            app/build/reports/lint-results-debug.html
+            app/build/reports/lint-results-debug.xml
+            app/build/reports/lint-results-debug.sarif
           if-no-files-found: ignore
           retention-days: 7
 
