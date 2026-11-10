@@ -200,8 +200,9 @@ class FixiApiWorkflowTest {
         compose.onNodeWithText("Cerrar foto").performClick()
         compose.onNodeWithTag("order_tab_0").performClick()
         compose.onNodeWithTag("order_tab_0").assertIsSelected()
-        compose.waitUntil(30_000) { compose.onAllNodesWithText("Sin asignar").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("Sin asignar").performClick()
+        // LazyColumn does not compose the assignment card until it is scrolled into view.
+        compose.onNodeWithTag("order_detail_list").performScrollToNode(hasTestTag("order_technician_picker"))
+        compose.onNodeWithTag("order_technician_picker").performClick()
         compose.waitUntil(30_000) { compose.onAllNodesWithText("Android Integration · Admin").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Android Integration · Admin").performClick()
         compose.onNodeWithText("Guardar asignación").performClick()

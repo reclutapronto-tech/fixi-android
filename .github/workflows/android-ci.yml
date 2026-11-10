@@ -85,7 +85,7 @@ jobs:
           retention-days: 7
 
       - name: Build signed release APK (trusted branch only)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/codex/fixi-android-ci-hardening'
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/codex/fixi-android-parity-final' || github.ref == 'refs/heads/main')
         env:
           FIXI_RELEASE_KEYSTORE_BASE64: ${{ secrets.FIXI_RELEASE_KEYSTORE_BASE64 }}
           FIXI_RELEASE_STORE_PASSWORD: ${{ secrets.FIXI_RELEASE_STORE_PASSWORD }}
@@ -99,9 +99,10 @@ jobs:
           printf '%s' "$FIXI_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$FIXI_RELEASE_KEYSTORE_FILE"
           chmod 600 "$FIXI_RELEASE_KEYSTORE_FILE"
           ./gradlew --no-daemon :app:verifyReleaseApiTarget :app:assembleRelease
+          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/apksigner" verify --verbose app/build/outputs/apk/release/app-release.apk
 
       - name: Upload signed release APK
-        if: github.event_name == 'push' && github.ref == 'refs/heads/codex/fixi-android-ci-hardening'
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/codex/fixi-android-parity-final' || github.ref == 'refs/heads/main')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: fixi-android-release
