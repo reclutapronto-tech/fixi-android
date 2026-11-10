@@ -24,6 +24,13 @@ La corrección desplaza `order_detail_list` con `performScrollToNode(hasTestTag(
 
 El workflow publica XML, HTML y demás resultados completos, logcat sin filtro y cuatro capturas del flujo. Conserva el código de salida de Gradle durante la recogida de evidencia y no usa `continue-on-error` ni `|| true`.
 
+
+### Segunda manifestación detectada en los checks del PR
+
+El push del head documental pasó en el run 42891354755, pero el [run de PR 42891409246](https://github.com/serviciosdigitalesmx/fixi-android/actions/runs/42891409246) detectó otra interacción con el mismo defecto: `FixiApiWorkflowTest.kt:115`, `performScrollTo()` no encontró `receive_order_submit`. El XML prueba que el CTA de confirmación aún no estaba compuesto; no fue un fallo de red ni de inicio del emulador.
+
+Se corrigieron las interacciones restantes de recepción y foto para desplazar primero su LazyColumn mediante `performScrollToNode`; el helper devuelve el mismo nodo para ejecutar el click/input original. La transición a confirmación espera explícitamente `receptionStep == 2` y fin de busy. Se conserva `performScrollTo()` en login, cuyo contenedor no es lazy. Los asserts de habilitación, valores de borrador, persistencia, asignación y aislamiento no cambian. Los resultados del head final y del merge se consultan en los [checks del PR #4](https://github.com/serviciosdigitalesmx/fixi-android/pull/4/checks) y en [Actions de main](https://github.com/serviciosdigitalesmx/fixi-android/actions?query=branch%3Amain).
+
 ## Paridad ejercitada por este E2E
 
 | Operación | Comprobación ejecutada | Alcance |

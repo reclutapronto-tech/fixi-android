@@ -16,6 +16,8 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.semantics.SemanticsActions
 import android.view.inputmethod.InputMethodManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -72,12 +74,12 @@ class FixiApiWorkflowTest {
         compose.onNodeWithContentDescription("Recibir equipo").performClick()
         compose.waitUntil(30_000) { viewModel.state.value.receivingOrder || viewModel.state.value.error != null }
         assertTrue("Reception must open after loading its real customers: ${viewModel.state.value.error}", viewModel.state.value.receivingOrder)
-        compose.onNodeWithText("Registrar nuevo cliente").performScrollTo().performClick()
+        scrollToNode("reception_form_list", hasText("Registrar nuevo cliente")).performClick()
         val customerName = "QA ${UUID.randomUUID().toString().take(8)}"
-        compose.onNodeWithText("Nombre completo").performScrollTo().performTextInput(customerName)
+        scrollToNode("reception_form_list", hasText("Nombre completo")).performTextInput(customerName)
         val phone = "555${UUID.randomUUID().toString().filter(Char::isDigit).take(7)}"
-        compose.onNodeWithText("Teléfono (mínimo 6 caracteres)").performScrollTo().performTextInput(phone)
-        compose.onNodeWithText("Guardar cliente").performScrollTo().performClick()
+        scrollToNode("reception_form_list", hasText("Teléfono (mínimo 6 caracteres)")).performTextInput(phone)
+        scrollToNode("reception_form_list", hasText("Guardar cliente")).performClick()
         compose.waitUntil(30_000) { viewModel.state.value.customers.any { it.fullName == customerName } }
         val persistedCustomers = request("GET", "customers?take=50", account.accessToken).getJSONArray("data")
         val createdCustomer = (0 until persistedCustomers.length()).map(persistedCustomers::getJSONObject)
@@ -89,11 +91,11 @@ class FixiApiWorkflowTest {
         compose.onNodeWithTag("reception_form_list").performScrollToNode(hasTestTag("reception_next"))
         compose.onNodeWithTag("reception_next").performClick()
         compose.waitUntil(30_000) { viewModel.state.value.receptionStep == 1 && !viewModel.state.value.busy }
-        compose.onNodeWithText("Marca").performScrollTo().performTextInput("Pixel")
+        scrollToNode("reception_form_list", hasText("Marca")).performTextInput("Pixel")
         val model = "QA-${UUID.randomUUID().toString().take(6)}"
-        compose.onNodeWithText("Modelo").performScrollTo().performTextInput(model)
+        scrollToNode("reception_form_list", hasText("Modelo")).performTextInput(model)
         val issue = "Prueba Android ${UUID.randomUUID().toString().take(8)}"
-        compose.onNodeWithText("Falla reportada (mínimo 5 caracteres)").performScrollTo().performTextInput(issue)
+        scrollToNode("reception_form_list", hasText("Falla reportada (mínimo 5 caracteres)")).performTextInput(issue)
         compose.onNodeWithTag("reception_form_list").performScrollToNode(hasText("Sí"))
         compose.onNodeWithText("Sí").performClick()
         val receptionDraft = viewModel.state.value
@@ -112,7 +114,8 @@ class FixiApiWorkflowTest {
         assertEquals(customerId, viewModel.state.value.receiveCustomerId)
         compose.onNodeWithTag("reception_form_list").performScrollToNode(hasTestTag("reception_next"))
         compose.onNodeWithTag("reception_next").performClick()
-        val submitButton = compose.onNodeWithTag("receive_order_submit").performScrollTo().assertIsEnabled()
+        compose.waitUntil(30_000) { viewModel.state.value.receptionStep == 2 && !viewModel.state.value.busy }
+        val submitButton = scrollToNode("reception_form_list", hasTestTag("receive_order_submit")).assertIsEnabled()
         captureEvidence("02-confirmar-recepcion")
         val hasClickAction = submitButton.fetchSemanticsNode().config.contains(SemanticsActions.OnClick)
         assertTrue("Reception CTA must expose its click action", hasClickAction)
@@ -129,7 +132,7 @@ class FixiApiWorkflowTest {
             compose.activity.window.decorView.rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime()) == false
         }
         compose.waitForIdle()
-        val visibleSubmit = compose.onNodeWithTag("receive_order_submit").performScrollTo()
+        val visibleSubmit = scrollToNode("reception_form_list", hasTestTag("receive_order_submit"))
         val visibleCta = visibleSubmit.fetchSemanticsNode()
         Log.i("FixiApiWorkflowTest", "reception-cta-after-ime bounds=${visibleCta.boundsInRoot} window=${visibleCta.boundsInWindow}")
         visibleSubmit.performClick()
@@ -195,7 +198,7 @@ class FixiApiWorkflowTest {
         compose.waitUntil(30_000) { viewModel.state.value.selectedOrder?.id == orderId && !viewModel.state.value.loadingDetail }
         compose.onNodeWithTag("order_tab_3").performClick()
         compose.waitUntil(30_000) { compose.onAllNodes(androidx.compose.ui.test.hasTestTag("evidence_preview")).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("Ver foto").performScrollTo().performClick()
+        scrollToNode("order_detail_list", hasText("Ver foto")).performClick()
         captureEvidence("04-foto-autenticada")
         compose.onNodeWithText("Cerrar foto").performClick()
         compose.onNodeWithTag("order_tab_0").performClick()
@@ -218,16 +221,17 @@ class FixiApiWorkflowTest {
         compose.onNodeWithContentDescription("Recibir equipo").performClick()
         compose.waitUntil(30_000) { viewModel.state.value.receivingOrder || viewModel.state.value.error != null }
         assertTrue("Second reception must open: ${viewModel.state.value.error}", viewModel.state.value.receivingOrder)
-        compose.onNodeWithText(customerName).performScrollTo().performClick()
+        scrollToNode("reception_form_list", hasText(customerName)).performClick()
         compose.onNodeWithTag("reception_form_list").performScrollToNode(hasTestTag("reception_next"))
         compose.onNodeWithTag("reception_next").performClick()
         compose.waitUntil(30_000) { !viewModel.state.value.busy && viewModel.state.value.receptionDevices.any { it.id == createdDevice.getString("id") } }
-        compose.onNodeWithTag("reception_device_${createdDevice.getString("id")}").performScrollTo().performClick()
+        scrollToNode("reception_form_list", hasTestTag("reception_device_${createdDevice.getString("id")}")).performClick()
         val secondIssue = "Segunda recepción ${UUID.randomUUID().toString().take(8)}"
-        compose.onNodeWithText("Falla reportada (mínimo 5 caracteres)").performScrollTo().performTextInput(secondIssue)
+        scrollToNode("reception_form_list", hasText("Falla reportada (mínimo 5 caracteres)")).performTextInput(secondIssue)
         compose.onNodeWithTag("reception_form_list").performScrollToNode(hasTestTag("reception_next"))
         compose.onNodeWithTag("reception_next").performClick()
-        compose.onNodeWithTag("receive_order_submit").performScrollTo().performClick()
+        compose.waitUntil(30_000) { viewModel.state.value.receptionStep == 2 && !viewModel.state.value.busy }
+        scrollToNode("reception_form_list", hasTestTag("receive_order_submit")).performClick()
         compose.waitUntil(60_000) { viewModel.state.value.selectedOrder != null || (!viewModel.state.value.busy && viewModel.state.value.error != null) }
         assertEquals(secondIssue, viewModel.state.value.selectedOrder?.issueDescription)
         val devicesAfterReuse = request("GET", "devices?customerId=$customerId", account.accessToken).getJSONArray("data")
@@ -263,6 +267,13 @@ class FixiApiWorkflowTest {
         }
         relaunched.close()
         assertEquals("Encrypted refresh cookie should restore the existing test account", account.email, restoredEmail)
+    }
+
+    // Lazy list children can be absent from semantics until their item is composed.
+    // Scroll the container first; performScrollTo() requires the child to already exist.
+    private fun scrollToNode(listTag: String, matcher: SemanticsMatcher): SemanticsNodeInteraction {
+        compose.onNodeWithTag(listTag).performScrollToNode(matcher)
+        return compose.onNode(matcher)
     }
 
     private fun captureEvidence(name: String) {
