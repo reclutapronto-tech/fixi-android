@@ -39,6 +39,7 @@ jobs:
           repository: serviciosdigitalesmx/fixi-repairshop-v4
           ref: fe71cf4f11676a4548d0dbd368e3cba8af3684a5
           path: repairshop
+          token: ${{ secrets.REPAIRSHOP_READ_TOKEN || github.token }}
           persist-credentials: false
 
       - name: Verify advanced Android actions against real controller routes
