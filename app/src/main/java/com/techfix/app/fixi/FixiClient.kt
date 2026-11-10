@@ -113,6 +113,8 @@ class FixiSessionStore(context: Context) {
         private const val PENDING_CASH_OPERATION_KEY = "pending_cash_operation"
         private const val PENDING_INVENTORY_ADJUSTMENT_KEY = "pending_inventory_adjustment"
         private const val PENDING_POS_SALE_KEY = "pending_pos_sale"
+        private const val PENDING_PARITY_FINGERPRINT_KEY = "pending_parity_fingerprint"
+        private const val PENDING_PARITY_IDEMPOTENCY_KEY = "pending_parity_idempotency"
     }
 }
 
@@ -198,7 +200,7 @@ class FixiClient(context: Context, baseUrl: String) {
     val api: FixiApi = Retrofit.Builder().baseUrl(baseUrl).client(authenticated)
         .addConverterFactory(API_JSON.asConverterFactory(mediaType)).build().create(FixiApi::class.java)
 
-    val rawApi: FixiRawApi = Retrofit.Builder()
+    internal val rawApi: FixiRawApi = Retrofit.Builder()
         .baseUrl(baseUrl)
         .client(authenticated)
         .build()

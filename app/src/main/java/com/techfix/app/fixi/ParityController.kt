@@ -431,7 +431,7 @@ private fun buildParityUrl(operation: ParityOperation, form: Map<String, String>
     return if (query.isEmpty()) path else "$path?${query.joinToString("&")}"
 }
 
-private fun buildParityBody(operation: ParityOperation, parity: ParityUiState): String {
+private fun FixiViewModel.buildParityBody(operation: ParityOperation, parity: ParityUiState): String {
     val body = buildJsonObject {
         operation.fields.filter { it.target == ParityFieldTarget.BODY }.forEach { field ->
             val raw = parity.form[field.key].orEmpty().trim()
@@ -440,7 +440,7 @@ private fun buildParityBody(operation: ParityOperation, parity: ParityUiState): 
         }
         operation.fields.filter { it.target == ParityFieldTarget.FILE && it.kind == ParityFieldKind.IMAGE_DATA_URL }.forEach { field ->
             val uri = parity.fileUri?.let(Uri::parse) ?: error("Selecciona ${field.label}.")
-            put(field.key, JsonPrimitive(parityImageDataUrl(uri)))
+            put(field.key, JsonPrimitive(this@buildParityBody.parityImageDataUrl(uri)))
         }
     }
     return PARITY_JSON.encodeToString(JsonElement.serializer(), body)

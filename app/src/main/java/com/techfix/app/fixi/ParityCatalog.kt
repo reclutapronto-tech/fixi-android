@@ -1158,8 +1158,8 @@ internal object ParityCatalog {
         ),
         ParityOperation(
             id = "order_doc_payment",
-            module = ParityModule.Comprobante de pago,
-            title = "Orders",
+            module = ParityModule.Orders,
+            title = "Comprobante de pago",
             description = "Descarga el comprobante de un pago.",
             method = ParityHttpMethod.DOWNLOAD,
             path = "orders/{id}/documents/payments/{paymentId}",

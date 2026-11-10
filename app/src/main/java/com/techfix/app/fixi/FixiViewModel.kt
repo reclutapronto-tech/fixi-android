@@ -23,7 +23,7 @@ import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.File
 
-data class FixiUiState(
+data class FixiUiState internal constructor(
     val busy: Boolean = true,
     val error: String? = null,
     val account: LoginResponse? = null,
@@ -141,7 +141,7 @@ data class FixiUiState(
     val receiveDeviceOutcomeUncertain: Boolean = false,
     val receiveOrderRequestStarted: Boolean = false,
     val receiveOrderId: String? = null,
-    val parity: ParityUiState = ParityUiState(),
+    internal val parity: ParityUiState = ParityUiState(),
 )
 
 enum class FixiSection(val label: String) {
