@@ -13,10 +13,21 @@ object FixoraSpacing {
     val xl = 32.dp
 }
 
-/** 12dp cards, 8dp inputs/buttons, 20dp bottom sheets and dialogs. */
+object FixiSize {
+    val minimumTouchTarget = 48.dp
+    val icon = 24.dp
+    val compactHeader = 56.dp
+    val orderCardMinimum = 84.dp
+}
+
+object FixiMotion {
+    const val standardMillis = 180
+}
+
+/** 16dp cards, 8dp inputs/buttons, 20dp bottom sheets and dialogs. */
 object FixoraRadius {
     val input = 8.dp
-    val card = 12.dp
+    val card = 16.dp
     val sheet = 20.dp
 }
 

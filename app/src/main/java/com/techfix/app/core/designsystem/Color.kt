@@ -3,8 +3,8 @@ package com.techfix.app.core.designsystem
 import androidx.compose.ui.graphics.Color
 
 // Light palette — exact tokens from the design system in CLAUDE.md.
-val PrimaryLight = Color(0xFF4F46E5)
-val PrimaryContainerLight = Color(0xFFE0E1FC)
+val PrimaryLight = Color(0xFF075B67)
+val PrimaryContainerLight = Color(0xFFD5E9EB)
 val AccentLight = Color(0xFFFF7A45)
 val SuccessLight = Color(0xFF22C55E)
 val WarningLight = Color(0xFFF59E0B)
@@ -17,8 +17,8 @@ val TextSecondaryLight = Color(0xFF6B7280)
 val BorderLight = Color(0xFFE5E7EB)
 
 // Dark palette — separately tuned for contrast and depth, not an inversion.
-val PrimaryDark = Color(0xFF8B93FF)
-val PrimaryContainerDark = Color(0xFF2C2F5C)
+val PrimaryDark = Color(0xFF79C7D0)
+val PrimaryContainerDark = Color(0xFF17454C)
 val AccentDark = Color(0xFFFF9466)
 val SuccessDark = Color(0xFF34D399)
 val WarningDark = Color(0xFFFBBF24)
@@ -33,7 +33,7 @@ val BorderDark = Color(0xFF2A2E37)
 // Foreground colors paired with the tokens above. Not separate tokens in the
 // spec, derived here so text on a colored surface always has a defined color.
 val OnPrimaryLight = Color(0xFFFFFFFF)
-val OnPrimaryContainerLight = Color(0xFF1E1B4B)
+val OnPrimaryContainerLight = Color(0xFF082F35)
 val OnAccentLight = Color(0xFF3B1200)
 
 /**
@@ -48,8 +48,8 @@ val OnSuccessLight = Color(0xFF06301B)
 val OnWarningLight = Color(0xFF3B2606)
 val OnErrorLight = Color(0xFF3A0505)
 
-val OnPrimaryDark = Color(0xFF1E1B4B)
-val OnPrimaryContainerDark = Color(0xFFE0E1FC)
+val OnPrimaryDark = Color(0xFF00363E)
+val OnPrimaryContainerDark = Color(0xFFBDECF0)
 val OnAccentDark = Color(0xFF3B1200)
 
 /**

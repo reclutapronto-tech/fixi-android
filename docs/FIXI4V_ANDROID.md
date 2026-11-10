@@ -9,13 +9,18 @@ Fixora se mantiene como proyecto Android separado y su cliente visible fue susti
 - Inicio/cierre de sesión Fixi, restauración con refresh token rotativo y renovación automática ante 401.
 - JWT de acceso solo en memoria. La cookie `rs_refresh` se guarda con AndroidX Security Crypto (clave respaldada por Android Keystore); la app envía `X-RS-Refresh` en los endpoints que lo exigen.
 - Identidad, rol, lista de talleres/sucursales accesibles y permisos salen de `/auth/me` y del token; el cambio de sucursal usa `/auth/switch-shop`.
-- Dashboard real, listado de órdenes abiertas, búsqueda, detalle, historial y transición de estado. Para `Tech`, la cola usa `mine=true` y el contador usa `myOpenOrders`.
+- Dashboard real, lista y tablero de órdenes por columnas dinámicas, búsqueda, detalle, historial y transición de estado. Para `Tech`, la cola/tablero usan `mine=true` y el contador usa `myOpenOrders`.
+- Directorio móvil de clientes con búsqueda y alta real mediante `GET /customers` y `POST /customers`; alta visible solo con `orders.manage`.
+- Recepción de equipos: selecciona un cliente existente, crea dispositivo y orden con `Idempotency-Key`, y captura los nueve controles físicos, bloqueo en nube, batería y observaciones en el checklist real. Si el guardado inicial falla tras crear la orden, la orden se conserva y el error se informa; no se repite automáticamente la creación.
+- Consulta y búsqueda real de inventario por nombre/SKU, con existencia disponible/reservada y señal de stock bajo. Sin movimientos ni edición hasta conectar y proteger las acciones de escritura.
+- Detalle de orden carga técnicos asignables del taller y guarda la asignación real. Prioridad y fecha prometida se conservan; sus controles móviles siguen pendientes.
+- Detalle de orden lista notas y adjuntos reales, permite agregar una nota interna y subir imágenes con el selector nativo, sujeto a `orders.work` y al límite de 16 MB del backend. No se ha probado contra una cuenta/API de integración.
 - Las operaciones de estado se muestran según `orders.work`/`sales`; el backend mantiene la autorización final y el ámbito `shopId` del token.
 - Tema Material 3 claro/oscuro del sistema y estados básicos de carga, vacío y error.
 
 ## Endpoints verificados en ASP.NET Core
 
-El cliente usa la base configurable `https://fixi-monolith-web.vercel.app/api/v1/`. `frontend/vercel.json` reescribe `/api/*` a `https://api-fixi.serviciosdigitalesmx.online/fixi4/api/*`. Los controladores declaran rutas `api/v1/...`.
+El cliente Android release usa directamente `https://api-fixi.serviciosdigitalesmx.online/fixi4/api/v1/`, evitando una dependencia de resolución DNS del host del frontend. `frontend/vercel.json` también reescribe `/api/*` desde la web a `https://api-fixi.serviciosdigitalesmx.online/fixi4/api/*`. Los controladores declaran rutas `api/v1/...`.
 
 | Método | Ruta | Uso |
 |---|---|---|
@@ -37,11 +42,11 @@ Las respuestas JSON se mapean desde `ApiResponse<T>.data`; errores usan Problem 
 
 | Módulo | Estado / dependencia |
 |---|---|
-| Clientes | Controller CRUD/summary existe; falta UI Android y modelos/formularios |
-| Recepción y dispositivos | `OrdersController`, `DevicesController`, checklist real; falta flujo de captura |
-| Diagnóstico, técnicos y asignación | Orden expone plan/usuario asignable y notas; falta UI, sin entidad de técnico separada |
-| Evidencia fotográfica | Endpoint multipart existe; falta picker/cámara, compresión y verificación de descarga |
-| Inventario/movimientos | `InventoryController` real; falta UI, barcode y validación de concurrencia en móvil |
+| Clientes | Directorio y alta Android conectados; detalle 360, edición, duplicados, paginación y pruebas integradas pendientes |
+| Recepción y dispositivos | Alta inicial cliente→equipo→orden y checklist de encendido conectados; editar/consultar equipos, checklist completo, asignación, fotos y firma pendientes |
+| Diagnóstico, técnicos y asignación | Asignar/quitar responsable ya conectado; edición de prioridad/fecha y notas/diagnóstico pendientes, sin entidad separada de técnicos |
+| Evidencia fotográfica | Carga desde galería y listado de archivos conectados; captura de cámara, vista previa/descarga y prueba con servicio real pendientes |
+| Inventario/movimientos | Consulta Android real; alta/edición, ajustes idempotentes, historial y escaneo por código pendientes |
 | Proveedores/compras | `PurchasingController` real, condicionado por permiso y módulo de suscripción; falta UI |
 | Gastos | No se identificó controlador de gastos separado; no se simula |
 | Documentos PDF | Rutas reales en `OrdersController`; falta descarga/compartir nativo |

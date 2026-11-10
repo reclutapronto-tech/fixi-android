@@ -1,0 +1,102 @@
+name: Temporary Samii UI review
+
+on:
+  push:
+    branches: [codex/samii-ui-review]
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download temporary private APK snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/samii/splits" "$RUNNER_TEMP/samii/unpacked" artifacts
+          gh api "repos/$GITHUB_REPOSITORY/releases/assets/704379368" \
+            -H "Accept: application/octet-stream" \
+            > "$RUNNER_TEMP/samii/samii-arm64-splits.zip"
+          unzip -q "$RUNNER_TEMP/samii/samii-arm64-splits.zip" \
+            -d "$RUNNER_TEMP/samii/splits"
+          unzip -q "$RUNNER_TEMP/samii/splits/base.apk" \
+            'assets/index.android.bundle' -d "$RUNNER_TEMP/samii/unpacked"
+
+      - name: Inspect the Hermes UI bundle
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Decompile Hermes UI bundle and summarize navigation labels
+        run: |
+          python -m pip install --disable-pip-version-check \
+            'git+https://github.com/P1sec/hermes-dec.git@2e796663e1fedb93dca51060797ebf3327b3fedb'
+          hbc-file-parser "$RUNNER_TEMP/samii/unpacked/assets/index.android.bundle" || exit 0
+          hbc-decompiler \
+            "$RUNNER_TEMP/samii/unpacked/assets/index.android.bundle" \
+            "$RUNNER_TEMP/samii/samii-ui-pseudocode.js" || exit 0
+          python - "$RUNNER_TEMP/samii/samii-ui-pseudocode.js" <<'PY'
+          import pathlib, sys
+          text = pathlib.Path(sys.argv[1]).read_text(errors="ignore")
+          terms = ["Inicio", "Reportes", "Órdenes", "Catálogos", "Notificaciones",
+                   "Configuración", "Por Asignar", "En Proceso", "Por Entregar",
+                   "Clientes", "Técnicos", "Inventario", "Proveedores", "Gastos"]
+          for term in terms:
+              count = text.casefold().count(term.casefold())
+              if count:
+                  print(f"{term}: {count}")
+          PY
+
+      - name: Run Samii on an x86_64 emulator with Android ARM translation
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          SAMII_TEST_EMAIL: ${{ secrets.SAMII_TEST_EMAIL }}
+          SAMII_TEST_PASSWORD: ${{ secrets.SAMII_TEST_PASSWORD }}
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: Pixel_2
+          cores: 2
+          ram-size: 4096M
+          heap-size: 512M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: |
+            set -euo pipefail
+            adb shell wm size 720x1600
+            adb shell wm density 320
+            adb install-multiple \
+              "$RUNNER_TEMP/samii/splits/base.apk" \
+              "$RUNNER_TEMP/samii/splits/split_config.arm64_v8a.apk" \
+              "$RUNNER_TEMP/samii/splits/split_config.es.apk" \
+              "$RUNNER_TEMP/samii/splits/split_config.xhdpi.apk"
+            adb shell am start -n com.samiimobile/.MainActivity
+            sleep 12
+            adb exec-out screencap -p > artifacts/00-login.png
+            adb shell input tap 360 760
+            adb shell input text "$SAMII_TEST_EMAIL"
+            adb shell input tap 360 950
+            adb shell input text "$SAMII_TEST_PASSWORD"
+            adb shell input keyevent 4
+            adb shell input tap 360 1095
+            sleep 35
+            adb exec-out screencap -p > artifacts/01-home.png
+            for item in 'reportes:190' 'ordenes:300' 'catalogos:415' 'notificaciones:530' 'configuracion:650'; do
+              name="${item%%:*}"
+              x="${item##*:}"
+              adb shell input tap "$x" 1505
+              sleep 2
+              adb exec-out screencap -p > "artifacts/$name.png"
+            done
+
+      - name: Upload screen captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: samii-screen-review
+          path: artifacts/*.png
+          if-no-files-found: warn
+          retention-days: 7
