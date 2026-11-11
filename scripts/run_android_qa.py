@@ -33,6 +33,7 @@ def inspect(run_id):
 
 def results(folder):
     cases, issues, parse_errors = {}, [], []
+    lint_found = False
     for path in folder.rglob("*.xml"):
         try:
             root = ET.parse(path).getroot()
@@ -46,6 +47,7 @@ def results(folder):
                 if previous is None or status == "failed":
                     cases[key] = {"kind": kind, "class": key[1], "name": key[2], "status": status}
             if root.tag == "issues":
+                lint_found = True
                 issues.extend({"id": i.get("id"), "severity": i.get("severity")}
                               for i in root.findall("issue"))
         except (ET.ParseError, OSError):
@@ -59,7 +61,7 @@ def results(folder):
         except (ET.ParseError, OSError):
             parse_errors.append(str(path.relative_to(folder)))
     return {"android_cases": list(cases.values()), "backend_cases": backend,
-            "lint_issues": issues, "unreadable_reports": parse_errors}
+            "lint_issues": issues, "lint_report_found": lint_found, "unreadable_reports": parse_errors}
 
 
 def main():
@@ -120,6 +122,16 @@ def main():
     (destination / "summary.json").write_text(json.dumps(evidence, indent=2), encoding="utf-8")
     android = evidence["android_cases"]
     backend = evidence["backend_cases"]
+    missing_results = []
+    for kind in ("unit", "instrumented"):
+        if not any(c["kind"] == kind for c in android):
+            missing_results.append(kind)
+    if not evidence["lint_report_found"]:
+        missing_results.append("lint XML")
+    if not backend:
+        missing_results.append("backend TRX")
+    evidence["missing_results"] = missing_results
+    (destination / "summary.json").write_text(json.dumps(evidence, indent=2), encoding="utf-8")
     lines = ["# Fixi Android — QA automático", "", f"Commit probado: `{expected_sha}`", "",
              "Solo se prueba el código publicado. No se instalaron APK ni se ejecutaron escrituras en producción.", ""]
     lines += [f"- [{r['name']}]({r['url']}): **{r['conclusion']}**" for r in runs]
@@ -128,13 +140,14 @@ def main():
               f"Backend: {sum(c['outcome']=='Passed' for c in backend)} aprobadas de {len(backend)} resultados encontrados.",
               f"Lint: {len(evidence['lint_issues'])} incidencias.",
               f"Artefactos ausentes: {', '.join(missing) or 'ninguno'}.", "",
+              f"Resultados ausentes: {', '.join(missing_results) or 'ninguno'}.", "",
               "Cobertura porcentual no medida. Una captura es evidencia visual, no una comparación automática de diseño.",
               "La aprobación de este recorrido no demuestra todos los módulos, todos los roles ni comportamiento en Redmi físico."]
     lines += ["", "## Casos Android"] + [f"- {c['kind']} / {c['status']}: `{c['class']}.{c['name']}`" for c in android]
     (destination / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"Report: {destination.resolve() / 'summary.md'}", flush=True)
     return int(any(r["conclusion"] != "success" for r in runs) or bool(missing)
-               or bool(evidence["unreadable_reports"]) or not android or not backend
+               or bool(evidence["unreadable_reports"]) or bool(missing_results)
                or any(c["status"] == "failed" for c in android)
                or any(c["outcome"] == "Failed" for c in backend))
 
