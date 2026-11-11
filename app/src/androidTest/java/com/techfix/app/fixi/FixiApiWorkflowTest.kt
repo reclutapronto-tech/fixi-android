@@ -38,6 +38,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.junit.rules.TestWatcher
+import org.junit.runner.Description
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.SecureRandom
@@ -46,7 +48,16 @@ import java.util.UUID
 /** Exercises the shipped Compose screens against a temporary real RepairShop + PostgreSQL. */
 @RunWith(AndroidJUnit4::class)
 class FixiApiWorkflowTest {
-    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+    @get:Rule(order = 0) val compose = createAndroidComposeRule<MainActivity>()
+    @get:Rule(order = 1) val failureEvidence = object : TestWatcher() {
+        override fun failed(error: Throwable, description: Description) {
+            runCatching {
+                val state = ViewModelProvider(compose.activity)[FixiViewModel::class.java].state.value
+                Log.e("FixiQaFailure", "step=${state.receptionStep} busy=${state.busy} receiving=${state.receivingOrder} hasError=${state.error != null}")
+                captureEvidence("failure-before-activity-close")
+            }
+        }
+    }
 
     @Test
     fun signupLoginCustomerReceptionPersistenceAndShopIsolation() {
@@ -105,13 +116,16 @@ class FixiApiWorkflowTest {
         assertEquals(issue, receptionDraft.receiveIssue)
         assertEquals(true, receptionDraft.receivePowersOn)
         // Regression: back/forward must preserve the customer, device and failure description.
+        dismissKeyboard()
         compose.onNodeWithTag("reception_form_list").performScrollToNode(hasTestTag("reception_next"))
-        compose.onNodeWithTag("reception_next").performClick()
+        compose.onNodeWithTag("reception_next").assertIsEnabled().performClick()
+        compose.waitUntil(30_000) { viewModel.state.value.receptionStep == 2 && !viewModel.state.value.busy }
         compose.onNodeWithTag("reception_form_list").performScrollToNode(hasText("Atrás"))
         compose.onNodeWithText("Atrás").performClick()
         compose.waitUntil(30_000) { viewModel.state.value.receptionStep == 1 && !viewModel.state.value.busy }
         assertEquals(model, viewModel.state.value.receiveModel)
         assertEquals(customerId, viewModel.state.value.receiveCustomerId)
+        dismissKeyboard()
         compose.onNodeWithTag("reception_form_list").performScrollToNode(hasTestTag("reception_next"))
         compose.onNodeWithTag("reception_next").performClick()
         compose.waitUntil(30_000) { viewModel.state.value.receptionStep == 2 && !viewModel.state.value.busy }
@@ -284,6 +298,18 @@ class FixiApiWorkflowTest {
             val descriptor = instrumentation.uiAutomation.executeShellCommand(command)
             android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { it.readBytes() }
         }
+    }
+
+    private fun dismissKeyboard() {
+        compose.activity.runOnUiThread {
+            compose.activity.currentFocus?.clearFocus()
+            val input = compose.activity.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as InputMethodManager
+            input.hideSoftInputFromWindow(compose.activity.window.decorView.windowToken, 0)
+        }
+        compose.waitUntil(10_000) {
+            compose.activity.window.decorView.rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime()) == false
+        }
+        compose.waitForIdle()
     }
 
     private fun createTemporaryAccount(): TestAccount {
