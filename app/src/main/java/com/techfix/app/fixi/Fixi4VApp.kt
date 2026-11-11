@@ -725,7 +725,7 @@ internal fun FixiBottomBar(current: FixiSection, onSelect: (FixiSection) -> Unit
         else -> current
     }
     Box {
-        NavigationBar {
+        NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
             items.forEach { (section, icon) ->
                 val compactLabel = when (section) {
                     FixiSection.Orders -> "Órdenes"
@@ -737,7 +737,8 @@ internal fun FixiBottomBar(current: FixiSection, onSelect: (FixiSection) -> Unit
                     selected = selectedSection == section,
                     onClick = { onSelect(section) },
                     icon = { Icon(icon, contentDescription = section.label) },
-                    label = { Text(compactLabel, maxLines = 1, softWrap = false, fontSize = 10.sp) },
+                    label = { Text(compactLabel, maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelSmall) },
+                    colors = androidx.compose.material3.NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primaryContainer, selectedIconColor = MaterialTheme.colorScheme.primary, selectedTextColor = MaterialTheme.colorScheme.primary),
                     modifier = Modifier.testTag("nav_${section.name.lowercase()}")
                 )
             }
@@ -745,7 +746,8 @@ internal fun FixiBottomBar(current: FixiSection, onSelect: (FixiSection) -> Unit
                 selected = selectedSection == FixiSection.More,
                 onClick = { moreExpanded = true },
                 icon = { Icon(Icons.Rounded.MoreHoriz, contentDescription = "Más opciones") },
-                label = { Text("Más", maxLines = 1, softWrap = false, fontSize = 10.sp) },
+                label = { Text("Más", maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelSmall) },
+                colors = androidx.compose.material3.NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primaryContainer, selectedIconColor = MaterialTheme.colorScheme.primary, selectedTextColor = MaterialTheme.colorScheme.primary),
                 modifier = Modifier.testTag("nav_more"),
             )
         }
@@ -782,11 +784,14 @@ internal fun OrderCard(order: RepairOrder, onClick: () -> Unit) {
         Modifier.fillMaxWidth().heightIn(min = FixiSize.orderCardMinimum).clickable(onClick = onClick),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(order.code, style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
-                Text(order.statusLabel, style = MaterialTheme.typography.labelMedium, color = if (order.isOverdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+                Surface(color = if (order.isOverdue) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.small, modifier = Modifier.weight(1f, fill = false).padding(start = 8.dp)) {
+                    Text(order.statusLabel, Modifier.padding(horizontal = 8.dp, vertical = 4.dp), style = MaterialTheme.typography.labelSmall, color = if (order.isOverdue) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer)
+                }
             }
             Text(order.deviceLabel, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {

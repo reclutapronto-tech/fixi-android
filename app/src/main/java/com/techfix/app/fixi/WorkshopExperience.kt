@@ -97,8 +97,11 @@ private fun ActionMetric(title: String, value: String, onClick: () -> Unit, modi
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(value, style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                Icon(Icons.Rounded.ChevronRight, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -149,13 +152,21 @@ internal fun WorkshopOverview(state: FixiUiState, model: FixiViewModel) {
             IconButton(onClick = model::loadWorkspace) { Icon(Icons.Rounded.Refresh, "Actualizar") }
         })
     }) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             item {
-                Text("Hola, ${account.user.displayName.substringBefore(' ')}", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                Text("Así va tu taller", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.large) {
+                    Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Icon(Icons.Rounded.Storefront, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                            Text("TU TALLER, CONTIGO", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        }
+                        Text("Hola, ${account.user.displayName.substringBefore(' ')}", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Text("Así va tu taller", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    }
+                }
             }
             if ("orders.manage" in account.permissions) item {
-                Button(onClick = { model.startReception() }, enabled = !state.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)) {
+                Button(onClick = { model.startReception() }, enabled = !state.busy, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                     Icon(Icons.Rounded.Add, null); Spacer(Modifier.width(8.dp)); Text("Recibir equipo")
                 }
             }
@@ -181,7 +192,17 @@ internal fun WorkshopOverview(state: FixiUiState, model: FixiViewModel) {
                 Text("Trabajo activo", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 TextButton(onClick = { model.selectSection(FixiSection.Orders) }) { Text("Ver todas") }
             } }
-            if (!state.busy && state.orders.isEmpty()) item { Text("No hay órdenes abiertas para esta sucursal.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            if (!state.busy && state.orders.isEmpty()) item {
+                OutlinedCard(Modifier.fillMaxWidth(), colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                    Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.large) {
+                            Icon(Icons.Rounded.Build, null, Modifier.padding(16.dp).size(24.dp), tint = MaterialTheme.colorScheme.primary)
+                        }
+                        Text("Sin órdenes abiertas", style = MaterialTheme.typography.titleSmall)
+                        Text("No hay órdenes abiertas para esta sucursal.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    }
+                }
+            }
             items(state.orders.take(5), key = { it.id }) { order -> OrderCard(order) { model.openOrder(order.id) } }
             if ("sales" in account.permissions) item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(onClick = model::openPos, modifier = Modifier.weight(1f)) { Text("Nueva venta") }
