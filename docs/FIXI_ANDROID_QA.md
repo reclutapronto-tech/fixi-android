@@ -46,16 +46,44 @@ Las notificaciones externas están simuladas solo como auxiliares del entorno te
 esto no acredita envío real de WhatsApp o correo. Los artefactos se conservan localmente
 y no deben publicarse como una release comercial.
 
-## Límites de la cobertura actual
+## Suite operativa ampliada
 
-Capturas no equivalen a comparación visual automática. Quedan pendientes baselines de
-diseño en claro/oscuro, tamaños y escala de fuente; también flujos E2E completos de pagos,
-POS, caja, compras, proveedores, reportes, documentos y todos los roles. Un endpoint en el
-catálogo no acredita una prueba funcional. No se ha medido porcentaje de cobertura.
+`FixiOperationsQaTest` usa cuentas independientes por caso y controles Compose reales.
+Los datos iniciales se preparan por API; las acciones bajo prueba se ejecutan en la UI.
+Cada escritura se comprueba con una consulta independiente al backend.
 
-El Redmi físico es complementario: no participa en este comando. La nueva regresión
-de rutas necesita publicarse para ejecutarse en el emulador remoto; compilar su APK de
-instrumentación localmente no significa que se haya ejecutado.
+| Caso | Recorrido |
+|---|---|
+| customerAndDeviceEditsPersistCancellationDoesNotAndOwnedRecordsCanBeDeleted | Edición/cancelación de cliente, edición de equipo y eliminación de registros propios sin órdenes |
+| inventorySupplierAndPurchaseLifecyclePersistsStock | Alta/edición de artículo, compatibilidad, proveedor, compra, recepción y cancelación con existencias comprobadas |
+| nativeCashAndPosSaleRefundDocumentAndClosing | Apertura, ingreso, gasto, venta desde POS, devolución, comprobante PDF y cierre |
+| usersBranchesSettingsAndTemplatesPersistAndCancelSafely | Sucursal, personal, rol/accesos, edición de configuración y plantilla, cancelación de confirmación |
+| everyParameterlessReadAndSpreadsheetExportUsesTheRealUi | Consultas autorizadas sin parámetros obligatorios del catálogo y exportaciones XLSX |
+| quotePaymentQualityDeliveryAndWarrantyDocuments | Cotización, aprobación, reparación, QA, pago, entrega y documentos de garantía |
+| transfersMoveStockBetweenAuthorizedBranchesAndCancellationRestoresIt | Envío, cancelación y recepción de stock en sucursal destino con cambio de contexto real |
+| lightAndDarkAppearanceRemainReadableAndNavigationAccessible | Preferencias claro/oscuro, captura y tamaño de objetivos táctiles de navegación |
+| requiredFieldsAndCrossTenantAccessAreRejected | Rechazo de formulario vacío, acceso cruzado y permisos de técnico en servidor |
+
+Un caso añadido o compilado no está aprobado hasta que aparezca como `passed` en el
+JUnit del run correspondiente. `qa-operations.jsonl` identifica las operaciones
+recorridas sin incluir payloads ni credenciales. El reporte solo las marca aprobadas
+si el escenario completo también aprobó.
+
+## Límites y dependencias externas
+
+Capturas y verificaciones de tamaño no equivalen a comparación visual automática
+contra un diseño aprobado. No se ha medido porcentaje de cobertura. La consulta de un
+endpoint no acredita todos sus estados, roles ni operaciones de escritura.
+
+Cobros externos de Mercado Pago, facturación fiscal con certificados, entrega real
+de WhatsApp/correo y notificaciones push requieren entornos sandbox e infraestructura
+compatibles. No se ejecutan usando producción ni se sustituyen por mocks para darles
+un resultado aprobado. Los providers simulados auxiliares del backend temporal solo
+permiten verificar almacenamiento de la intención de envío.
+
+El Redmi físico es complementario: no participa en este comando. La regresión del
+motor regex sí fue ejecutada y aprobada en Android 15 en el commit `322286b`.
+Ese resultado no acredita automáticamente las ampliaciones posteriores.
 
 ## Comprobaciones locales del código sin publicar
 

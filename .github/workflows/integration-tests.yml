@@ -150,6 +150,7 @@ jobs:
             ${{ runner.temp }}/android-emulator-logcat.txt
             ${{ runner.temp }}/android-emulator-screen.png
             ${{ runner.temp }}/ui-evidence/*.png
+            ${{ runner.temp }}/ui-evidence/*.jsonl
           if-no-files-found: ignore
           retention-days: 7
 

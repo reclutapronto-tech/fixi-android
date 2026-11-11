@@ -109,7 +109,7 @@ private fun MoreScreen(state: FixiUiState, model: FixiViewModel) {
         bottomBar = { FixiBottomBar(state.currentSection, model::selectSection) },
         topBar = { TopAppBar(title = { Text(when { state.posVisible -> "Punto de venta"; state.cashVisible -> "Caja"; state.purchasingVisible -> "Proveedores y compras"; state.reportsVisible -> "Reportes"; else -> "Más" }) }, navigationIcon = { if (state.reportsVisible || state.purchasingVisible || state.cashVisible || state.posVisible) IconButton(onClick = { when { state.posVisible -> model.closePos(); state.cashVisible -> model.closeCashRegisterScreen(); state.purchasingVisible -> model.closePurchasing(); else -> model.closeReports() } }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Volver") } }, actions = { if (state.reportsVisible) IconButton(onClick = model::loadReports) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar reportes") }; if (state.purchasingVisible) IconButton(onClick = model::loadPurchasing) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar compras") }; if (state.cashVisible) IconButton(onClick = model::loadCashRegister) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar caja") }; if (state.posVisible) IconButton(onClick = model::loadPos) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar catálogo") } }) },
     ) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(16.dp).testTag("more_content"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (state.posVisible) {
                 state.error?.let { item { Text(it, color = MaterialTheme.colorScheme.error) } }
                 if (state.posPendingSale == null && state.cashSession == null) item {
@@ -337,7 +337,7 @@ private fun MoreScreen(state: FixiUiState, model: FixiViewModel) {
                     }
                 }
                 item {
-                    Card(Modifier.fillMaxWidth().clickable(onClick = model::openParityHub)) {
+                    Card(Modifier.fillMaxWidth().testTag("open_advanced_hub").clickable(onClick = model::openParityHub)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text("Más funciones", style = MaterialTheme.typography.titleMedium)
                             Text(
@@ -434,7 +434,7 @@ private fun CustomerDetailScreen(state: FixiUiState, model: FixiViewModel) {
     Scaffold(
         topBar = { TopAppBar(title = { Text(customer.fullName) }, navigationIcon = { IconButton(onClick = model::closeCustomer) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Volver a clientes") } }, actions = { if ("orders.manage" in state.account?.permissions.orEmpty()) IconButton(onClick = model::beginCustomerEdit) { Text("Editar") } }) },
     ) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(16.dp).testTag("customer_detail"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (state.editingCustomer) {
                 item {
                     Card(Modifier.fillMaxWidth()) {
@@ -660,7 +660,7 @@ private fun WorkshopSettingsScreen(state: FixiUiState, model: FixiViewModel) {
         bottomBar = { FixiBottomBar(state.currentSection, model::selectSection) },
         topBar = { TopAppBar(title = { Text("Configuración") }, actions = { IconButton(onClick = model::loadShopSettings) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar") } }) },
     ) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(16.dp).testTag("settings_content"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
                 Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1012,16 +1012,16 @@ private fun OrderDetail(state: FixiUiState, model: FixiViewModel) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Control de calidad de salida", style = MaterialTheme.typography.titleMedium)
                         Text("La aprobación es necesaria para pasar la orden a lista para retirar.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        ChecklistChoice("Enciende", state.qaChecklist.powersOn) { model.onQaChecklist(state.qaChecklist.copy(powersOn = it)) }
-                        ChecklistChoice("Pantalla", state.qaChecklist.screenOk) { model.onQaChecklist(state.qaChecklist.copy(screenOk = it)) }
-                        ChecklistChoice("Táctil", state.qaChecklist.touchOk) { model.onQaChecklist(state.qaChecklist.copy(touchOk = it)) }
-                        ChecklistChoice("Cámaras", state.qaChecklist.camerasOk) { model.onQaChecklist(state.qaChecklist.copy(camerasOk = it)) }
-                        ChecklistChoice("Audio", state.qaChecklist.audioOk) { model.onQaChecklist(state.qaChecklist.copy(audioOk = it)) }
-                        ChecklistChoice("Micrófono", state.qaChecklist.microphoneOk) { model.onQaChecklist(state.qaChecklist.copy(microphoneOk = it)) }
-                        ChecklistChoice("Botones", state.qaChecklist.buttonsOk) { model.onQaChecklist(state.qaChecklist.copy(buttonsOk = it)) }
-                        ChecklistChoice("Carga", state.qaChecklist.chargingOk) { model.onQaChecklist(state.qaChecklist.copy(chargingOk = it)) }
-                        ChecklistChoice("Conectividad", state.qaChecklist.connectivityOk) { model.onQaChecklist(state.qaChecklist.copy(connectivityOk = it)) }
-                        ChecklistChoice("Biometría", state.qaChecklist.biometricsOk) { model.onQaChecklist(state.qaChecklist.copy(biometricsOk = it)) }
+                        ChecklistChoice("Enciende", state.qaChecklist.powersOn, testPrefix = "qa") { model.onQaChecklist(state.qaChecklist.copy(powersOn = it)) }
+                        ChecklistChoice("Pantalla", state.qaChecklist.screenOk, testPrefix = "qa") { model.onQaChecklist(state.qaChecklist.copy(screenOk = it)) }
+                        ChecklistChoice("Táctil", state.qaChecklist.touchOk, testPrefix = "qa") { model.onQaChecklist(state.qaChecklist.copy(touchOk = it)) }
+                        ChecklistChoice("Cámaras", state.qaChecklist.camerasOk, testPrefix = "qa") { model.onQaChecklist(state.qaChecklist.copy(camerasOk = it)) }
+                        ChecklistChoice("Audio", state.qaChecklist.audioOk, testPrefix = "qa") { model.onQaChecklist(state.qaChecklist.copy(audioOk = it)) }
+                        ChecklistChoice("Micrófono", state.qaChecklist.microphoneOk, testPrefix = "qa") { model.onQaChecklist(state.qaChecklist.copy(microphoneOk = it)) }
+                        ChecklistChoice("Botones", state.qaChecklist.buttonsOk, testPrefix = "qa") { model.onQaChecklist(state.qaChecklist.copy(buttonsOk = it)) }
+                        ChecklistChoice("Carga", state.qaChecklist.chargingOk, testPrefix = "qa") { model.onQaChecklist(state.qaChecklist.copy(chargingOk = it)) }
+                        ChecklistChoice("Conectividad", state.qaChecklist.connectivityOk, testPrefix = "qa") { model.onQaChecklist(state.qaChecklist.copy(connectivityOk = it)) }
+                        ChecklistChoice("Biometría", state.qaChecklist.biometricsOk, testPrefix = "qa") { model.onQaChecklist(state.qaChecklist.copy(biometricsOk = it)) }
                         OutlinedTextField(value = state.qaChecklist.batteryHealthPercent?.toString().orEmpty(), onValueChange = { model.onQaChecklist(state.qaChecklist.copy(batteryHealthPercent = it.toIntOrNull()?.coerceIn(0, 100))) }, label = { Text("Salud de batería (%)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                         OutlinedTextField(value = state.qaChecklist.notes.orEmpty(), onValueChange = { model.onQaChecklist(state.qaChecklist.copy(notes = it.ifBlank { null })) }, label = { Text("Notas de calidad") }, minLines = 2, modifier = Modifier.fillMaxWidth())
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1131,7 +1131,7 @@ private fun OrderDetail(state: FixiUiState, model: FixiViewModel) {
 }
 
 @Composable
-private fun ChecklistChoice(label: String, value: Boolean?, onChange: (Boolean?) -> Unit) {
+private fun ChecklistChoice(label: String, value: Boolean?, testPrefix: String = "checklist", onChange: (Boolean?) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(label, style = MaterialTheme.typography.labelMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1140,7 +1140,7 @@ private fun ChecklistChoice(label: String, value: Boolean?, onChange: (Boolean?)
                 val container = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant
                 val content = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
                 Surface(
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("${testPrefix}_${label}_$title")
                         .clickable { onChange(choice) }
                         .semantics { role = Role.RadioButton; this.selected = selected },
                     shape = MaterialTheme.shapes.medium,

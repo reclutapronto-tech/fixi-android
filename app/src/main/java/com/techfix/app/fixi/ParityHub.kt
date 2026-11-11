@@ -56,6 +56,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -190,7 +191,7 @@ private fun ParityModuleList(
 ) {
     val modules = ParityCatalog.modules(permissions).filter { it != ParityModule.Fiscal || parityIsArgentina(country) }
     LazyColumn(
-        modifier.fillMaxSize().padding(16.dp),
+        modifier.fillMaxSize().padding(16.dp).testTag("parity_modules"),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {
@@ -207,7 +208,7 @@ private fun ParityModuleList(
         items(modules, key = { it.name }) { module ->
             val count = ParityCatalog.operations(module, permissions).size
             Card(
-                Modifier.fillMaxWidth().clickable { model.openParityModule(module) },
+                Modifier.fillMaxWidth().testTag("module_${module.name}").clickable { model.openParityModule(module) },
             ) {
                 Row(
                     Modifier.fillMaxWidth().padding(16.dp),
@@ -238,7 +239,7 @@ private fun ParityOperationList(
         operation.id != "settings_fiscal" || parityIsArgentina(country)
     }
     LazyColumn(
-        modifier.fillMaxSize().padding(16.dp),
+        modifier.fillMaxSize().padding(16.dp).testTag("parity_operations"),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         state.parity.selectedRecord?.let { record ->
@@ -256,7 +257,7 @@ private fun ParityOperationList(
 
         items(operations, key = { it.id }) { operation ->
             Card(
-                Modifier.fillMaxWidth().clickable { model.openParityOperation(operation) },
+                Modifier.fillMaxWidth().testTag("operation_${operation.id}").clickable { model.openParityOperation(operation) },
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -290,7 +291,7 @@ private fun ParityOperationScreen(
 ) {
     val parity = state.parity
     LazyColumn(
-        modifier.fillMaxSize().padding(16.dp),
+        modifier.fillMaxSize().padding(16.dp).testTag("parity_form"),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
@@ -335,7 +336,7 @@ private fun ParityOperationScreen(
                     if (operation.destructive) requestConfirmation() else model.executeParityOperation()
                 },
                 enabled = !parity.busy,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).testTag("parity_execute"),
             ) {
                 if (parity.busy) {
                     CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.padding(end = 8.dp))
@@ -426,6 +427,7 @@ private fun ParityField(
                 Switch(
                     checked = value.equals("true", ignoreCase = true),
                     onCheckedChange = { onChange(it.toString()) },
+                    modifier = Modifier.testTag("field_${field.key}"),
                     enabled = enabled,
                 )
             }
@@ -436,6 +438,7 @@ private fun ParityField(
                 field.options.forEach { option ->
                     FilterChip(
                         selected = value == option,
+                        modifier = Modifier.testTag("field_${field.key}_$option"),
                         onClick = { onChange(option) },
                         label = { Text(if (option.isBlank()) "Sin especificar" else option) },
                         enabled = enabled,
@@ -465,7 +468,7 @@ private fun ParityField(
                 minLines = if (field.kind == ParityFieldKind.JSON) 4 else 1,
                 visualTransformation = if (field.kind == ParityFieldKind.PASSWORD) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
                 keyboardOptions = if (field.kind == ParityFieldKind.NUMBER) KeyboardOptions(keyboardType = KeyboardType.Decimal) else KeyboardOptions.Default,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().testTag("field_${field.key}"),
             )
         }
     }

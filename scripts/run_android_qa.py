@@ -60,7 +60,17 @@ def results(folder):
                     backend.append({"name": case.get("testName"), "outcome": case.get("outcome")})
         except (ET.ParseError, OSError):
             parse_errors.append(str(path.relative_to(folder)))
-    return {"android_cases": list(cases.values()), "backend_cases": backend,
+    operations = []
+    for path in folder.rglob("qa-operations.jsonl"):
+        for line in path.read_text(encoding="utf-8").splitlines():
+            try:
+                row = json.loads(line)
+                verified = any(c["kind"] == "instrumented" and c["name"] == row["scenario"] and c["status"] == "passed" for c in cases.values())
+                operations.append({"operation": row["operation"], "scenario": row["scenario"],
+                                   "verification": "passed" if verified else "observed_in_unapproved_scenario"})
+            except (ValueError, KeyError):
+                parse_errors.append(str(path.relative_to(folder)))
+    return {"android_cases": list(cases.values()), "backend_cases": backend, "operations": operations,
             "lint_issues": issues, "lint_report_found": lint_found, "unreadable_reports": parse_errors}
 
 
@@ -144,6 +154,7 @@ def main():
               "Cobertura porcentual no medida. Una captura es evidencia visual, no una comparación automática de diseño.",
               "La aprobación de este recorrido no demuestra todos los módulos, todos los roles ni comportamiento en Redmi físico."]
     lines += ["", "## Casos Android"] + [f"- {c['kind']} / {c['status']}: `{c['class']}.{c['name']}`" for c in android]
+    lines += ["", "## Operaciones observadas en UI"] + [f"- {c['verification']}: `{c['operation']}` ({c['scenario']})" for c in evidence["operations"]]
     (destination / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"Report: {destination.resolve() / 'summary.md'}", flush=True)
     return int(any(r["conclusion"] != "success" for r in runs) or bool(missing)
