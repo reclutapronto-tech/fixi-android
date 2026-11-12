@@ -284,7 +284,9 @@ internal fun FixiViewModel.executeParityOperation() {
                 ParityHttpMethod.DELETE -> parityReadResponse(client.rawApi.delete(url))
                 ParityHttpMethod.DOWNLOAD -> {
                     val response = client.rawApi.download(url)
-                    val uri = saveParityDownload(operation, response)
+                    val uri = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        saveParityDownload(operation, response)
+                    }
                     _state.update { state ->
                         state.copy(
                             busy = false,
@@ -345,9 +347,6 @@ internal fun FixiViewModel.executeParityOperation() {
             }
         } catch (error: Throwable) {
             if (error is kotlinx.coroutines.CancellationException) throw error
-            if (operation.method == ParityHttpMethod.DOWNLOAD) {
-                android.util.Log.w("FixiParity", "Download ${operation.id} failed locally (${error.javaClass.simpleName})")
-            }
             val sessionExpired = error is ApiException &&
                 shouldClearRefreshSession(error.statusCode) &&
                 !client.session.refreshTemporarilyUnavailable

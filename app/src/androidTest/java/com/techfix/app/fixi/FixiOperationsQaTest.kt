@@ -72,6 +72,7 @@ class FixiOperationsQaTest {
         compose.onNodeWithTag("nav_catalogs").performClick()
         compose.onNodeWithText("Clientes").performClick()
         compose.onNodeWithText("Buscar clientes").performTextInput(customer.getString("fullName"))
+        dismissKeyboard()
         compose.onNodeWithText("Buscar", useUnmergedTree = true).performClick()
         compose.waitUntil(30_000) { !state.busy && state.customers.any { it.id == customerId } }
         compose.onNodeWithText("QA Customer").performClick()
@@ -256,12 +257,13 @@ class FixiOperationsQaTest {
         compose.waitUntil(30_000) { state.selectedOrder?.status == "InProgress" && !state.busy }
         compose.onNodeWithTag("order_tab_1").performClick()
         listOf("Enciende", "Pantalla", "Táctil", "Cámaras", "Audio", "Micrófono", "Botones", "Carga", "Conectividad", "Biometría")
-            .forEach { label -> clickTag("order_detail_list", "qa_${label}_Sí") }
+            .forEach { label ->
+                clickTag("order_detail_list", "qa_${label}_Sí")
+                compose.waitUntil(5_000) { qaValue(label) == true }
+            }
         compose.waitUntil(10_000) {
-            val qa = state.qaChecklist
-            qa.powersOn == true && qa.screenOk == true && qa.touchOk == true && qa.camerasOk == true &&
-                qa.audioOk == true && qa.microphoneOk == true && qa.buttonsOk == true && qa.chargingOk == true &&
-                qa.connectivityOk == true && qa.biometricsOk == true
+            listOf("Enciende", "Pantalla", "Táctil", "Cámaras", "Audio", "Micrófono", "Botones", "Carga", "Conectividad", "Biometría")
+                .all { qaValue(it) == true }
         }
         val qaDraft = state.qaChecklist
         orderClick("Aprobar QA")
@@ -489,6 +491,20 @@ class FixiOperationsQaTest {
         }
         compose.waitUntil(10_000) { compose.activity.window.decorView.rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime()) == false }
         compose.waitForIdle()
+    }
+
+    private fun qaValue(label: String): Boolean? = when (label) {
+        "Enciende" -> state.qaChecklist.powersOn
+        "Pantalla" -> state.qaChecklist.screenOk
+        "Táctil" -> state.qaChecklist.touchOk
+        "Cámaras" -> state.qaChecklist.camerasOk
+        "Audio" -> state.qaChecklist.audioOk
+        "Micrófono" -> state.qaChecklist.microphoneOk
+        "Botones" -> state.qaChecklist.buttonsOk
+        "Carga" -> state.qaChecklist.chargingOk
+        "Conectividad" -> state.qaChecklist.connectivityOk
+        "Biometría" -> state.qaChecklist.biometricsOk
+        else -> error("Unknown QA checklist field")
     }
 
     private fun obj(vararg fields: Pair<String, Any>): JSONObject = JSONObject().apply { fields.forEach { put(it.first, it.second) } }
