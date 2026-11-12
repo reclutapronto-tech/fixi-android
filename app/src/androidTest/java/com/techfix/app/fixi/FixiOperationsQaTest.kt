@@ -275,7 +275,10 @@ class FixiOperationsQaTest {
         compose.onNodeWithTag("order_tab_2").performClick()
         orderClick("Registrar pago")
         orderField("Monto en MXN", "100")
-        orderClick("Confirmar pago")
+        clickTag("order_detail_list", "order_payment_confirm")
+        compose.waitUntil(5_000) {
+            runCatching { compose.onNodeWithText("Confirmar", useUnmergedTree = true).assertExists(); true }.getOrDefault(false)
+        }
         compose.onNodeWithText("Confirmar", useUnmergedTree = true).performClick()
         compose.waitUntil(30_000) { !state.busy && (state.orderPayments.isNotEmpty() || state.error != null) }
         assertNull(state.error)
