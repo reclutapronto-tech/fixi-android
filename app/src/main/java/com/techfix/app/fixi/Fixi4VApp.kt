@@ -387,7 +387,7 @@ private fun CustomersScreen(state: FixiUiState, model: FixiViewModel) {
         bottomBar = { FixiBottomBar(state.currentSection, model::selectSection) },
         topBar = { TopAppBar(title = { Text("Clientes") }, actions = { IconButton(onClick = model::loadCustomers) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar") } }) },
     ) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp).testTag("customers_list"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
                 OutlinedTextField(value = state.query, onValueChange = model::onQuery, label = { Text("Buscar clientes") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedButton(onClick = model::loadCustomers, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) { Text("Buscar") }

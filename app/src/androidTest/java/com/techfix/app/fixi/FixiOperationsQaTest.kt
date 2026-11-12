@@ -75,6 +75,7 @@ class FixiOperationsQaTest {
         dismissKeyboard()
         compose.onNodeWithText("Buscar", useUnmergedTree = true).performClick()
         compose.waitUntil(30_000) { !state.busy && state.customers.any { it.id == customerId } }
+        compose.onNodeWithTag("customers_list").performScrollToNode(hasTestTag("customer_row_$customerId"))
         compose.onNodeWithTag("customer_row_$customerId").performClick()
         compose.waitUntil(30_000) { state.customerSummary?.customer?.id == customerId && !state.busy }
         compose.onNodeWithText("Editar").performClick()
@@ -203,7 +204,7 @@ class FixiOperationsQaTest {
         operation("templates_update", mapOf("id" to templateId, "title" to "QA Edited", "body" to "QA persisted"))
         // Cancel the confirmation through the UI, then independently verify nothing was deleted.
         openOperation("templates_delete", mapOf("id" to templateId))
-        clickTag("parity_execute")
+        clickTag("parity_form", "parity_execute")
         compose.onNodeWithText("Cancelar", useUnmergedTree = true).performClick()
         assertTrue(get("templates?includeInactive=true").getJSONArray("data").toString().contains(templateId))
         operation("templates_delete", mapOf("id" to templateId))
@@ -258,7 +259,7 @@ class FixiOperationsQaTest {
         compose.onNodeWithTag("order_tab_1").performClick()
         listOf("Enciende", "Pantalla", "Táctil", "Cámaras", "Audio", "Micrófono", "Botones", "Carga", "Conectividad", "Biometría")
             .forEach { label ->
-                clickTag("qa_${label}_Sí")
+                clickTag("order_detail_list", "qa_${label}_Sí")
                 assertTrue("QA checklist choice '$label' was not applied in the ViewModel", qaValue(label) == true)
             }
         assertTrue("Not all QA checks were selected", listOf("Enciende", "Pantalla", "Táctil", "Cámaras", "Audio", "Micrófono", "Botones", "Carga", "Conectividad", "Biometría").all { qaValue(it) == true })
@@ -343,7 +344,7 @@ class FixiOperationsQaTest {
     @Test
     fun requiredFieldsAndCrossTenantAccessAreRejected() {
         openOperation("supplier_create", emptyMap())
-        clickTag("parity_execute")
+        clickTag("parity_form", "parity_execute")
         compose.waitUntil(10_000) { !state.parity.busy && state.parity.error != null }
         assertEquals(0, get("suppliers").getJSONArray("data").length())
         val item = fixtureItem()
@@ -376,7 +377,7 @@ class FixiOperationsQaTest {
 
     private fun operation(id: String, fields: Map<String, String> = emptyMap()): JSONObject {
         openOperation(id, fields)
-        clickTag("parity_execute")
+        clickTag("parity_form", "parity_execute")
         if (requireNotNull(ParityCatalog.byId(id)).destructive) compose.onNodeWithText("Confirmar", useUnmergedTree = true).performClick()
         compose.waitUntil(45_000) { !state.parity.busy && (state.parity.message != null || state.parity.error != null) }
         assertNull("Operation $id: ${state.parity.error}", state.parity.error)
@@ -399,12 +400,12 @@ class FixiOperationsQaTest {
         val operation = requireNotNull(ParityCatalog.byId(id))
         if (!state.parity.visible) {
             more()
-            clickTag("open_advanced_hub")
+            clickTag("more_content", "open_advanced_hub")
         }
         if (state.parity.operationId != null) compose.onNodeWithContentDescription("Volver").performClick()
         if (state.parity.module != null && state.parity.module != operation.module) compose.onNodeWithContentDescription("Volver").performClick()
-        if (state.parity.module == null) clickTag("module_${operation.module.name}")
-        clickTag("operation_$id")
+        if (state.parity.module == null) clickTag("parity_modules", "module_${operation.module.name}")
+        clickTag("parity_operations", "operation_$id")
         fields.forEach { (key, value) ->
             val field = operation.fields.single { it.key == key }
             val tag = if (field.kind == ParityFieldKind.CHOICE) "field_${key}_$value" else "field_$key"
@@ -474,8 +475,9 @@ class FixiOperationsQaTest {
         compose.onNode(matcher).performClick()
     }
 
-    private fun clickTag(tag: String) {
-        compose.onNodeWithTag(tag).performScrollTo().assertIsEnabled().performClick()
+    private fun clickTag(list: String, tag: String) {
+        compose.onNodeWithTag(list).performScrollToNode(hasTestTag(tag))
+        compose.onNodeWithTag(tag).assertIsEnabled().performClick()
         compose.waitForIdle()
     }
 
