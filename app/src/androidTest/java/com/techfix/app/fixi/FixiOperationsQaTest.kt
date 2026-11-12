@@ -58,7 +58,7 @@ class FixiOperationsQaTest {
         compose.onNodeWithText("Correo").performTextInput(email)
         compose.onNodeWithText("Contraseña").performTextInput(password)
         dismissKeyboard()
-        compose.onNodeWithTag("login_submit").performScrollTo().performClick()
+        submitLogin()
         compose.waitUntil(60_000) { state.account != null && !state.busy }
         assertNull(state.error)
     }
@@ -476,9 +476,30 @@ class FixiOperationsQaTest {
     }
 
     private fun clickTag(list: String, tag: String) {
-        compose.onNodeWithTag(list).performScrollToNode(hasTestTag(tag))
-        compose.onNodeWithTag(tag).assertIsEnabled().performClick()
+        val listNode = compose.onNodeWithTag(list)
+        listNode.performScrollToNode(hasTestTag(tag))
+        for (attempt in 0 until 8) {
+            val target = compose.onNodeWithTag(tag)
+            val displayed = runCatching { target.assertIsDisplayed(); true }.getOrDefault(false)
+            if (displayed) break
+            listNode.performTouchInput { swipeUp() }
+            compose.waitForIdle()
+        }
+        compose.onNodeWithTag(tag).assertIsDisplayed().assertIsEnabled().performClick()
         compose.waitForIdle()
+    }
+
+    private fun submitLogin() {
+        fun tapSubmit() = compose.onNodeWithTag("login_submit").performScrollTo().performClick()
+        tapSubmit()
+        val stateChanged = runCatching {
+            compose.waitUntil(5_000) { state.busy || state.account != null || state.error != null }
+            true
+        }.getOrDefault(false)
+        if (!stateChanged) {
+            tapSubmit()
+            compose.waitUntil(10_000) { state.busy || state.account != null || state.error != null }
+        }
     }
 
     private fun dismissKeyboard() {
