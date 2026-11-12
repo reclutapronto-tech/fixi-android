@@ -503,6 +503,7 @@ class FixiOperationsQaTest {
         }
         compose.onNodeWithTag(tag).assertIsDisplayed().assertIsEnabled().performClick()
         compose.waitForIdle()
+        captureUi(tag)
     }
 
     private fun submitLogin() {
@@ -526,7 +527,6 @@ class FixiOperationsQaTest {
         }
         compose.waitUntil(10_000) { compose.activity.window.decorView.rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime()) == false }
         compose.waitForIdle()
-        captureUi(tag)
     }
 
     private fun qaValue(label: String): Boolean? = when (label) {
