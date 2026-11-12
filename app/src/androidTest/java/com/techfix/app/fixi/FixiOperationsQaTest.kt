@@ -36,6 +36,12 @@ class FixiOperationsQaTest {
     private lateinit var token: String
     private lateinit var account: JSONObject
     private var scenario = ""
+    private var captureIndex = 0
+    private fun captureUi(label: String) {
+        compose.waitForIdle()
+        val safe = label.map { if (it.isLetterOrDigit()) it else '_' }.joinToString("").take(90)
+        screenshot("gallery-${scenario}-${captureIndex++}-$safe")
+    }
     private val vm get() = ViewModelProvider(compose.activity)[FixiViewModel::class.java]
     private val state get() = vm.state.value
 
@@ -61,6 +67,7 @@ class FixiOperationsQaTest {
         submitLogin()
         compose.waitUntil(60_000) { state.account != null && !state.busy }
         assertNull(state.error)
+        captureUi("dashboard")
     }
 
     @Test
@@ -384,6 +391,7 @@ class FixiOperationsQaTest {
         if (requireNotNull(ParityCatalog.byId(id)).destructive) compose.onNodeWithText("Confirmar", useUnmergedTree = true).performClick()
         compose.waitUntil(45_000) { !state.parity.busy && (state.parity.message != null || state.parity.error != null) }
         assertNull("Operation $id: ${state.parity.error}", state.parity.error)
+        captureUi("result_$id")
         assertNotNull(state.parity.message)
         record(id)
         val text = state.parity.resultText
@@ -422,6 +430,7 @@ class FixiOperationsQaTest {
             compose.waitUntil(5_000) { state.parity.form[key] == value }
         }
         dismissKeyboard()
+        captureUi("form_$id")
     }
 
     private fun more() {
@@ -438,6 +447,7 @@ class FixiOperationsQaTest {
         clickNative(title)
         compose.waitUntil(30_000) { !state.busy }
         assertNull(state.error)
+        captureUi(title)
     }
 
     private fun fillNative(label: String, value: String) {
@@ -462,6 +472,7 @@ class FixiOperationsQaTest {
         val matcher = hasText(text) and hasClickAction()
         compose.onNodeWithTag("customer_detail").performScrollToNode(matcher)
         compose.onNode(matcher).performClick()
+        captureUi(text)
     }
 
     private fun orderClick(text: String) {
@@ -469,6 +480,7 @@ class FixiOperationsQaTest {
         val matcher = hasText(text) and hasClickAction()
         compose.onNodeWithTag("order_detail_list").performScrollToNode(matcher)
         compose.onNode(matcher).performClick()
+        captureUi(text)
     }
 
     private fun clickNative(text: String) {
@@ -476,6 +488,7 @@ class FixiOperationsQaTest {
         val matcher = hasText(text) and hasClickAction()
         compose.onNodeWithTag("more_content").performScrollToNode(matcher)
         compose.onNode(matcher).performClick()
+        captureUi(text)
     }
 
     private fun clickTag(list: String, tag: String) {
@@ -513,6 +526,7 @@ class FixiOperationsQaTest {
         }
         compose.waitUntil(10_000) { compose.activity.window.decorView.rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime()) == false }
         compose.waitForIdle()
+        captureUi(tag)
     }
 
     private fun qaValue(label: String): Boolean? = when (label) {
