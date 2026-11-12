@@ -75,7 +75,7 @@ class FixiOperationsQaTest {
         dismissKeyboard()
         compose.onNodeWithText("Buscar", useUnmergedTree = true).performClick()
         compose.waitUntil(30_000) { !state.busy && state.customers.any { it.id == customerId } }
-        compose.onNodeWithText("QA Customer").performClick()
+        compose.onNode(hasText("QA Customer") and hasClickAction()).performClick()
         compose.waitUntil(30_000) { state.customerSummary?.customer?.id == customerId && !state.busy }
         compose.onNodeWithText("Editar").performClick()
         customerField("Nombre", "QA Discarded")
@@ -259,12 +259,9 @@ class FixiOperationsQaTest {
         listOf("Enciende", "Pantalla", "Táctil", "Cámaras", "Audio", "Micrófono", "Botones", "Carga", "Conectividad", "Biometría")
             .forEach { label ->
                 clickTag("order_detail_list", "qa_${label}_Sí")
-                compose.waitUntil(5_000) { qaValue(label) == true }
+                assertTrue("QA checklist choice '$label' was not applied in the ViewModel", qaValue(label) == true)
             }
-        compose.waitUntil(10_000) {
-            listOf("Enciende", "Pantalla", "Táctil", "Cámaras", "Audio", "Micrófono", "Botones", "Carga", "Conectividad", "Biometría")
-                .all { qaValue(it) == true }
-        }
+        assertTrue("Not all QA checks were selected", listOf("Enciende", "Pantalla", "Táctil", "Cámaras", "Audio", "Micrófono", "Botones", "Carga", "Conectividad", "Biometría").all { qaValue(it) == true })
         val qaDraft = state.qaChecklist
         orderClick("Aprobar QA")
         compose.onNodeWithText("Confirmar", useUnmergedTree = true).performClick()
