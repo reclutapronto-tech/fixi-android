@@ -57,6 +57,7 @@ class FixiOperationsQaTest {
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("login_submit").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Correo").performTextInput(email)
         compose.onNodeWithText("Contraseña").performTextInput(password)
+        dismissKeyboard()
         compose.onNodeWithTag("login_submit").performScrollTo().performClick()
         compose.waitUntil(60_000) { state.account != null && !state.busy }
         assertNull(state.error)
@@ -70,6 +71,8 @@ class FixiOperationsQaTest {
         val deviceId = device.getString("id")
         compose.onNodeWithTag("nav_catalogs").performClick()
         compose.onNodeWithText("Clientes").performClick()
+        compose.onNodeWithText("Buscar clientes").performTextInput(customer.getString("fullName"))
+        compose.onNodeWithText("Buscar", useUnmergedTree = true).performClick()
         compose.waitUntil(30_000) { !state.busy && state.customers.any { it.id == customerId } }
         compose.onNodeWithText("QA Customer").performClick()
         compose.waitUntil(30_000) { state.customerSummary?.customer?.id == customerId && !state.busy }
@@ -252,7 +255,14 @@ class FixiOperationsQaTest {
         orderClick("InProgress")
         compose.waitUntil(30_000) { state.selectedOrder?.status == "InProgress" && !state.busy }
         compose.onNodeWithTag("order_tab_1").performClick()
-        listOf("Enciende", "Pantalla", "Carga").forEach { label -> clickTag("order_detail_list", "qa_${label}_Sí") }
+        listOf("Enciende", "Pantalla", "Táctil", "Cámaras", "Audio", "Micrófono", "Botones", "Carga", "Conectividad", "Biometría")
+            .forEach { label -> clickTag("order_detail_list", "qa_${label}_Sí") }
+        compose.waitUntil(10_000) {
+            val qa = state.qaChecklist
+            qa.powersOn == true && qa.screenOk == true && qa.touchOk == true && qa.camerasOk == true &&
+                qa.audioOk == true && qa.microphoneOk == true && qa.buttonsOk == true && qa.chargingOk == true &&
+                qa.connectivityOk == true && qa.biometricsOk == true
+        }
         val qaDraft = state.qaChecklist
         orderClick("Aprobar QA")
         compose.onNodeWithText("Confirmar", useUnmergedTree = true).performClick()
@@ -344,11 +354,21 @@ class FixiOperationsQaTest {
             "country" to "MX", "timeZone" to "America/Mexico_City", "acceptTerms" to true), bearer = null).getJSONObject("data")
         assertEquals(404, status("GET", "inventory/${item.getString("id")}", other.getString("accessToken")))
         // Invitation is accepted only against this ephemeral API; no external email is sent.
-        val invited = request("POST", "users", obj("email" to "role-${UUID.randomUUID()}@example.com", "displayName" to "QA Tech", "role" to "Tech")).getJSONObject("data")
-        val inviteToken = android.net.Uri.parse(invited.getString("url")).getQueryParameter("token")!!
-        val tech = request("POST", "auth/accept-invitation", obj("token" to inviteToken, "password" to otherPassword), bearer = null).getJSONObject("data")
-        assertEquals(403, status("GET", "suppliers", tech.getString("accessToken")))
-        assertEquals(403, status("GET", "reports/revenue", tech.getString("accessToken")))
+        // Exact roles and permissions from RepairShop.Application.Security.Permissions.
+        val roles = mapOf("Tech" to setOf("orders.manage", "orders.work"),
+            "Reception" to setOf("orders.manage", "orders.work", "sales"), "Cashier" to setOf("sales"))
+        roles.forEach { (role, permissions) ->
+            val invited = request("POST", "users", obj("email" to "role-${UUID.randomUUID()}@example.com", "displayName" to "QA $role", "role" to role)).getJSONObject("data")
+            val inviteToken = android.net.Uri.parse(invited.getString("url")).getQueryParameter("token")!!
+            val accepted = request("POST", "auth/accept-invitation", obj("token" to inviteToken, "password" to otherPassword), bearer = null).getJSONObject("data")
+            val actual = accepted.getJSONArray("permissions")
+            assertEquals(permissions, (0 until actual.length()).map(actual::getString).toSet())
+            val roleToken = accepted.getString("accessToken")
+            assertEquals(403, status("GET", "suppliers", roleToken))
+            assertEquals(403, status("GET", "reports/revenue", roleToken))
+            assertEquals(403, status("GET", "users", roleToken))
+            assertEquals(if ("sales" in permissions) 200 else 403, status("GET", "sales", roleToken))
+        }
     }
 
     private fun fixtureItem(): JSONObject = request("POST", "inventory", obj("sku" to "QA-${UUID.randomUUID().toString().take(8)}",

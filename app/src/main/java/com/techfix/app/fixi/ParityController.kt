@@ -345,6 +345,9 @@ internal fun FixiViewModel.executeParityOperation() {
             }
         } catch (error: Throwable) {
             if (error is kotlinx.coroutines.CancellationException) throw error
+            if (operation.method == ParityHttpMethod.DOWNLOAD) {
+                android.util.Log.w("FixiParity", "Download ${operation.id} failed locally (${error.javaClass.simpleName})")
+            }
             val sessionExpired = error is ApiException &&
                 shouldClearRefreshSession(error.statusCode) &&
                 !client.session.refreshTemporarilyUnavailable
