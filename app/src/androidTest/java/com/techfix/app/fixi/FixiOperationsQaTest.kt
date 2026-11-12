@@ -41,8 +41,13 @@ class FixiOperationsQaTest {
 
     @Before
     fun isolatedAccount() {
-        check(BuildConfig.APPLICATION_ID.endsWith(".integration"))
-        check(URL(BuildConfig.FIXI4V_API_BASE_URL).host in setOf("10.0.2.2", "127.0.0.1", "localhost"))
+        if (BuildConfig.APPLICATION_ID.endsWith(".productionqa")) {
+            check(InstrumentationRegistry.getArguments().getString("allowProduction") == "true")
+            check(URL(BuildConfig.FIXI4V_API_BASE_URL).host == "api-fixi.serviciosdigitalesmx.online")
+        } else {
+            check(BuildConfig.APPLICATION_ID.endsWith(".integration"))
+            check(URL(BuildConfig.FIXI4V_API_BASE_URL).host in setOf("10.0.2.2", "127.0.0.1", "localhost"))
+        }
         compose.waitUntil(60_000) { !state.busy }
         if (state.account != null) {
             compose.runOnUiThread { vm.logout() }

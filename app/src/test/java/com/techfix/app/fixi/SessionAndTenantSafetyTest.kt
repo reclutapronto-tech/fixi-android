@@ -10,8 +10,8 @@ import com.techfix.app.core.designsystem.FixiThemeMode
 
 class SessionAndTenantSafetyTest {
     @Test
-    fun `appearance restores supported brand and mode preferences`() {
-        FixiBrand.entries.forEach { brand -> assertEquals(brand, FixiBrand.fromPreference(brand.name)) }
+    fun `appearance migrates legacy brands to official identity and restores mode preferences`() {
+        FixiBrand.entries.forEach { brand -> assertEquals(FixiBrand.PETROLEUM, FixiBrand.fromPreference(brand.name)) }
         FixiThemeMode.entries.forEach { mode -> assertEquals(mode, FixiThemeMode.fromPreference(mode.name)) }
         assertEquals(FixiBrand.PETROLEUM, FixiBrand.fromPreference("unknown"))
         assertEquals(FixiThemeMode.SYSTEM, FixiThemeMode.fromPreference(null))

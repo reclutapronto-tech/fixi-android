@@ -61,6 +61,15 @@ class FixiApiWorkflowTest {
 
     @Test
     fun signupLoginCustomerReceptionPersistenceAndShopIsolation() {
+        if (BuildConfig.APPLICATION_ID.endsWith(".productionqa")) {
+            check(androidx.test.platform.app.InstrumentationRegistry.getArguments().getString("allowProduction") == "true")
+        }
+        val initialModel = ViewModelProvider(compose.activity)[FixiViewModel::class.java]
+        compose.waitUntil(60_000) { !initialModel.state.value.busy }
+        if (initialModel.state.value.account != null) {
+            compose.runOnUiThread { initialModel.logout() }
+            compose.waitUntil(30_000) { initialModel.state.value.account == null && !initialModel.state.value.busy }
+        }
         val account = createTemporaryAccount()
         compose.waitUntil(15_000) {
             compose.onAllNodesWithText("Iniciar sesión").fetchSemanticsNodes().isNotEmpty()

@@ -18,11 +18,12 @@ val releaseSigningConfigured = listOf(
     releaseKeyAlias.get(),
     releaseKeyPassword.get(),
 ).all(String::isNotBlank)
+val productionQaEnabled = providers.gradleProperty("FIXI_PRODUCTION_QA").orNull == "true"
 
 android {
     namespace = "com.techfix.app"
     compileSdk = 35
-    testBuildType = "integration"
+    testBuildType = if (productionQaEnabled) "productionQa" else "integration"
 
     // Retain Fixora's reference source in the repository, but compile and ship
     // only the Fixi REST client and its shared Compose design system.
@@ -31,8 +32,8 @@ android {
         applicationId = "mx.serviciosdigitalesmx.fixi"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "4.0.3"
+        versionCode = 5
+        versionName = "4.0.4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("String", "FIXI4V_API_BASE_URL", "\"\"")
@@ -70,6 +71,13 @@ android {
                 "FIXI4V_API_BASE_URL",
                 "\"${providers.gradleProperty("FIXI4V_INTEGRATION_API_BASE_URL").orElse(providers.environmentVariable("FIXI4V_INTEGRATION_API_BASE_URL")).orElse("http://10.0.2.2:8080/api/v1/").get()}\"",
             )
+        }
+        if (productionQaEnabled) create("productionQa") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".productionqa"
+            versionNameSuffix = "-production-qa"
+            matchingFallbacks += listOf("debug")
+            buildConfigField("String", "FIXI4V_API_BASE_URL", "\"https://api-fixi.serviciosdigitalesmx.online/fixi4/api/v1/\"")
         }
         release {
             isMinifyEnabled = false
@@ -128,6 +136,7 @@ tasks.matching { it.name == "preReleaseBuild" }.configureEach {
 androidComponents.onVariants { variant ->
     val buildType = variant.buildType
     val target = when (buildType) {
+        "productionQa" -> "https://api-fixi.serviciosdigitalesmx.online/fixi4/api/v1/"
         "debug" -> providers.gradleProperty("FIXI4V_API_BASE_URL").orElse(providers.environmentVariable("FIXI4V_API_BASE_URL")).orElse("http://10.0.2.2:8080/api/v1/").get()
         "integration" -> providers.gradleProperty("FIXI4V_INTEGRATION_API_BASE_URL").orElse(providers.environmentVariable("FIXI4V_INTEGRATION_API_BASE_URL")).orElse("http://10.0.2.2:8080/api/v1/").get()
         else -> providers.gradleProperty("FIXI4V_PRODUCTION_API_BASE_URL").orElse(providers.environmentVariable("FIXI4V_PRODUCTION_API_BASE_URL")).orElse("https://api-fixi.serviciosdigitalesmx.online/fixi4/api/v1/").get()
@@ -144,7 +153,9 @@ androidComponents.onVariants { variant ->
                 "${variant.name} API URL must be absolute and end in /api/v1/."
             }
             val productionHosts = setOf("fixi-monolith-web.vercel.app", "api-fixi.serviciosdigitalesmx.online")
-            if (buildType != "release") {
+            if (buildType == "productionQa") {
+                require(productionQaEnabled && uri.scheme == "https" && host == "api-fixi.serviciosdigitalesmx.online") { "Production QA requires explicit opt-in and the verified API host." }
+            } else if (buildType != "release") {
                 require(host !in productionHosts) { "Non-production ${variant.name} variant cannot target a production Fixi host." }
                 require(uri.scheme == "https" || (host in setOf("10.0.2.2", "127.0.0.1", "localhost") && buildType in setOf("debug", "integration"))) {
                     "Non-production API URL must use HTTPS unless it targets the local emulator/loopback API."
@@ -160,7 +171,7 @@ androidComponents.onVariants { variant ->
 
 tasks.withType<KotlinCompile>().configureEach {
     when (name) {
-        "compileDebugKotlin", "compileIntegrationKotlin", "compileReleaseKotlin" -> exclude(
+        "compileDebugKotlin", "compileIntegrationKotlin", "compileReleaseKotlin", "compileProductionQaKotlin" -> exclude(
             "com/techfix/app/core/data/**",
             "com/techfix/app/core/navigation/**",
             "com/techfix/app/core/util/**",
@@ -175,7 +186,7 @@ tasks.withType<KotlinCompile>().configureEach {
             "com/techfix/app/domain/**",
             "com/techfix/app/ui/**",
         )
-        "compileIntegrationAndroidTestKotlin" -> exclude(
+        "compileIntegrationAndroidTestKotlin", "compileProductionQaAndroidTestKotlin" -> exclude(
             "com/techfix/app/auth/**",
             "com/techfix/app/data/**",
             "com/techfix/app/domain/**",

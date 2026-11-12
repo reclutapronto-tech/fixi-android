@@ -2,77 +2,65 @@ package com.techfix.app.core.designsystem
 
 import androidx.compose.ui.graphics.Color
 
-// Light palette — exact tokens from the design system in CLAUDE.md.
-val PrimaryLight = Color(0xFF075B67)
-val PrimaryContainerLight = Color(0xFFD5E9EB)
-val AccentLight = Color(0xFFFF7A45)
+/**
+ * FIXI brand: verified against the production landing's home.module.css,
+ * apps/web-public/src/app/home.module.css at deployment commit
+ * fe2f3bececa0f5b1cd901bf5a842c6e4817597ae (2026-11-12 review).
+ *
+ * --brand: #25D2D9, --ink: #0F172A, --muted: #475569,
+ * --line: #E2E8F0; soft background: #F8FAFC; soft turquoise: #ECFCFC.
+ *
+ * Status hues are operational semantics, NOT additional brand identities.
+ */
+val PrimaryLight = Color(0xFF25D2D9)
+val PrimaryContainerLight = Color(0xFFECFCFC)
+val AccentLight = Color(0xFF0F172A)
 val SuccessLight = Color(0xFF22C55E)
 val WarningLight = Color(0xFFF59E0B)
 val ErrorLight = Color(0xFFEF4444)
-val BackgroundLight = Color(0xFFF7F8FA)
+val BackgroundLight = Color(0xFFF8FAFC)
 val SurfaceLight = Color(0xFFFFFFFF)
-val SurfaceVariantLight = Color(0xFFEEF1F5)
-val TextPrimaryLight = Color(0xFF111827)
-val TextSecondaryLight = Color(0xFF6B7280)
-val BorderLight = Color(0xFFE5E7EB)
+val SurfaceVariantLight = Color(0xFFF1F5F9)
+val TextPrimaryLight = Color(0xFF0F172A)
+val TextSecondaryLight = Color(0xFF475569)
+val BorderLight = Color(0xFFE2E8F0)
 
-// Dark palette — separately tuned for contrast and depth, not an inversion.
-val PrimaryDark = Color(0xFF79C7D0)
-val PrimaryContainerDark = Color(0xFF17454C)
-val AccentDark = Color(0xFFFF9466)
+// Dark mode: keep the *same* corporate cyan, adapt its containers/neutral surfaces
+// for legibility. Container/night surfaces are accessibility adaptations, not
+// claims that those exact dark-mode values appear in the landing's CSS.
+val PrimaryDark = Color(0xFF25D2D9)
+val PrimaryContainerDark = Color(0xFF113B43)
+val AccentDark = Color(0xFFCBD5E1)
 val SuccessDark = Color(0xFF34D399)
 val WarningDark = Color(0xFFFBBF24)
 val ErrorDark = Color(0xFFF87171)
-val BackgroundDark = Color(0xFF0F1115)
-val SurfaceDark = Color(0xFF1A1D24)
-val SurfaceVariantDark = Color(0xFF23262E)
-val TextPrimaryDark = Color(0xFFF3F4F6)
-val TextSecondaryDark = Color(0xFF9CA3AF)
-val BorderDark = Color(0xFF2A2E37)
+val BackgroundDark = Color(0xFF0B1220)
+val SurfaceDark = Color(0xFF111B2C)
+val SurfaceVariantDark = Color(0xFF1E293B)
+val TextPrimaryDark = Color(0xFFF8FAFC)
+val TextSecondaryDark = Color(0xFFCBD5E1)
+val BorderDark = Color(0xFF334155)
 
-// Foreground colors paired with the tokens above. Not separate tokens in the
-// spec, derived here so text on a colored surface always has a defined color.
-val OnPrimaryLight = Color(0xFFFFFFFF)
-val OnPrimaryContainerLight = Color(0xFF082F35)
-val OnAccentLight = Color(0xFF3B1200)
+// Landing CTA pairs #25D2D9 with #0F172A (dark ink on cyan).
+val OnPrimaryLight = Color(0xFF0F172A)
+// Brand-colored labels/icons on white use an accessible darker shade.
+// The official #25D2D9 is retained for filled CTAs and active backgrounds.
+val PrimaryOnSurfaceLight = Color(0xFF096A70)
+val PrimaryOnSurfaceDark = Color(0xFF25D2D9)
+val OnPrimaryContainerLight = Color(0xFF0F172A)
+val OnAccentLight = Color(0xFFFFFFFF)
 
-/**
- * Status chips in light mode carry dark ink, not white. The success, warning
- * and error tokens are all bright mid-tones — white on #22C55E is about
- * 2.3:1 and on #F59E0B about 2.1:1, which is not readable at the 13sp label
- * size the chips use. Each of these is a very dark tint of its own hue, so
- * the chip still reads as green/amber/red rather than turning neutral, and
- * each clears 4.5:1 against its container.
- */
+// Bright status backgrounds require dark ink for accessible labels.
 val OnSuccessLight = Color(0xFF06301B)
 val OnWarningLight = Color(0xFF3B2606)
 val OnErrorLight = Color(0xFF3A0505)
 
-val OnPrimaryDark = Color(0xFF00363E)
-val OnPrimaryContainerDark = Color(0xFFBDECF0)
-val OnAccentDark = Color(0xFF3B1200)
+val OnPrimaryDark = Color(0xFF0F172A)
+val OnPrimaryContainerDark = Color(0xFFECFCFC)
+val OnAccentDark = Color(0xFF0F172A)
+val OnStatusDark = Color(0xFF0F172A)
 
-/**
- * Dark mode already gets this right with one value: the dark-mode status
- * colors are lighter and more saturated, so the near-black background token
- * sits on all three of them at better than 6:1.
- */
-val OnStatusDark = Color(0xFF0F1115)
-
-/**
- * The status colors again, but as *text and small icons drawn on a surface*
- * rather than as a filled container.
- *
- * The palette's success/warning/accent are bright mid-tones chosen to be read
- * as fills. Used as ink on the light surface they land around 2:1 — amber on
- * white is the worst of them — which is not legible at the 13sp label size
- * these appear at. Each light value below is a darker step of the same hue,
- * so the meaning still reads (green = fine, amber = attention, orange =
- * action) while clearing 4.5:1 on both Surface and Background.
- *
- * Dark mode needs no second value: the dark palette's status colors are
- * already light against the near-black surfaces, at better than 9:1.
- */
+// Status color as text/ink on a light surface (not as a fill).
 val SuccessOnSurfaceLight = Color(0xFF15803D)
 val WarningOnSurfaceLight = Color(0xFF92400E)
-val AccentOnSurfaceLight = Color(0xFFC2410C)
+val AccentOnSurfaceLight = Color(0xFF0F172A)

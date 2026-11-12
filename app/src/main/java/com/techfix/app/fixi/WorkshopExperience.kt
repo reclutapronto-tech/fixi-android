@@ -1,5 +1,7 @@
 package com.techfix.app.fixi
 
+import com.techfix.app.core.designsystem.FixoraTheme
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -47,7 +49,7 @@ internal fun WorkshopLogin(state: FixiUiState, model: FixiViewModel) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.primaryContainer) {
-                Icon(Icons.Rounded.Build, null, Modifier.padding(20.dp).size(36.dp), tint = MaterialTheme.colorScheme.primary)
+                Icon(Icons.Rounded.Build, null, Modifier.padding(20.dp).size(36.dp), tint = FixoraTheme.primaryOnSurface)
             }
             Text("Fixi 4V", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
             Text("Tu taller, contigo", style = MaterialTheme.typography.titleLarge)
@@ -113,7 +115,7 @@ private fun ReceptionProgress(step: Int) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("Paso ${step + 1} de 3", style = MaterialTheme.typography.labelLarge)
-            Text(labels[step.coerceIn(0, 2)], style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            Text(labels[step.coerceIn(0, 2)], style = MaterialTheme.typography.labelLarge, color = FixoraTheme.primaryOnSurface)
         }
         LinearProgressIndicator(progress = { (step + 1) / 3f }, modifier = Modifier.fillMaxWidth())
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -196,7 +198,7 @@ internal fun WorkshopOverview(state: FixiUiState, model: FixiViewModel) {
                 OutlinedCard(Modifier.fillMaxWidth(), colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                     Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.large) {
-                            Icon(Icons.Rounded.Build, null, Modifier.padding(16.dp).size(24.dp), tint = MaterialTheme.colorScheme.primary)
+                            Icon(Icons.Rounded.Build, null, Modifier.padding(16.dp).size(24.dp), tint = FixoraTheme.primaryOnSurface)
                         }
                         Text("Sin órdenes abiertas", style = MaterialTheme.typography.titleSmall)
                         Text("No hay órdenes abiertas para esta sucursal.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
@@ -340,7 +342,7 @@ internal fun WorkshopReception(state: FixiUiState, model: FixiViewModel) {
                 else -> {
                     item { Text("Confirma la recepción", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
                     item { Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("Cliente", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                        Text("Cliente", style = MaterialTheme.typography.labelLarge, color = FixoraTheme.primaryOnSurface)
                         Text(state.customers.firstOrNull { it.id == state.receiveCustomerId }?.fullName ?: "Cliente seleccionado", style = MaterialTheme.typography.titleMedium)
                         HorizontalDivider()
                         Text("${state.receiveBrand} ${state.receiveModel}", style = MaterialTheme.typography.titleLarge)
@@ -349,7 +351,7 @@ internal fun WorkshopReception(state: FixiUiState, model: FixiViewModel) {
                         Text("Enciende: ${when (state.receivePowersOn) { true -> "Sí"; false -> "No"; null -> "Sin revisar" }}")
                     } } }
                     if (state.receiveDeviceOutcomeUncertain) item { WorkshopError("Se interrumpió la respuesta al registrar el equipo. Verifica en Fixi Web si se creó antes de continuar; no se reenviará automáticamente.") }
-                    if (state.receiveCreatedDeviceId != null) item { Text("El equipo ya está registrado. Se recuperará la misma recepción.", color = MaterialTheme.colorScheme.primary) }
+                    if (state.receiveCreatedDeviceId != null) item { Text("El equipo ya está registrado. Se recuperará la misma recepción.", color = FixoraTheme.primaryOnSurface) }
                     item { Button(onClick = { focus.clearFocus(); model.submitReception() }, enabled = !state.busy && !state.receiveDeviceOutcomeUncertain && state.receiveCustomerId != null, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("receive_order_submit")) { Text(if (state.busy) "Guardando…" else "Crear orden y registrar recepción") } }
                 }
             }

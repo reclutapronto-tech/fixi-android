@@ -46,6 +46,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import com.techfix.app.core.designsystem.FixoraTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -70,7 +71,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.techfix.app.core.designsystem.FixiBrand
 import com.techfix.app.core.designsystem.FixiThemeMode
 import com.techfix.app.core.designsystem.LocalFixiAppearance
 import com.techfix.app.core.designsystem.FixiSize
@@ -160,7 +160,7 @@ private fun MoreScreen(state: FixiUiState, model: FixiViewModel) {
                                     Text("${item.sku}${item.category?.let { " · $it" } ?: ""}", style = MaterialTheme.typography.bodySmall)
                                     Text(if (item.trackStock) "Disponible: ${item.available}" else "Sin control de existencias", style = MaterialTheme.typography.labelSmall)
                                 }
-                                Text(item.salePrice?.let { "${item.currency ?: state.posCurrency} $it" } ?: "Sin precio", color = if (item.salePrice == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+                                Text(item.salePrice?.let { "${item.currency ?: state.posCurrency} $it" } ?: "Sin precio", color = if (item.salePrice == null) MaterialTheme.colorScheme.error else FixoraTheme.primaryOnSurface)
                             }
                         }
                     }
@@ -559,7 +559,7 @@ private fun InventoryScreen(state: FixiUiState, model: FixiViewModel) {
                             item.location?.let { Text(it, style = MaterialTheme.typography.labelSmall) }
                         }
                         Column(horizontalAlignment = Alignment.End) {
-                            Text(item.availableQuantity.toString(), style = MaterialTheme.typography.headlineSmall, color = if (item.isLowStock) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+                            Text(item.availableQuantity.toString(), style = MaterialTheme.typography.headlineSmall, color = if (item.isLowStock) MaterialTheme.colorScheme.error else FixoraTheme.primaryOnSurface)
                             Text(if (item.isLowStock) "Stock bajo" else "Disponible", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             if (item.reservedQuantity > 0) Text("${item.reservedQuantity} reservadas", style = MaterialTheme.typography.labelSmall)
                             if ("inventory.manage" in state.account?.permissions.orEmpty()) OutlinedButton(onClick = { model.openInventoryItem(item) }, enabled = !state.busy) { Text("Movimientos / ajuste") }
@@ -631,7 +631,7 @@ private fun NotificationsScreen(state: FixiUiState, model: FixiViewModel) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(notification.title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                            Text(notification.status, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+                            Text(notification.status, color = FixoraTheme.primaryOnSurface, style = MaterialTheme.typography.labelMedium)
                         }
                         Text("${notification.channel} · ${notification.recipient}", style = MaterialTheme.typography.bodySmall)
                         Text(notification.body, style = MaterialTheme.typography.bodyMedium)
@@ -672,12 +672,8 @@ private fun WorkshopSettingsScreen(state: FixiUiState, model: FixiViewModel) {
                                 FilterChip(selected = appearance.mode == option, onClick = { appearance.onModeChange(option) }, label = { Text(option.label) })
                             }
                         }
-                        Text("Identidad", style = MaterialTheme.typography.labelLarge)
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            FixiBrand.entries.forEach { option ->
-                                FilterChip(selected = appearance.brand == option, onClick = { appearance.onBrandChange(option) }, label = { Text(option.label) })
-                            }
-                        }
+                        Text("Identidad visual: FIXI oficial", style = MaterialTheme.typography.labelLarge)
+                        Text("Colores unificados con la landing. El tema claro u oscuro no cambia la marca.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -738,7 +734,7 @@ internal fun FixiBottomBar(current: FixiSection, onSelect: (FixiSection) -> Unit
                     onClick = { onSelect(section) },
                     icon = { Icon(icon, contentDescription = section.label) },
                     label = { Text(compactLabel, maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelSmall) },
-                    colors = androidx.compose.material3.NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primaryContainer, selectedIconColor = MaterialTheme.colorScheme.primary, selectedTextColor = MaterialTheme.colorScheme.primary),
+                    colors = androidx.compose.material3.NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primaryContainer, selectedIconColor = FixoraTheme.primaryOnSurface, selectedTextColor = FixoraTheme.primaryOnSurface),
                     modifier = Modifier.testTag("nav_${section.name.lowercase()}")
                 )
             }
@@ -747,7 +743,7 @@ internal fun FixiBottomBar(current: FixiSection, onSelect: (FixiSection) -> Unit
                 onClick = { moreExpanded = true },
                 icon = { Icon(Icons.Rounded.MoreHoriz, contentDescription = "Más opciones") },
                 label = { Text("Más", maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelSmall) },
-                colors = androidx.compose.material3.NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primaryContainer, selectedIconColor = MaterialTheme.colorScheme.primary, selectedTextColor = MaterialTheme.colorScheme.primary),
+                colors = androidx.compose.material3.NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primaryContainer, selectedIconColor = FixoraTheme.primaryOnSurface, selectedTextColor = FixoraTheme.primaryOnSurface),
                 modifier = Modifier.testTag("nav_more"),
             )
         }
@@ -844,7 +840,7 @@ private fun OrderDetail(state: FixiUiState, model: FixiViewModel) {
     }
     Scaffold(topBar = {
         Column {
-            TopAppBar(title = { Column { Text(order.code); Text(order.statusLabel, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) } }, navigationIcon = { IconButton(onClick = model::closeOrder) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Volver") } })
+            TopAppBar(title = { Column { Text(order.code); Text(order.statusLabel, style = MaterialTheme.typography.labelLarge, color = FixoraTheme.primaryOnSurface) } }, navigationIcon = { IconButton(onClick = model::closeOrder) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Volver") } })
             Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     listOf("Resumen", "Trabajo", "Cobros").forEachIndexed { index, title ->
@@ -866,7 +862,7 @@ private fun OrderDetail(state: FixiUiState, model: FixiViewModel) {
             item {
                 Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
                     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(order.statusLabel, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                        Text(order.statusLabel, style = MaterialTheme.typography.labelLarge, color = FixoraTheme.primaryOnSurface)
                         Text(order.deviceLabel, style = MaterialTheme.typography.headlineSmall)
                         Text(order.issueDescription, style = MaterialTheme.typography.bodyLarge)
                         androidx.compose.material3.HorizontalDivider()
@@ -1082,7 +1078,7 @@ private fun OrderDetail(state: FixiUiState, model: FixiViewModel) {
                         state.orderPayments.forEach { payment ->
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 Text("${payment.type} · ${payment.currency} ${payment.amount} · ${payment.method}${payment.reference?.let { " · $it" } ?: ""}", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                                if (payment.type == "Payment") Text("Recibo", Modifier.clickable { model.shareOrderDocument("payment", paymentId = payment.id) }.padding(8.dp), color = MaterialTheme.colorScheme.primary)
+                                if (payment.type == "Payment") Text("Recibo", Modifier.clickable { model.shareOrderDocument("payment", paymentId = payment.id) }.padding(8.dp), color = FixoraTheme.primaryOnSurface)
                             }
                         }
                         if ("sales" in state.account?.permissions.orEmpty() && (f?.balanceDue ?: 0.0) > 0) {

@@ -42,6 +42,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import com.techfix.app.core.designsystem.FixoraTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -214,11 +215,11 @@ private fun ParityModuleList(
                     Modifier.fillMaxWidth().padding(16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Icon(parityModuleIcon(module), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Icon(parityModuleIcon(module), contentDescription = null, tint = FixoraTheme.primaryOnSurface)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(module.label, style = MaterialTheme.typography.titleMedium)
                         Text(module.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("$count funciones", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                        Text("$count funciones", style = MaterialTheme.typography.labelMedium, color = FixoraTheme.primaryOnSurface)
                     }
                 }
             }
@@ -265,7 +266,7 @@ private fun ParityOperationList(
                         Text(
                             operation.method.name,
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = FixoraTheme.primaryOnSurface,
                         )
                     }
                     Text(operation.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -326,7 +327,7 @@ private fun ParityOperationScreen(
 
         parity.message?.let { message ->
             item {
-                Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                Text(message, style = MaterialTheme.typography.bodyMedium, color = FixoraTheme.primaryOnSurface)
             }
         }
 

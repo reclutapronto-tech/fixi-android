@@ -8,12 +8,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
+/**
+ * Preserved preference keys for compatibility with callers outside this
+ * UI-only ZIP. All keys resolve to the FIXI official palette; no alternative
+ * branding is offered. A full-repository migration can remove legacy keys.
+ */
 enum class FixiBrand(val label: String) {
-    PETROLEUM("Azul petróleo"), VERMILION("Bermellón"), COPPER("Cobrizo");
+    PETROLEUM("FIXI oficial"),
+    @Deprecated("FIXI uses one corporate identity") VERMILION("FIXI oficial"),
+    @Deprecated("FIXI uses one corporate identity") COPPER("FIXI oficial");
 
     companion object {
-        fun fromPreference(value: String?): FixiBrand = entries.firstOrNull { it.name == value } ?: PETROLEUM
+        @Suppress("UNUSED_PARAMETER")
+        fun fromPreference(value: String?): FixiBrand = PETROLEUM
     }
 }
 
@@ -65,6 +74,10 @@ private val DarkExtendedColors = ExtendedColors(
 )
 
 object FixoraTheme {
+    val primaryOnSurface: Color
+        @Composable
+        get() = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) PrimaryOnSurfaceDark else PrimaryOnSurfaceLight
+
     val extendedColors: ExtendedColors
         @Composable
         get() = LocalExtendedColors.current
@@ -72,31 +85,33 @@ object FixoraTheme {
 
 private data class BrandPair(val light: Color, val lightContainer: Color, val dark: Color, val darkContainer: Color)
 
-private fun FixiBrand.colors() = when (this) {
-    FixiBrand.PETROLEUM -> BrandPair(Color(0xFF075B67), Color(0xFFD5E9EB), Color(0xFF79C7D0), Color(0xFF17454C))
-    FixiBrand.VERMILION -> BrandPair(Color(0xFFAE3F32), Color(0xFFF8DED8), Color(0xFFFF9A88), Color(0xFF5A241D))
-    FixiBrand.COPPER -> BrandPair(Color(0xFF8C501E), Color(0xFFF3E1D0), Color(0xFFE9AA70), Color(0xFF50331F))
-}
+// The brand parameter remains for backwards source compatibility with the
+// host app. Every legacy preference now uses these same verified FIXI tokens.
+private val OfficialBrand = BrandPair(PrimaryLight, PrimaryContainerLight, PrimaryDark, PrimaryContainerDark)
 
 @Composable
+@Suppress("UNUSED_PARAMETER")
 fun FixoraTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     brand: FixiBrand = FixiBrand.PETROLEUM,
     appearance: FixiAppearanceController = LocalFixiAppearance.current,
     content: @Composable () -> Unit,
 ) {
-    val brandColors = brand.colors()
+    val brandColors = OfficialBrand
     val colorScheme = if (darkTheme) {
         darkColorScheme(
             primary = brandColors.dark,
-            onPrimary = Color(0xFF102124),
+            onPrimary = OnPrimaryDark,
             primaryContainer = brandColors.darkContainer,
-            onPrimaryContainer = Color(0xFFF1FAFA),
+            onPrimaryContainer = OnPrimaryContainerDark,
             secondary = AccentDark,
             onSecondary = OnAccentDark,
             secondaryContainer = brandColors.darkContainer,
-            onSecondaryContainer = Color(0xFFF1FAFA),
+            onSecondaryContainer = OnPrimaryContainerDark,
             tertiary = SuccessDark,
+            onTertiary = OnStatusDark,
+            tertiaryContainer = Color(0xFF123D32),
+            onTertiaryContainer = Color(0xFFBEF7DE),
             background = BackgroundDark,
             onBackground = TextPrimaryDark,
             surface = SurfaceDark,
@@ -113,18 +128,23 @@ fun FixoraTheme(
             outlineVariant = BorderDark,
             error = ErrorDark,
             onError = OnStatusDark,
+            errorContainer = Color(0xFF52232D),
+            onErrorContainer = Color(0xFFFFDDE1),
         )
     } else {
         lightColorScheme(
             primary = brandColors.light,
-            onPrimary = Color.White,
+            onPrimary = OnPrimaryLight,
             primaryContainer = brandColors.lightContainer,
-            onPrimaryContainer = Color(0xFF172528),
+            onPrimaryContainer = OnPrimaryContainerLight,
             secondary = AccentLight,
             onSecondary = OnAccentLight,
             secondaryContainer = brandColors.lightContainer,
-            onSecondaryContainer = Color(0xFF172528),
+            onSecondaryContainer = OnPrimaryContainerLight,
             tertiary = SuccessLight,
+            onTertiary = OnSuccessLight,
+            tertiaryContainer = Color(0xFFEAFBF1),
+            onTertiaryContainer = Color(0xFF06301B),
             background = BackgroundLight,
             onBackground = TextPrimaryLight,
             surface = SurfaceLight,
@@ -141,6 +161,8 @@ fun FixoraTheme(
             outlineVariant = BorderLight,
             error = ErrorLight,
             onError = OnErrorLight,
+            errorContainer = Color(0xFFFFE8E8),
+            onErrorContainer = Color(0xFF7F1D1D),
         )
     }
     CompositionLocalProvider(

@@ -12,6 +12,7 @@ import okhttp3.Authenticator
 import okhttp3.Cookie
 import okhttp3.CookieJar
 import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Response
@@ -118,10 +119,11 @@ class FixiSessionStore(context: Context) {
     }
 }
 
-private class SecureRefreshCookieJar(private val store: FixiSessionStore) : CookieJar {
+private class SecureRefreshCookieJar(private val store: FixiSessionStore, private val apiBase: HttpUrl) : CookieJar {
     @Volatile private var cookie: Cookie? = null
     override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
-        val accepted = cookies.lastOrNull { it.name == FixiSessionStore.COOKIE_KEY && it.matches(url) }
+        val accepted = cookies.map { scopedRefreshCookie(it, url, apiBase) }
+            .lastOrNull { it.name == FixiSessionStore.COOKIE_KEY && it.matches(url) }
         if (accepted != null) {
             cookie = accepted
             store.saveRefreshCookie(accepted.toString())
@@ -140,7 +142,7 @@ private class SecureRefreshCookieJar(private val store: FixiSessionStore) : Cook
 
 class FixiClient(context: Context, baseUrl: String) {
     val session = FixiSessionStore(context.applicationContext)
-    private val cookieJar = SecureRefreshCookieJar(session)
+    private val cookieJar = SecureRefreshCookieJar(session, baseUrl.toHttpUrl())
     private val mediaType = "application/json; charset=utf-8".toMediaType()
 
     private fun bareClient() = OkHttpClient.Builder()
