@@ -411,7 +411,7 @@ private fun CustomersScreen(state: FixiUiState, model: FixiViewModel) {
             if (state.busy && state.customers.isEmpty()) item { CircularProgressIndicator(Modifier.padding(20.dp)) }
             else if (state.customers.isEmpty()) item { Text("No se encontraron clientes en esta sucursal.", modifier = Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             else items(state.customers, key = { it.id }) { customer ->
-                Card(Modifier.fillMaxWidth().clickable { model.openCustomer(customer.id) }) {
+                Card(Modifier.fillMaxWidth().testTag("customer_row_${customer.id}").clickable { model.openCustomer(customer.id) }) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(customer.fullName, style = MaterialTheme.typography.titleMedium)
                         Text(customer.phone, style = MaterialTheme.typography.bodyMedium)
