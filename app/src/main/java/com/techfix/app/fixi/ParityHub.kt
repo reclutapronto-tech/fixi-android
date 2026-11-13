@@ -1,5 +1,7 @@
 package com.techfix.app.fixi
 
+import com.techfix.app.core.designsystem.FixiV5OutlinedButton as OutlinedButton
+
 import com.techfix.app.core.designsystem.FixiV5PageIntro
 import com.techfix.app.core.designsystem.FixiV5TopTitle
 import android.content.Intent
@@ -45,7 +47,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.techfix.app.core.designsystem.FixoraTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch

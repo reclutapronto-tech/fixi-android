@@ -17,7 +17,7 @@ object FixiSize {
     val minimumTouchTarget = 48.dp
     val icon = 24.dp
     val compactHeader = 56.dp
-    val orderCardMinimum = 84.dp
+    val orderCardMinimum = 68.dp
 }
 
 object FixiMotion {
@@ -27,14 +27,14 @@ object FixiMotion {
 /** 18dp cards, 8dp inputs/buttons, 24dp bottom sheets and dialogs. */
 object FixoraRadius {
     val input = 8.dp
-    val card = 18.dp
-    val sheet = 24.dp
+    val card = 12.dp
+    val sheet = 20.dp
 }
 
 val FixoraShapes = Shapes(
     extraSmall = RoundedCornerShape(FixoraRadius.input),
     small = RoundedCornerShape(FixoraRadius.input),
     medium = RoundedCornerShape(FixoraRadius.card),
-    large = RoundedCornerShape(FixoraRadius.sheet),
+    large = RoundedCornerShape(FixoraRadius.card),
     extraLarge = RoundedCornerShape(FixoraRadius.sheet),
 )

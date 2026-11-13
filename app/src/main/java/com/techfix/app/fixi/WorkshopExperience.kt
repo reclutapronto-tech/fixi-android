@@ -1,5 +1,7 @@
 package com.techfix.app.fixi
 
+import com.techfix.app.core.designsystem.FixiV5OutlinedButton as OutlinedButton
+
 import com.techfix.app.core.designsystem.FixiV5TopTitle
 import com.techfix.app.core.designsystem.FixiV5Empty
 import com.techfix.app.core.designsystem.FixiV5Metric
@@ -101,31 +103,34 @@ private fun ActionMetric(title: String, value: String, onClick: () -> Unit, modi
 @Composable
 private fun ReceptionProgress(step: Int) {
     val labels = listOf("Cliente", "Equipo", "Confirmar")
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("RECEPCIÓN · PASO ${step + 1}/3", style = MaterialTheme.typography.labelLarge,
-                color = FixoraTheme.primaryOnSurface, fontWeight = FontWeight.Bold)
-            Text(labels[step.coerceIn(0,2)], style = MaterialTheme.typography.titleSmall)
-        }
-        LinearProgressIndicator(progress = { (step + 1) / 3f }, modifier = Modifier.fillMaxWidth())
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            labels.forEachIndexed { index, label ->
-                Surface(modifier = Modifier.weight(1f),
-                    shape = MaterialTheme.shapes.medium,
-                    color = if (index <= step) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-                    border = androidx.compose.foundation.BorderStroke(1.dp,
-                        if (index == step) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant)) {
-                    Column(Modifier.padding(vertical = 12.dp, horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(5.dp)) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        labels.forEachIndexed { index, label ->
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Surface(shape = androidx.compose.foundation.shape.CircleShape,
+                    color = if (index <= step) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant) {
+                    Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) {
                         Text(if (index < step) "✓" else "${index + 1}", fontWeight = FontWeight.Bold,
-                            color = if (index <= step) FixoraTheme.primaryOnSurface else MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(label, style = MaterialTheme.typography.labelSmall,
-                            color = if (index <= step) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1)
+                            color = if (index <= step) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
+                Text(label, style = MaterialTheme.typography.labelSmall)
             }
+            if (index < 2) HorizontalDivider(Modifier.width(32.dp), color = MaterialTheme.colorScheme.outlineVariant)
         }
+    }
+}
+
+@Composable
+private fun DashboardAction(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector,
+    modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    Column(modifier.heightIn(min = 64.dp).clickable(enabled = enabled, onClick = onClick).padding(4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.primaryContainer) {
+            Icon(icon, null, Modifier.padding(10.dp).size(20.dp), tint = FixoraTheme.primaryOnSurface)
+        }
+        Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 2,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
 
@@ -150,57 +155,66 @@ internal fun WorkshopOverview(state: FixiUiState, model: FixiViewModel) {
             IconButton(onClick = model::loadWorkspace) { Icon(Icons.Rounded.Refresh, "Actualizar") }
         })
     }) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding).testTag("dashboard_list"), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            item { FixiV5PageIntro("OPERACIÓN DEL TALLER", "Hola, ${account.user.displayName.substringBefore(' ')}",
-                account.user.shopName ?: "Todas tus reparaciones bajo control") }
-            if ("orders.manage" in account.permissions) item {
-                Card(onClick = { model.startReception() }, enabled = !state.busy,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
-                    shape = MaterialTheme.shapes.extraLarge,
-                    modifier = Modifier.fillMaxWidth().testTag("dashboard_reception_cta")) {
-                    Row(Modifier.fillMaxWidth().padding(20.dp), horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("ACCIÓN PRINCIPAL", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimary)
-                            Text("Recibir equipo", style = MaterialTheme.typography.headlineSmall,
-                                color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
-                            Text("Inicia una nueva orden", style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onPrimary)
-                        }
-                        Icon(Icons.Rounded.AddCircle, "Recibir equipo", Modifier.size(36.dp), tint = MaterialTheme.colorScheme.onPrimary)
-                    }
-                }
+        LazyColumn(Modifier.fillMaxSize().padding(padding).testTag("dashboard_list"),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            item {
+                Text("Hola, ${account.user.displayName.substringBefore(' ')}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(account.user.shopName ?: "Mi taller", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            item { FixiV5SectionTitle("Indicadores", "Actualizados desde tu taller") }
             state.error?.let { item { WorkshopError(it) } }
             if (state.busy) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
             state.summary?.let { summary ->
-                item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ActionMetric("Órdenes abiertas", (if (account.user.role == "Tech") summary.myOpenOrders else summary.openOrders).toString(), { model.selectSection(FixiSection.Orders) }, Modifier.weight(1f))
-                    ActionMetric("Listas", summary.readyOrders.toString(), { model.openOrderBoard() }, Modifier.weight(1f))
+                item {
+                    Card(onClick = { model.selectSection(FixiSection.Orders) },
+                        colors = CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.Color(0xFF075B67)),
+                        modifier = Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Icon(Icons.Rounded.Build, null, Modifier.size(30.dp), tint = androidx.compose.ui.graphics.Color.White)
+                            Column(Modifier.weight(1f)) {
+                                Text("Órdenes abiertas", style = MaterialTheme.typography.labelMedium, color = androidx.compose.ui.graphics.Color.White)
+                                Text((if (account.user.role == "Tech") summary.myOpenOrders else summary.openOrders).toString(),
+                                    style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, color = androidx.compose.ui.graphics.Color.White)
+                            }
+                            Icon(Icons.Rounded.ChevronRight, null, tint = androidx.compose.ui.graphics.Color.White)
+                        }
+                    }
+                }
+                item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ActionMetric("Listas", summary.readyOrders.toString(), model::openOrderBoard, Modifier.weight(1f))
+                    ActionMetric("Atrasadas", summary.overdueOrders.toString(), model::openOrderBoard, Modifier.weight(1f))
                 } }
-                item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ActionMetric("Atrasadas", summary.overdueOrders.toString(), { model.openOrderBoard() }, Modifier.weight(1f))
+                item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ActionMetric("Stock bajo", summary.lowStockItems.toString(), { model.selectSection(FixiSection.Inventory) }, Modifier.weight(1f))
+                    ActionMetric("Cotizaciones pendientes", summary.quotesPendingDecision.toString(), model::openOrderBoard, Modifier.weight(1f))
                 } }
                 if ("reports" in account.permissions) summary.today?.let { today ->
-                    item { FixiV5SectionTitle("Ingresos de hoy", "Por moneda") }
                     items(today.byCurrency) { amount ->
-                        ActionMetric(amount.currency, workshopMoney(amount.amount, amount.currency), model::openReports, Modifier.fillMaxWidth())
+                        Card(onClick = model::openReports, modifier = Modifier.fillMaxWidth()) {
+                            Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Icon(Icons.Rounded.Payments, null, tint = FixoraTheme.primaryOnSurface)
+                                Column { Text("Ingresos de hoy · ${amount.currency}", style = MaterialTheme.typography.labelSmall)
+                                    Text(workshopMoney(amount.amount, amount.currency), fontWeight = FontWeight.Bold) }
+                            }
+                        }
                     }
                 }
             }
-            item { FixiV5SectionTitle("Trabajo activo", "Órdenes que necesitan seguimiento", "Ver todas") { model.selectSection(FixiSection.Orders) } }
-            if (!state.busy && state.orders.isEmpty()) item {
-                FixiV5Empty("Sin órdenes abiertas", "Las nuevas reparaciones aparecerán aquí.", modifier = Modifier.testTag("dashboard_empty_orders"),
-                    actionLabel = if ("orders.manage" in account.permissions) "Recibir equipo" else null,
-                    onAction = if ("orders.manage" in account.permissions) ({ model.startReception() }) else null)
-            }
-            items(state.orders.take(5), key = { it.id }) { order -> OrderCard(order) { model.openOrder(order.id) } }
-            if ("sales" in account.permissions) item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = model::openPos, modifier = Modifier.weight(1f)) { Text("Nueva venta") }
-                OutlinedButton(onClick = model::openCashRegister, modifier = Modifier.weight(1f)) { Text("Caja y cierre") }
+            item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if ("orders.manage" in account.permissions) DashboardAction("Recibir equipo", Icons.Rounded.Add,
+                    Modifier.weight(1f).testTag("dashboard_reception_cta"), !state.busy) { model.startReception() }
+                if ("sales" in account.permissions) DashboardAction("Nueva venta", Icons.Rounded.ShoppingCart, Modifier.weight(1f), !state.busy, model::openPos)
+                DashboardAction("Clientes", Icons.Rounded.People, Modifier.weight(1f), !state.busy) { model.selectSection(FixiSection.Customers) }
+                DashboardAction("Catálogo", Icons.Rounded.Inventory2, Modifier.weight(1f), !state.busy) { model.selectSection(FixiSection.Catalogs) }
             } }
+            item { FixiV5SectionTitle("Trabajo activo", actionLabel = "Ver todas", onAction = { model.selectSection(FixiSection.Orders) }) }
+            if (!state.busy && state.orders.isEmpty()) item {
+                FixiV5Empty("Sin órdenes abiertas", "Las nuevas reparaciones aparecerán aquí.", modifier = Modifier.testTag("dashboard_empty_orders"))
+            }
+            items(state.orders.take(3), key = { it.id }) { order -> OrderCard(order) { model.openOrder(order.id) } }
+            if ("sales" in account.permissions) item { OutlinedButton(onClick = model::openCashRegister, modifier = Modifier.fillMaxWidth()) { Text("Caja y cierre") } }
         }
     }
 }
@@ -217,8 +231,6 @@ internal fun WorkshopOrders(state: FixiUiState, model: FixiViewModel) {
             IconButton(onClick = { if (state.showOrderBoard) model.loadOrderBoard() else model.searchOrders() }) { Icon(Icons.Rounded.Refresh, "Actualizar") }
         }) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            FixiV5PageIntro("REPARACIONES", "Órdenes del taller", "Consulta por estado, cliente y equipo",
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
                 SegmentedButton(selected = !state.showOrderBoard, onClick = {
                     if (state.showOrderBoard) model.toggleOrderBoard()
@@ -234,9 +246,9 @@ internal fun WorkshopOrders(state: FixiUiState, model: FixiViewModel) {
             state.error?.let { WorkshopError(it) }
             if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             if (state.showOrderBoard) {
-                if (state.orderBoard != null) LazyRow(Modifier.weight(1f), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 88.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                if (state.orderBoard != null) LazyRow(Modifier.weight(1f), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 88.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(state.orderBoard.columns, key = { it.status }) { column ->
-                        Column(Modifier.width(296.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(Modifier.width(158.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.large) {
                                 Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text(column.label, style = MaterialTheme.typography.titleMedium)
@@ -283,8 +295,7 @@ internal fun WorkshopReception(state: FixiUiState, model: FixiViewModel) {
     Scaffold(topBar = { TopAppBar(title = { Text("Nueva recepción") }, navigationIcon = {
         IconButton(onClick = model::receptionBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Cancelar") }
     }) }) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding).imePadding().testTag("reception_form_list"), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            item { FixiV5PageIntro("NUEVA ORDEN", "Recibir equipo", "Captura los datos en tres pasos") }
+        LazyColumn(Modifier.fillMaxSize().padding(padding).imePadding().testTag("reception_form_list"), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item { ReceptionProgress(step) }
             state.error?.let { item { WorkshopError(it) } }
             if (state.busy) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
@@ -297,7 +308,7 @@ internal fun WorkshopReception(state: FixiUiState, model: FixiViewModel) {
                     item { OutlinedTextField(state.receptionCustomerQuery, model::searchReceptionCustomers, label = { Text("Buscar cliente o teléfono") }, singleLine = true, modifier = Modifier.fillMaxWidth(), leadingIcon = { Icon(Icons.Rounded.Search, null) }) }
                     item { OutlinedButton(onClick = model::toggleReceptionCustomerEditor, enabled = !state.busy && state.receiveCreatedDeviceId == null, modifier = Modifier.fillMaxWidth()) { Text(if (state.receptionCustomerEditor) "Cerrar nuevo cliente" else "Registrar nuevo cliente") } }
                     if (state.receptionCustomerEditor) item {
-                        Card { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Card { Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("Nuevo cliente", style = MaterialTheme.typography.titleMedium)
                             OutlinedTextField(state.customerName, model::onCustomerName, label = { Text("Nombre completo") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                             OutlinedTextField(state.customerPhone, model::onCustomerPhone, label = { Text("Teléfono (mínimo 6 caracteres)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.fillMaxWidth())

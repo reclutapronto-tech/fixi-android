@@ -1,5 +1,7 @@
 package com.techfix.app.fixi
 
+import com.techfix.app.core.designsystem.FixiV5OutlinedButton as OutlinedButton
+
 import com.techfix.app.core.designsystem.FixiV5ActionCard
 import com.techfix.app.core.designsystem.FixiV5Empty
 import com.techfix.app.core.designsystem.FixiV5Metric
@@ -55,7 +57,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.techfix.app.core.designsystem.FixoraTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -78,6 +79,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.ui.unit.sp
 import com.techfix.app.core.designsystem.FixiThemeMode
 import com.techfix.app.core.designsystem.LocalFixiAppearance
@@ -399,18 +402,18 @@ private fun MoreScreen(state: FixiUiState, model: FixiViewModel) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CustomersScreen(state: FixiUiState, model: FixiViewModel) {
+    var registrationVisible by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val canManage = "orders.manage" in state.account?.permissions.orEmpty()
     Scaffold(
         bottomBar = { FixiBottomBar(state.currentSection, model::selectSection) },
-        topBar = { TopAppBar(title = { FixiV5TopTitle("Clientes", "Expedientes y seguimiento") }, actions = { IconButton(onClick = model::loadCustomers) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar") } }) },
+        topBar = { TopAppBar(title = { FixiV5TopTitle("Clientes", "Expedientes y seguimiento") }, actions = { if (canManage) IconButton(onClick = { registrationVisible = !registrationVisible }) { Icon(Icons.Rounded.People, "Registrar cliente") }; IconButton(onClick = model::loadCustomers) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar") } }) },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp).testTag("customers_list"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            item { FixiV5PageIntro("CLIENTES", "Tu cartera de clientes", "Busca expedientes y registra nuevas personas") }
             item {
                 OutlinedTextField(value = state.query, onValueChange = model::onQuery, label = { Text("Buscar clientes") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedButton(onClick = model::loadCustomers, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) { Text("Buscar") }
             }
-            if (canManage) item {
+            if (canManage && registrationVisible) item {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Registrar cliente", style = MaterialTheme.typography.titleMedium)
@@ -430,11 +433,19 @@ private fun CustomersScreen(state: FixiUiState, model: FixiViewModel) {
             else if (state.customers.isEmpty()) item { Text("No se encontraron clientes en esta sucursal.", modifier = Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             else items(state.customers, key = { it.id }) { customer ->
                 Card(Modifier.fillMaxWidth().testTag("customer_row_${customer.id}").clickable { model.openCustomer(customer.id) }) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(customer.fullName, style = MaterialTheme.typography.titleMedium)
-                        Text(customer.phone, style = MaterialTheme.typography.bodyMedium)
-                        customer.email?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                        customer.address?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.small) {
+                            Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
+                                Text(customer.fullName.split(' ').filter { it.isNotBlank() }.take(2).map { it.first() }.joinToString(""),
+                                    fontWeight = FontWeight.Bold, color = FixoraTheme.primaryOnSurface)
+                            }
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(customer.fullName, style = MaterialTheme.typography.titleSmall)
+                            Text(customer.phone, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Icon(Icons.Rounded.ChevronRight, "Ver cliente", Modifier.size(18.dp))
                     }
                 }
             }
@@ -793,23 +804,26 @@ private fun MetricCard(title: String, value: String, modifier: Modifier = Modifi
 
 @Composable
 internal fun OrderCard(order: RepairOrder, onClick: () -> Unit) {
-    Card(
-        Modifier.fillMaxWidth().heightIn(min = FixiSize.orderCardMinimum).clickable(onClick = onClick),
-        shape = MaterialTheme.shapes.large,
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(order.code, style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
-                Surface(color = if (order.isOverdue) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.small, modifier = Modifier.weight(1f, fill = false).padding(start = 8.dp)) {
-                    Text(order.statusLabel, Modifier.padding(horizontal = 8.dp, vertical = 4.dp), style = MaterialTheme.typography.labelSmall, color = if (order.isOverdue) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer)
-                }
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+        Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.small) {
+                Icon(Icons.Rounded.Build, null, Modifier.padding(10.dp).size(24.dp), tint = FixoraTheme.primaryOnSurface)
             }
-            Text(order.deviceLabel, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(order.customerName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, modifier = Modifier.weight(1f))
-                Text("Saldo ${workshopMoney(order.balanceDue, order.currency)}", style = MaterialTheme.typography.labelMedium, maxLines = 1)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(order.code, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                Text(order.deviceLabel, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+                Text(order.customerName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            }
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Surface(color = if (order.isOverdue) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer,
+                    shape = MaterialTheme.shapes.small) {
+                    Text(order.statusLabel, Modifier.padding(horizontal = 6.dp, vertical = 3.dp), style = MaterialTheme.typography.labelSmall,
+                        color = if (order.isOverdue) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer)
+                }
+                Text(workshopMoney(order.balanceDue, order.currency), style = MaterialTheme.typography.labelMedium)
             }
         }
     }
@@ -869,19 +883,17 @@ private fun OrderDetail(state: FixiUiState, model: FixiViewModel) {
             }
         }
     }) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(16.dp).testTag("order_detail_list"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            item { FixiV5PageIntro("ORDEN · ${order.code}", order.deviceLabel,
-                "${order.customerName} · ${order.statusLabel}") }
+        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(12.dp).testTag("order_detail_list"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             state.error?.let { item { WorkshopError(it) } }
             if (section == 0) {
             item {
                 Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
-                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(order.statusLabel, style = MaterialTheme.typography.labelLarge, color = FixoraTheme.primaryOnSurface)
                         Text(order.deviceLabel, style = MaterialTheme.typography.headlineSmall)
                         Text(order.issueDescription, style = MaterialTheme.typography.bodyLarge)
                         androidx.compose.material3.HorizontalDivider()
-                        Text(order.customerName, style = MaterialTheme.typography.titleLarge)
+                        Text(order.customerName, style = MaterialTheme.typography.titleSmall)
                         Text(order.customerPhone, style = MaterialTheme.typography.bodyMedium)
                         Text("Saldo pendiente: ${workshopMoney(order.balanceDue, order.currency)}", style = MaterialTheme.typography.titleMedium)
                         if (order.isOverdue) Text("Entrega atrasada", color = MaterialTheme.colorScheme.error)
