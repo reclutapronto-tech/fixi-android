@@ -30,7 +30,8 @@ enum class FixiThemeMode(val label: String) {
     SYSTEM("Seguir sistema"), LIGHT("Claro"), DARK("Oscuro");
 
     companion object {
-        fun fromPreference(value: String?): FixiThemeMode = entries.firstOrNull { it.name == value } ?: SYSTEM
+        fun fromPreference(value: String?): FixiThemeMode = entries.firstOrNull { it.name == value } ?: LIGHT
+        fun fromStoredPreference(value: String?): FixiThemeMode = entries.firstOrNull { it.name == value } ?: SYSTEM
     }
 }
 

@@ -14,7 +14,9 @@ class SessionAndTenantSafetyTest {
         FixiBrand.entries.forEach { brand -> assertEquals(FixiBrand.PETROLEUM, FixiBrand.fromPreference(brand.name)) }
         FixiThemeMode.entries.forEach { mode -> assertEquals(mode, FixiThemeMode.fromPreference(mode.name)) }
         assertEquals(FixiBrand.PETROLEUM, FixiBrand.fromPreference("unknown"))
-        assertEquals(FixiThemeMode.SYSTEM, FixiThemeMode.fromPreference(null))
+        assertEquals(FixiThemeMode.LIGHT, FixiThemeMode.fromPreference(null))
+        assertEquals(FixiThemeMode.SYSTEM, FixiThemeMode.fromStoredPreference(null))
+        assertEquals(FixiThemeMode.DARK, FixiThemeMode.fromStoredPreference("DARK"))
     }
 
     @Test

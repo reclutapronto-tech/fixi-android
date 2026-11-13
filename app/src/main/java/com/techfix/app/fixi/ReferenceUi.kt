@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import com.techfix.app.R
 import com.techfix.app.core.designsystem.FixoraTheme
@@ -26,6 +27,18 @@ internal fun ReferenceBrand() {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         Image(painterResource(R.drawable.fixi_logo_official), contentDescription = null, modifier = Modifier.size(32.dp))
         Text("FIXI", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
+    }
+}
+
+@Composable
+internal fun FixiV5AdaptiveContent(
+    modifier: Modifier = Modifier,
+    compact: @Composable () -> Unit,
+    expanded: @Composable () -> Unit,
+) {
+    val expandedWidth = LocalConfiguration.current.screenWidthDp >= 840
+    Box(modifier.fillMaxSize()) {
+        if (expandedWidth) expanded() else compact()
     }
 }
 

@@ -51,7 +51,7 @@ private fun FixoraRoot() {
     val context = LocalContext.current
     val preferences = remember(context) { context.getSharedPreferences("fixi_appearance", android.content.Context.MODE_PRIVATE) }
     var brand by remember { mutableStateOf(FixiBrand.fromPreference(preferences.getString("brand", null))) }
-    var mode by remember { mutableStateOf(FixiThemeMode.fromPreference(preferences.getString("mode", null))) }
+    var mode by remember { mutableStateOf(FixiThemeMode.fromStoredPreference(preferences.getString("mode", null))) }
     val appearance = remember(brand, mode) {
         FixiAppearanceController(
             brand = brand,

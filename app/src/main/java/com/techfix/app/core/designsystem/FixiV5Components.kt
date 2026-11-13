@@ -2,13 +2,17 @@ package com.techfix.app.core.designsystem
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -41,7 +45,6 @@ fun FixiV5OutlinedButton(onClick: () -> Unit, modifier: Modifier = Modifier,
         colors = ButtonDefaults.outlinedButtonColors(contentColor = FixoraTheme.primaryOnSurface),
         content = content)
 }
-
 /** FIXI V5 components: pure UI, no fabricated data, no backend calls or navigation state. */
 @Composable
 fun FixiV5TopTitle(title: String, subtitle: String = "FIXI") {
@@ -152,5 +155,41 @@ fun FixiV5ActionCard(title: String, description: String, icon: ImageVector,
             Icon(Icons.AutoMirrored.Rounded.ArrowForward, "Abrir $title", Modifier.size(20.dp),
                 tint = FixoraTheme.primaryOnSurface)
         }
+    }
+}
+
+@Composable
+fun FixiV5PageColumn(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = modifier.widthIn(max = FixiV5Layout.formMaximumWidth),
+        verticalArrangement = Arrangement.spacedBy(FixiV5Layout.sectionGap),
+        content = content,
+    )
+}
+
+@Composable
+fun FixiV5FixedActionBar(
+    modifier: Modifier = Modifier,
+    content: @Composable RowScope.() -> Unit,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 2.dp,
+        shadowElevation = 4.dp,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .imePadding()
+                .padding(horizontal = FixiV5Layout.pageHorizontal, vertical = FixiV5Layout.cardGap),
+            horizontalArrangement = Arrangement.spacedBy(FixiV5Layout.cardGap),
+            verticalAlignment = Alignment.CenterVertically,
+            content = content,
+        )
     }
 }

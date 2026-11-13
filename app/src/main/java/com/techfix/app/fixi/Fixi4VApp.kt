@@ -118,7 +118,7 @@ fun Fixi4VApp(model: FixiViewModel = viewModel()) {
 private fun MoreScreen(state: FixiUiState, model: FixiViewModel) {
     var posCustomerMenu by remember { mutableStateOf(false) }
     Scaffold(
-        bottomBar = { FixiBottomBar(state.currentSection, model::selectSection) },
+                bottomBar = { FixiBottomBar(state.currentSection, state.account?.permissions.orEmpty(), model::selectSection) },
         topBar = { TopAppBar(title = { Text(when { state.posVisible -> "Punto de venta"; state.cashVisible -> "Caja"; state.purchasingVisible -> "Proveedores y compras"; state.reportsVisible -> "Reportes"; else -> "Más" }) }, navigationIcon = { if (state.reportsVisible || state.purchasingVisible || state.cashVisible || state.posVisible) IconButton(onClick = { when { state.posVisible -> model.closePos(); state.cashVisible -> model.closeCashRegisterScreen(); state.purchasingVisible -> model.closePurchasing(); else -> model.closeReports() } }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Volver") } }, actions = { if (state.reportsVisible) IconButton(onClick = model::loadReports) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar reportes") }; if (state.purchasingVisible) IconButton(onClick = model::loadPurchasing) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar compras") }; if (state.cashVisible) IconButton(onClick = model::loadCashRegister) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar caja") }; if (state.posVisible) IconButton(onClick = model::loadPos) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar catálogo") } }) },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding).padding(16.dp).testTag("more_content"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -394,7 +394,7 @@ private fun CustomersScreen(state: FixiUiState, model: FixiViewModel) {
     var registrationVisible by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val canManage = "orders.manage" in state.account?.permissions.orEmpty()
     Scaffold(
-        bottomBar = { FixiBottomBar(state.currentSection, model::selectSection) },
+        bottomBar = { FixiBottomBar(state.currentSection, state.account?.permissions.orEmpty(), model::selectSection) },
         topBar = { TopAppBar(title = { Text("Clientes", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }, actions = { if (canManage) IconButton(onClick = { registrationVisible = !registrationVisible }) { Icon(Icons.Rounded.Add, "Registrar cliente") }; IconButton(onClick = model::loadCustomers) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar") } }) },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp).testTag("customers_list"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -537,7 +537,7 @@ private fun CustomerDetailScreen(state: FixiUiState, model: FixiViewModel) {
 @Composable
 private fun InventoryScreen(state: FixiUiState, model: FixiViewModel) {
     Scaffold(
-        bottomBar = { FixiBottomBar(state.currentSection, model::selectSection) },
+        bottomBar = { FixiBottomBar(state.currentSection, state.account?.permissions.orEmpty(), model::selectSection) },
         topBar = { TopAppBar(title = { Text(if (state.currentSection == FixiSection.Catalogs) "Catálogo" else "Inventario", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }, actions = { IconButton(onClick = model::loadInventory) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar") } }) },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -615,7 +615,7 @@ private fun CatalogsScreen(state: FixiUiState, model: FixiViewModel) {
 @Composable
 private fun NotificationsScreen(state: FixiUiState, model: FixiViewModel) {
     Scaffold(
-        bottomBar = { FixiBottomBar(state.currentSection, model::selectSection) },
+        bottomBar = { FixiBottomBar(state.currentSection, state.account?.permissions.orEmpty(), model::selectSection) },
         topBar = { TopAppBar(title = { FixiV5TopTitle("Notificaciones", "Cola de mensajes") }, actions = { IconButton(onClick = model::loadNotifications) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar") } }) },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -656,7 +656,7 @@ private fun WorkshopSettingsScreen(state: FixiUiState, model: FixiViewModel) {
     val settings = state.shopSettings
     val appearance = LocalFixiAppearance.current
     Scaffold(
-        bottomBar = { FixiBottomBar(state.currentSection, model::selectSection) },
+        bottomBar = { FixiBottomBar(state.currentSection, state.account?.permissions.orEmpty(), model::selectSection) },
         topBar = { TopAppBar(title = { FixiV5TopTitle("Configuración", "Preferencias y datos del taller") }, actions = { IconButton(onClick = model::loadShopSettings) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar") } }) },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding).padding(16.dp).testTag("settings_content"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -707,7 +707,7 @@ private fun WorkshopSettingsScreen(state: FixiUiState, model: FixiViewModel) {
 }
 
 @Composable
-internal fun FixiBottomBar(current: FixiSection, onSelect: (FixiSection) -> Unit) {
+internal fun FixiBottomBar(current: FixiSection, permissions: List<String>, onSelect: (FixiSection) -> Unit) {
     val selectedSection = when (current) {
         FixiSection.Customers, FixiSection.Inventory -> FixiSection.Catalogs
         FixiSection.Settings, FixiSection.Notifications -> FixiSection.More
@@ -715,9 +715,13 @@ internal fun FixiBottomBar(current: FixiSection, onSelect: (FixiSection) -> Unit
     }
     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 2.dp) {
         Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 6.dp, vertical = 4.dp)) {
-            listOf(FixiSection.Home to Icons.Rounded.Home, FixiSection.Orders to Icons.AutoMirrored.Rounded.ListAlt,
-                FixiSection.Catalogs to Icons.Rounded.Inventory2, FixiSection.Reports to Icons.Rounded.Assessment,
-                FixiSection.More to Icons.Rounded.MoreHoriz).forEach { (section, icon) ->
+            buildList {
+                add(FixiSection.Home to Icons.Rounded.Home)
+                add(FixiSection.Orders to Icons.AutoMirrored.Rounded.ListAlt)
+                add(FixiSection.Catalogs to Icons.Rounded.Inventory2)
+                if ("reports" in permissions) add(FixiSection.Reports to Icons.Rounded.Assessment)
+                add(FixiSection.More to Icons.Rounded.MoreHoriz)
+            }.forEach { (section, icon) ->
                 val active = selectedSection == section
                 Column(Modifier.weight(1f).heightIn(min = 52.dp).testTag("nav_${section.name.lowercase()}")
                     .semantics { selected = active }.clickable(role = Role.Tab) { onSelect(section) }.padding(vertical = 5.dp),
@@ -804,7 +808,7 @@ private fun OrderDetail(state: FixiUiState, model: FixiViewModel) {
         context.startActivity(Intent.createChooser(share, "Compartir documento Fixi"))
         model.consumeSharedPdf()
     }
-    Scaffold(topBar = {
+    Scaffold(bottomBar = { FixiBottomBar(state.currentSection, state.account?.permissions.orEmpty(), model::selectSection) }, topBar = {
         Column {
             TopAppBar(title = { Column { Text(order.code); Text(order.statusLabel, style = MaterialTheme.typography.labelLarge, color = FixoraTheme.primaryOnSurface) } }, navigationIcon = { IconButton(onClick = model::closeOrder) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Volver") } })
             ReferenceStage(order.status)
@@ -819,7 +823,7 @@ private fun OrderDetail(state: FixiUiState, model: FixiViewModel) {
             }
         }
     }) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(12.dp).testTag("order_detail_list"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 14.dp, vertical = 8.dp).testTag("order_detail_list"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             state.error?.let { item { WorkshopError(it) } }
             if (section == 0) {
             item {

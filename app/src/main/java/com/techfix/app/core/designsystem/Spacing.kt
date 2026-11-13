@@ -24,6 +24,17 @@ object FixiMotion {
     const val standardMillis = 200
 }
 
+object FixiV5Layout {
+    val pageHorizontal = 14.dp
+    val pageVertical = 8.dp
+    val sectionGap = 12.dp
+    val cardGap = 8.dp
+    val compactNavigationHeight = 62.dp
+    val formMaximumWidth = 540.dp
+    val detailPanelWidth = 400.dp
+    val boardMinimumColumnWidth = 150.dp
+}
+
 /** 18dp cards, 8dp inputs/buttons, 24dp bottom sheets and dialogs. */
 object FixoraRadius {
     val input = 8.dp
