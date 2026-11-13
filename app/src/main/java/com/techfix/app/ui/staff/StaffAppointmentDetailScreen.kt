@@ -1,5 +1,6 @@
 package com.techfix.app.ui.staff
 
+import com.techfix.app.core.designsystem.FixiV5TopTitle
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -108,8 +109,7 @@ fun StaffAppointmentDetailScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Appointment") },
+            TopAppBar(title = { FixiV5TopTitle("Appointment") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
@@ -209,7 +209,7 @@ private fun AppointmentHeroCard(request: RepairRequest) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(FixoraSpacing.md),
         ) {
-            Box(modifier = Modifier.size(52.dp).clip(RoundedCornerShape(FixoraRadius.card)).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier.size(52.dp).clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)), contentAlignment = Alignment.Center) {
                 Icon(request.deviceDetails.category.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FixoraSpacing.xs)) {
@@ -602,7 +602,7 @@ private fun DetailSkeleton() {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(180.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(MaterialTheme.shapes.large)
                 .alpha(alpha)
                 .background(MaterialTheme.colorScheme.surfaceVariant),
         )
@@ -610,7 +610,7 @@ private fun DetailSkeleton() {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(260.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(MaterialTheme.shapes.large)
                 .alpha(alpha)
                 .background(MaterialTheme.colorScheme.surfaceVariant),
         )

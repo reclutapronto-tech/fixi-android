@@ -3,6 +3,7 @@ package com.techfix.app.fixi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -13,6 +14,7 @@ import androidx.compose.ui.test.printToLog
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performScrollToNode
@@ -74,6 +76,7 @@ class FixiApiWorkflowTest {
         compose.waitUntil(15_000) {
             compose.onAllNodesWithText("Iniciar sesión").fetchSemanticsNodes().isNotEmpty()
         }
+        captureEvidence("00-v5-login")
         compose.onNodeWithText("Correo").performTextInput(account.email)
         compose.onNodeWithText("Contraseña").performTextInput(account.password)
         compose.onNodeWithText("Iniciar sesión").performScrollTo().performClick()
@@ -186,7 +189,7 @@ class FixiApiWorkflowTest {
         val checklist = request("GET", "orders/$orderId/checklist", account.accessToken).getJSONObject("data")
         assertTrue("Reception checklist value must persist on the same order", checklist.getBoolean("powersOn"))
 
-        compose.onNodeWithTag("order_tab_1").performClick()
+        compose.onNodeWithTag("order_tab_1").performScrollTo().performClick()
         val note = "Android QA ${UUID.randomUUID().toString().take(8)}"
         compose.onNodeWithTag("order_detail_list").performScrollToNode(hasText("Agregar nota interna"))
         compose.onNodeWithText("Agregar nota interna").performTextInput(note)
@@ -219,12 +222,12 @@ class FixiApiWorkflowTest {
         compose.waitUntil(30_000) { compose.onAllNodesWithText(orderCode).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText(orderCode).performClick()
         compose.waitUntil(30_000) { viewModel.state.value.selectedOrder?.id == orderId && !viewModel.state.value.loadingDetail }
-        compose.onNodeWithTag("order_tab_3").performClick()
+        compose.onNodeWithTag("order_tab_3").performScrollTo().performClick()
         compose.waitUntil(30_000) { compose.onAllNodes(androidx.compose.ui.test.hasTestTag("evidence_preview")).fetchSemanticsNodes().isNotEmpty() }
         scrollToNode("order_detail_list", hasText("Ver foto")).performClick()
         captureEvidence("04-foto-autenticada")
         compose.onNodeWithText("Cerrar foto").performClick()
-        compose.onNodeWithTag("order_tab_0").performClick()
+        compose.onNodeWithTag("order_tab_0").performScrollTo().performClick()
         compose.onNodeWithTag("order_tab_0").assertIsSelected()
         // LazyColumn does not compose the assignment card until it is scrolled into view.
         compose.onNodeWithTag("order_detail_list").performScrollToNode(hasTestTag("order_technician_picker"))
@@ -274,8 +277,11 @@ class FixiApiWorkflowTest {
         compose.onNodeWithTag("branch_picker").performClick()
         compose.onNodeWithText(branchName).performClick()
         compose.waitUntil(60_000) {
-            compose.onAllNodesWithText("No hay órdenes abiertas para esta sucursal.").fetchSemanticsNodes().isNotEmpty()
+            viewModel.state.value.account?.user?.shopName == branchName &&
+                !viewModel.state.value.busy && viewModel.state.value.orders.isEmpty()
         }
+        compose.onNodeWithTag("dashboard_list").performScrollToNode(hasTestTag("dashboard_empty_orders"))
+        compose.onNodeWithTag("dashboard_empty_orders").assertIsDisplayed()
         compose.onAllNodesWithText(issue).assertCountEquals(0)
 
         // A fresh Activity/ViewModel must restore through the encrypted rotating refresh cookie.

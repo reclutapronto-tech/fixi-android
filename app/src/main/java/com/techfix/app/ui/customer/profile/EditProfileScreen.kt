@@ -1,5 +1,6 @@
 package com.techfix.app.ui.customer.profile
 
+import com.techfix.app.core.designsystem.FixiV5TopTitle
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -137,8 +138,7 @@ fun EditProfileScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Edit Profile") },
+            TopAppBar(title = { FixiV5TopTitle("Edit Profile") },
                 navigationIcon = {
                     IconButton(onClick = ::requestExit, enabled = !uiState.isSaving) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
@@ -164,7 +164,7 @@ fun EditProfileScreen(
                         .padding(horizontal = FixoraSpacing.md, vertical = FixoraSpacing.sm)
                         .imePadding()
                         .pressScale(saveInteractionSource),
-                    shape = RoundedCornerShape(FixoraRadius.input),
+                    shape = MaterialTheme.shapes.small,
                 ) {
                     if (uiState.isSaving) {
                         CircularProgressIndicator(
@@ -211,7 +211,7 @@ fun EditProfileScreen(
 
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(FixoraRadius.card),
+                shape = MaterialTheme.shapes.large,
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, FixoraTheme.extendedColors.border),
             ) {
@@ -283,7 +283,7 @@ fun EditProfileScreen(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     color = MaterialTheme.colorScheme.errorContainer,
-                    shape = RoundedCornerShape(FixoraRadius.input),
+                    shape = MaterialTheme.shapes.small,
                 ) {
                     Text(
                         uiState.formError.orEmpty(),
@@ -319,7 +319,7 @@ private fun ProfileTextField(
         singleLine = true,
         enabled = enabled,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-        shape = RoundedCornerShape(FixoraRadius.input),
+        shape = MaterialTheme.shapes.small,
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = MaterialTheme.colorScheme.primary,
             unfocusedBorderColor = FixoraTheme.extendedColors.border,

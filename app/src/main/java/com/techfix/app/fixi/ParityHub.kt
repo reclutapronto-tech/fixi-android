@@ -1,5 +1,7 @@
 package com.techfix.app.fixi
 
+import com.techfix.app.core.designsystem.FixiV5PageIntro
+import com.techfix.app.core.designsystem.FixiV5TopTitle
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -90,13 +92,11 @@ internal fun ParityHubScreen(state: FixiUiState, model: FixiViewModel) {
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
-                        when {
-                            parity.operationId != null -> ParityCatalog.byId(parity.operationId)?.title ?: "Función"
-                            parity.module != null -> parity.module.label
-                            else -> "Funciones avanzadas"
-                        },
-                    )
+                    FixiV5TopTitle(when {
+                        parity.operationId != null -> ParityCatalog.byId(parity.operationId)?.title ?: "Función"
+                        parity.module != null -> parity.module.label
+                        else -> "Funciones avanzadas"
+                    }, "MÓDULOS DEL TALLER")
                 },
                 navigationIcon = {
                     IconButton(onClick = model::parityBack) {

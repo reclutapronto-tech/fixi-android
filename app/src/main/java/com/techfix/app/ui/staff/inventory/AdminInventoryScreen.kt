@@ -388,7 +388,7 @@ private fun InventoryMetricCard(
 ) {
     Card(
         modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     ) {
         Column(Modifier.padding(FixoraSpacing.md), verticalArrangement = Arrangement.spacedBy(FixoraSpacing.sm)) {
@@ -418,7 +418,7 @@ private fun InventoryItemCard(item: AdminInventoryItem, branchId: String?, onCli
     val status = item.statusFor(branchId)
     Card(
         onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     ) {
         Row(
@@ -427,7 +427,7 @@ private fun InventoryItemCard(item: AdminInventoryItem, branchId: String?, onCli
             horizontalArrangement = Arrangement.spacedBy(FixoraSpacing.md),
         ) {
             Box(
-                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.primaryContainer),
+                modifier = Modifier.size(44.dp).clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center,
             ) { Icon(Icons.Rounded.Inventory2, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FixoraSpacing.xs)) {
@@ -477,7 +477,7 @@ private fun InventoryStatusChip(status: InventoryStockStatus) {
 
 @Composable
 private fun InventoryActivityRow(adjustment: InventoryAdjustment) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(12.dp)) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = MaterialTheme.shapes.large) {
         Row(Modifier.fillMaxWidth().padding(FixoraSpacing.md), horizontalArrangement = Arrangement.spacedBy(FixoraSpacing.md)) {
             Box(
                 Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
@@ -518,7 +518,7 @@ private fun InventoryDetailSheet(
             verticalArrangement = Arrangement.spacedBy(FixoraSpacing.md),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FixoraSpacing.md)) {
-                Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(48.dp).clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
                     Icon(Icons.Rounded.Inventory2, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 }
                 Column(Modifier.weight(1f)) {
@@ -704,7 +704,7 @@ private fun StockAdjustmentSheet(
         ) {
             Text("Adjust stock", style = MaterialTheme.typography.headlineSmall)
             Text("${form.itemName} · ${form.branchId.branchLabel()}", style = MaterialTheme.typography.bodyMedium, color = FixoraTheme.extendedColors.textSecondary)
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), shape = RoundedCornerShape(12.dp)) {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), shape = MaterialTheme.shapes.large) {
                 Row(Modifier.fillMaxWidth().padding(FixoraSpacing.md), horizontalArrangement = Arrangement.SpaceBetween) {
                     Column { Text("Current", style = MaterialTheme.typography.labelMedium); Text(form.previousQuantity.toString(), style = MaterialTheme.typography.titleLarge) }
                     Icon(Icons.Rounded.Tune, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -756,7 +756,7 @@ private fun ValidationText(message: String) {
 
 @Composable
 private fun InventoryEmptyCard(title: String, message: String) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(12.dp)) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = MaterialTheme.shapes.large) {
         Column(
             Modifier.fillMaxWidth().padding(FixoraSpacing.xl),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -774,11 +774,11 @@ private fun InventoryManagementSkeleton(modifier: Modifier = Modifier) {
     Column(modifier.fillMaxSize().padding(FixoraSpacing.md), verticalArrangement = Arrangement.spacedBy(FixoraSpacing.sm)) {
         repeat(2) {
             Row(horizontalArrangement = Arrangement.spacedBy(FixoraSpacing.sm)) {
-                repeat(2) { Box(Modifier.weight(1f).height(112.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant).alpha(0.7f)) }
+                repeat(2) { Box(Modifier.weight(1f).height(112.dp).clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surfaceVariant).alpha(0.7f)) }
             }
         }
         Spacer(Modifier.height(FixoraSpacing.sm))
-        repeat(4) { Box(Modifier.fillMaxWidth().height(96.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant).alpha(0.7f)) }
+        repeat(4) { Box(Modifier.fillMaxWidth().height(96.dp).clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surfaceVariant).alpha(0.7f)) }
     }
 }
 

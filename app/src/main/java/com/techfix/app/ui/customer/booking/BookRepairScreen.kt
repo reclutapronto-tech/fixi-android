@@ -197,7 +197,7 @@ fun BookRepairScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(uiState.service?.name ?: "Book Repair") },
+                title = { Text(uiState.service?.name ?: "Solicitar reparación") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
@@ -422,7 +422,7 @@ private fun SelectionField(
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(FixoraRadius.input),
+        shape = MaterialTheme.shapes.small,
         border = androidx.compose.foundation.BorderStroke(1.dp, FixoraTheme.extendedColors.border),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     ) {
@@ -479,7 +479,7 @@ private fun SelectionBottomSheet(
                 }
                 items(filteredOptions) { option ->
                     val chosen = option == selected
-                    Row(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(FixoraRadius.input)).background(if (chosen) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant).clickable { onSelect(option) }.padding(FixoraSpacing.md), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Row(modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).background(if (chosen) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant).clickable { onSelect(option) }.padding(FixoraSpacing.md), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(option, style = MaterialTheme.typography.bodyLarge)
                         if (chosen) Icon(Icons.Rounded.Check, contentDescription = "Selected", tint = MaterialTheme.colorScheme.primary)
                     }
@@ -605,7 +605,7 @@ private fun PhotosStep(
         Crossfade(targetState = uiState.images.isEmpty(), animationSpec = tween(200), label = "photoCollection") { isEmpty ->
             if (isEmpty) {
                 Card(
-                    shape = RoundedCornerShape(FixoraRadius.card),
+                    shape = MaterialTheme.shapes.large,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                     border = BorderStroke(1.dp, FixoraTheme.extendedColors.border),
                     modifier = Modifier.fillMaxWidth(),
@@ -684,7 +684,7 @@ private fun PhotoActionCard(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier,
-        shape = RoundedCornerShape(FixoraRadius.card),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface,
             disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -698,7 +698,7 @@ private fun PhotoActionCard(
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .clip(RoundedCornerShape(FixoraRadius.input))
+                    .clip(MaterialTheme.shapes.small)
                     .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center,
             ) {
@@ -727,7 +727,7 @@ private fun BookingImageThumbnail(
     Box(
         modifier = modifier
             .aspectRatio(1f)
-            .clip(RoundedCornerShape(FixoraRadius.input))
+            .clip(MaterialTheme.shapes.small)
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .clickable(onClick = onPreview),
     ) {

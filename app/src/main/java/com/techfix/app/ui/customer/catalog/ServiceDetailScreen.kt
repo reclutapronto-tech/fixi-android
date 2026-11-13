@@ -1,5 +1,6 @@
 package com.techfix.app.ui.customer.catalog
 
+import com.techfix.app.core.designsystem.FixiV5TopTitle
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -64,7 +65,7 @@ fun ServiceDetailScreen(uiState: ServiceDetailUiState, onRetry: () -> Unit, onBo
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(uiState.service?.name ?: "Service details") },
+                title = { FixiV5TopTitle(uiState.service?.name ?: "Detalle del servicio", "CATÁLOGO") },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
@@ -75,7 +76,7 @@ fun ServiceDetailScreen(uiState: ServiceDetailUiState, onRetry: () -> Unit, onBo
                     onClick = { onBookRepair(uiState.service) },
                     modifier = Modifier.fillMaxWidth().padding(FixoraSpacing.md),
                     colors = ButtonDefaults.buttonColors(containerColor = FixoraTheme.extendedColors.accent, contentColor = FixoraTheme.extendedColors.onAccent),
-                ) { Text("Book this service") }
+                ) { Text("Solicitar servicio") }
             }
         },
         containerColor = MaterialTheme.colorScheme.background,
@@ -95,7 +96,7 @@ fun ServiceDetailScreen(uiState: ServiceDetailUiState, onRetry: () -> Unit, onBo
 private fun DetailContent(service: RepairService, isOffline: Boolean) {
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = FixoraSpacing.md).padding(bottom = FixoraSpacing.md), verticalArrangement = Arrangement.spacedBy(FixoraSpacing.md)) {
         OfflineNotice(visible = isOffline, message = "Offline — showing this service from your saved catalog.")
-        Box(modifier = Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(FixoraRadius.card))) {
+        Box(modifier = Modifier.fillMaxWidth().height(220.dp).clip(MaterialTheme.shapes.large)) {
             ServiceImage(service, modifier = Modifier.fillMaxSize())
             Box(modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC0F1115)))))
             Row(modifier = Modifier.align(Alignment.BottomStart).padding(FixoraSpacing.md), horizontalArrangement = Arrangement.spacedBy(FixoraSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
@@ -103,7 +104,7 @@ private fun DetailContent(service: RepairService, isOffline: Boolean) {
                 Text(service.category.label, style = MaterialTheme.typography.labelLarge, color = Color.White)
             }
         }
-        Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(FixoraRadius.card), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Card(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
             Column(modifier = Modifier.padding(FixoraSpacing.md), verticalArrangement = Arrangement.spacedBy(FixoraSpacing.sm)) {
                 Text(service.name, style = MaterialTheme.typography.headlineSmall)
                 Text("Starting from", style = MaterialTheme.typography.labelMedium, color = FixoraTheme.extendedColors.textSecondary)
@@ -119,7 +120,7 @@ private fun DetailContent(service: RepairService, isOffline: Boolean) {
                 androidx.compose.material3.AssistChip(onClick = {}, label = { Text(brand) }, leadingIcon = { Icon(Icons.Rounded.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp)) })
             }
         }
-        Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), shape = RoundedCornerShape(FixoraRadius.card)) {
+        Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), shape = MaterialTheme.shapes.large) {
             Row(modifier = Modifier.padding(FixoraSpacing.md), horizontalArrangement = Arrangement.spacedBy(FixoraSpacing.sm), verticalAlignment = Alignment.Top) {
                 Icon(Icons.Rounded.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Text("The displayed amount is a starting price. Your technician confirms the final quote after inspecting the device.", style = MaterialTheme.typography.bodySmall, color = FixoraTheme.extendedColors.textSecondary)
@@ -133,9 +134,9 @@ private fun DetailSkeleton() {
     val transition = rememberInfiniteTransition(label = "detailSkeleton")
     val alpha by transition.animateFloat(0.4f, 1f, infiniteRepeatable(tween(700, easing = LinearEasing), RepeatMode.Reverse), label = "skeletonAlpha")
     Column(modifier = Modifier.fillMaxSize().padding(FixoraSpacing.md), verticalArrangement = Arrangement.spacedBy(FixoraSpacing.md)) {
-        Box(modifier = Modifier.fillMaxWidth().height(220.dp).alpha(alpha).clip(RoundedCornerShape(FixoraRadius.card)).background(MaterialTheme.colorScheme.surfaceVariant))
-        Box(modifier = Modifier.fillMaxWidth().height(120.dp).alpha(alpha).clip(RoundedCornerShape(FixoraRadius.card)).background(MaterialTheme.colorScheme.surfaceVariant))
-        Box(modifier = Modifier.fillMaxWidth(0.65f).height(24.dp).alpha(alpha).clip(RoundedCornerShape(FixoraRadius.input)).background(MaterialTheme.colorScheme.surfaceVariant))
+        Box(modifier = Modifier.fillMaxWidth().height(220.dp).alpha(alpha).clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surfaceVariant))
+        Box(modifier = Modifier.fillMaxWidth().height(120.dp).alpha(alpha).clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surfaceVariant))
+        Box(modifier = Modifier.fillMaxWidth(0.65f).height(24.dp).alpha(alpha).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant))
     }
 }
 

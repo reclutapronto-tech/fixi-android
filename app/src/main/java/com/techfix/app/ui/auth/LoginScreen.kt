@@ -82,8 +82,8 @@ fun LoginScreen(
         AuthBrandHeader()
 
         AuthFormCard(
-            title = "Sign in",
-            subtitle = "Welcome back — sign in to book and track repairs.",
+            title = "Entrar a FIXI",
+            subtitle = "Accede para consultar y gestionar tus reparaciones.",
         ) {
             AuthTextField(
                 value = uiState.email,

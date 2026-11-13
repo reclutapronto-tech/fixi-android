@@ -1,5 +1,6 @@
 package com.techfix.app.ui.customer.payment
 
+import com.techfix.app.core.designsystem.FixiV5TopTitle
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.fadeIn
@@ -100,7 +101,7 @@ fun PaymentScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (uiState.step == PaymentStep.RECEIPT) "Receipt" else "Payment") },
+                title = { FixiV5TopTitle(if (uiState.step == PaymentStep.RECEIPT) "Comprobante" else "Pago", "REPARACIONES") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
@@ -661,7 +662,7 @@ private fun PaymentSkeleton() {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(200.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(MaterialTheme.shapes.large)
                 .alpha(alpha)
                 .background(MaterialTheme.colorScheme.surfaceVariant),
         )
@@ -669,7 +670,7 @@ private fun PaymentSkeleton() {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(MaterialTheme.shapes.large)
                 .alpha(alpha)
                 .background(MaterialTheme.colorScheme.surfaceVariant),
         )

@@ -95,7 +95,7 @@ private fun SplashScreen() {
     Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Icon(Icons.Rounded.Build, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(8.dp))
-        Text("Fixi 4V", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
-        Text("Operación del taller", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 2.dp))
+        Text("FIXI", style = MaterialTheme.typography.headlineMedium, color = com.techfix.app.core.designsystem.FixoraTheme.primaryOnSurface)
+        Text("Todas tus reparaciones, bajo control", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
     }
 }

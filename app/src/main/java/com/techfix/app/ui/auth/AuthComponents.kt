@@ -149,7 +149,7 @@ fun AuthFormCard(
             .widthIn(max = 420.dp)
             .background(
                 color = MaterialTheme.colorScheme.surface,
-                shape = RoundedCornerShape(FixoraRadius.card),
+                shape = MaterialTheme.shapes.large,
             )
             .padding(FixoraSpacing.lg),
         verticalArrangement = Arrangement.spacedBy(FixoraSpacing.md),
@@ -236,7 +236,7 @@ fun AuthTextField(
                 onDone = { onImeAction() },
                 onGo = { onImeAction() },
             ),
-            shape = RoundedCornerShape(FixoraRadius.input),
+            shape = MaterialTheme.shapes.small,
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = MaterialTheme.colorScheme.primary,
                 unfocusedBorderColor = FixoraTheme.extendedColors.border,
@@ -305,7 +305,7 @@ fun AuthErrorBanner(message: String?, shakeTrigger: Int = 0) {
                 .shake(shakeTrigger)
                 .background(
                     color = MaterialTheme.colorScheme.error.copy(alpha = 0.12f),
-                    shape = RoundedCornerShape(FixoraRadius.input),
+                    shape = MaterialTheme.shapes.small,
                 )
                 .padding(FixoraSpacing.sm),
             horizontalArrangement = Arrangement.spacedBy(FixoraSpacing.sm),

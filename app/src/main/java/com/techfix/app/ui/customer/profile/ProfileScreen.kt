@@ -176,7 +176,7 @@ private fun ProfileContent(
             ProfileSection(title = "QUICK ACTIONS") {
                 ProfileActionRow(
                     icon = Icons.Rounded.Build,
-                    title = "My repairs",
+                    title = "Mis reparaciones",
                     subtitle = "View active and completed repairs",
                     onClick = onViewRepairs,
                 )
@@ -219,7 +219,7 @@ private fun ProfileContent(
                 modifier = Modifier.fillMaxWidth().height(48.dp),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                shape = RoundedCornerShape(FixoraRadius.input),
+                shape = MaterialTheme.shapes.small,
             ) {
                 Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null, modifier = Modifier.size(20.dp))
                 Text("Secure sign out", modifier = Modifier.padding(start = FixoraSpacing.sm))
@@ -382,10 +382,10 @@ private fun ProfileLoadingState(modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxSize().padding(FixoraSpacing.md),
         verticalArrangement = Arrangement.spacedBy(FixoraSpacing.md),
     ) {
-        Box(Modifier.fillMaxWidth(0.42f).height(24.dp).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(FixoraRadius.input)))
-        Box(Modifier.fillMaxWidth().height(220.dp).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(FixoraRadius.card)))
+        Box(Modifier.fillMaxWidth(0.42f).height(24.dp).background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.small))
+        Box(Modifier.fillMaxWidth().height(220.dp).background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.large))
         repeat(3) {
-            Box(Modifier.fillMaxWidth().height(88.dp).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(FixoraRadius.card)))
+            Box(Modifier.fillMaxWidth().height(88.dp).background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.large))
         }
     }
 }

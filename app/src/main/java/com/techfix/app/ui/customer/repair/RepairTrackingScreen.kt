@@ -1,5 +1,6 @@
 package com.techfix.app.ui.customer.repair
 
+import com.techfix.app.core.designsystem.FixiV5TopTitle
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -67,8 +68,7 @@ fun RepairTrackingScreen(
 ) {
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Repair Tracking") },
+            TopAppBar(title = { FixiV5TopTitle("Repair Tracking") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
@@ -364,7 +364,7 @@ private fun TrackingSkeleton() {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(140.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(MaterialTheme.shapes.large)
                 .alpha(alpha)
                 .background(MaterialTheme.colorScheme.surfaceVariant),
         )
@@ -372,7 +372,7 @@ private fun TrackingSkeleton() {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(320.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(MaterialTheme.shapes.large)
                 .alpha(alpha)
                 .background(MaterialTheme.colorScheme.surfaceVariant),
         )

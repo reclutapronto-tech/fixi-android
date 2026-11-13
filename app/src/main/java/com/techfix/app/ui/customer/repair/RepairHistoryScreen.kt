@@ -1,5 +1,6 @@
 package com.techfix.app.ui.customer.repair
 
+import com.techfix.app.core.designsystem.FixiV5TopTitle
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -66,8 +67,7 @@ fun RepairHistoryScreen(
 ) {
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("My Repairs") },
+            TopAppBar(title = { FixiV5TopTitle("My Repairs") },
                 navigationIcon = {
                     if (showBack) {
                         IconButton(onClick = onBack) {
@@ -266,7 +266,7 @@ private fun HistorySkeleton() {
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(88.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(MaterialTheme.shapes.large)
                     .alpha(alpha)
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             )

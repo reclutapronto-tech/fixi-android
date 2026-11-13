@@ -29,6 +29,9 @@ class FixiOperationsQaTest {
     @get:Rule(order = 0) val compose = createAndroidComposeRule<MainActivity>()
     @get:Rule(order = 1) val failureEvidence = object : TestWatcher() {
         override fun starting(description: Description) { scenario = description.methodName }
+        override fun succeeded(description: Description) {
+            screenshot("v5-${description.methodName}")
+        }
         override fun failed(error: Throwable, description: Description) {
             runCatching { screenshot("failure-${description.methodName}") }
         }
@@ -245,7 +248,7 @@ class FixiOperationsQaTest {
         compose.waitUntil(30_000) { state.selectedOrder?.id == id && !state.loadingDetail }
         orderClick("Diagnosing")
         compose.waitUntil(30_000) { state.selectedOrder?.status == "Diagnosing" && !state.busy }
-        compose.onNodeWithTag("order_tab_2").performClick()
+        compose.onNodeWithTag("order_tab_2").performScrollTo().performClick()
         orderClick("Nueva cotización")
         orderField("Concepto", "QA repair labor")
         orderField("Precio (MXN)", "100")
@@ -258,10 +261,10 @@ class FixiOperationsQaTest {
         compose.waitUntil(30_000) { state.orderQuotes.any { it.status == "Approved" } || state.error != null }
         assertNull(state.error)
         assertEquals("Approved", get("orders/$id/quotes/$quoteId").getJSONObject("data").getString("status"))
-        compose.onNodeWithTag("order_tab_0").performClick()
+        compose.onNodeWithTag("order_tab_0").performScrollTo().performClick()
         orderClick("InProgress")
         compose.waitUntil(30_000) { state.selectedOrder?.status == "InProgress" && !state.busy }
-        compose.onNodeWithTag("order_tab_1").performClick()
+        compose.onNodeWithTag("order_tab_1").performScrollTo().performClick()
         listOf("Enciende", "Pantalla", "Táctil", "Cámaras", "Audio", "Micrófono", "Botones", "Carga", "Conectividad", "Biometría")
             .forEach { label ->
                 clickTag("order_detail_list", "qa_${label}_Sí")
@@ -274,10 +277,10 @@ class FixiOperationsQaTest {
         compose.waitUntil(30_000) { !state.busy && (state.qaChecklist !== qaDraft || state.error != null) }
         assertNull(state.error)
         assertTrue(get("orders/$id/qa").getJSONObject("data").getBoolean("passed"))
-        compose.onNodeWithTag("order_tab_0").performClick()
+        compose.onNodeWithTag("order_tab_0").performScrollTo().performClick()
         orderClick("Ready")
         compose.waitUntil(30_000) { state.selectedOrder?.status == "Ready" && !state.busy }
-        compose.onNodeWithTag("order_tab_2").performClick()
+        compose.onNodeWithTag("order_tab_2").performScrollTo().performClick()
         orderClick("Registrar pago")
         orderField("Monto en MXN", "100")
         clickTag("order_detail_list", "order_payment_confirm")
@@ -288,7 +291,7 @@ class FixiOperationsQaTest {
         compose.waitUntil(30_000) { !state.busy && (state.orderPayments.isNotEmpty() || state.error != null) }
         assertNull(state.error)
         assertEquals(0.0, get("orders/$id").getJSONObject("data").getDouble("balanceDue"), 0.001)
-        compose.onNodeWithTag("order_tab_0").performClick()
+        compose.onNodeWithTag("order_tab_0").performScrollTo().performClick()
         orderClick("Delivered")
         compose.waitUntil(30_000) { state.selectedOrder?.status == "Delivered" && !state.busy }
         assertTrue(get("orders/$id").getJSONObject("data").getBoolean("underWarranty"))

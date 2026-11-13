@@ -37,7 +37,7 @@ internal fun staffDestinations(role: com.techfix.app.core.navigation.UserRole): 
     val canAssign = role == com.techfix.app.core.navigation.UserRole.ADMIN || role == com.techfix.app.core.navigation.UserRole.BRANCH_MANAGER
     return buildList {
         add(StaffDestinationSpec("Dashboard", StaffRoutes.DASHBOARD))
-        add(StaffDestinationSpec(if (canAssign) "Queue" else "My repairs", StaffRoutes.queue(if (canAssign) StaffQueueTab.NEW.name else StaffQueueTab.ACTIVE.name)))
+        add(StaffDestinationSpec(if (canAssign) "Queue" else "Mis reparaciones", StaffRoutes.queue(if (canAssign) StaffQueueTab.NEW.name else StaffQueueTab.ACTIVE.name)))
         if (role != com.techfix.app.core.navigation.UserRole.TECHNICIAN) add(StaffDestinationSpec("Team", StaffRoutes.TECHNICIANS))
         add(StaffDestinationSpec("Inventory", StaffRoutes.INVENTORY))
         add(StaffDestinationSpec("More", StaffRoutes.MORE))

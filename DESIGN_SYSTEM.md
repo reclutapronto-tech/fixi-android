@@ -1,3 +1,11 @@
+# FIXI V5 — Identidad prioritaria
+
+La interfaz operativa FIXI V5 utiliza los tokens reales de la landing: primario `#25D2D9`, texto `#0F172A`, secundario `#475569`, borde `#E2E8F0`, fondo `#F8FAFC` y superficies blancas. El modo oscuro usa versiones adaptadas para accesibilidad, pero no cambia la marca. El código centralizado en `app/src/main/java/com/techfix/app/core/designsystem/` tiene prioridad sobre los valores históricos TechFix/Fixora documentados abajo, que se conservan solo por trazabilidad de origen.
+
+El rediseño de UI no autoriza cambios de negocio, modelos, endpoint, autenticación, RLS, permisos, flujos de pagos ni proveedores. Todos los componentes deben representar estados reales de ViewModels, no datos simulados.
+
+---
+
 # TechFix — Design System
 
 Concrete tokens. Use these exactly, don't invent new colors or spacing per screen. Lives in core/designsystem/.

@@ -1,5 +1,7 @@
 package com.techfix.app.ui.staff
 
+import com.techfix.app.core.designsystem.FixiV5PageIntro
+import com.techfix.app.core.designsystem.FixiV5TopTitle
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -86,11 +88,10 @@ fun StaffDashboardScreen(
 ) {
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Overview") },
+            TopAppBar(title = { FixiV5TopTitle("Resumen") },
                 actions = {
                     IconButton(onClick = onSignOut) {
-                        Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = "Sign out")
+                        Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = "Cerrar sesión")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -110,6 +111,7 @@ fun StaffDashboardScreen(
         ) {
             DashboardHeader(staffContext, branchName)
             RoleCard(staffContext, branchName)
+
 
             Crossfade(
                 targetState = when {
@@ -132,24 +134,24 @@ fun StaffDashboardScreen(
 
             if (staffContext.canAssign) {
                 EntryCard(
-                    title = "Appointment queue",
-                    description = "Confirm a branch and assign a technician to new requests.",
+                    title = "Órdenes por asignar",
+                    description = "Asigna sucursal y técnico a las nuevas solicitudes.",
                     icon = Icons.Rounded.PendingActions,
                     onClick = { onOpenQueue(StaffQueueTab.NEW) },
                 )
             }
             EntryCard(
-                title = if (staffContext.seesOnlyOwnRepairs) "My repairs" else "Repairs in progress",
-                description = "Move a repair on to its next stage.",
+                title = if (staffContext.seesOnlyOwnRepairs) "Mis reparaciones" else "Reparaciones en proceso",
+                description = "Consulta y actualiza la etapa de trabajo.",
                 icon = Icons.Rounded.Build,
                 onClick = { onOpenQueue(StaffQueueTab.ACTIVE) },
             )
             EntryCard(
-                title = if (staffContext.canManageInventory) "Inventory management" else "Technicians & spare parts",
+                title = if (staffContext.canManageInventory) "Gestión de inventario" else "Técnicos y refacciones",
                 description = if (staffContext.canManageInventory) {
-                    "Manage parts, thresholds and secure stock adjustments."
+                    "Administra existencias, mínimos y ajustes autorizados."
                 } else {
-                    "See the roster and current stock levels."
+                    "Consulta técnicos y existencias actuales."
                 },
                 icon = Icons.Rounded.Inventory2,
                 onClick = onOpenInventory,
@@ -163,20 +165,20 @@ private fun DashboardHeader(staffContext: StaffContext, branchName: String?) {
     Column(verticalArrangement = Arrangement.spacedBy(FixoraSpacing.xs)) {
         Text(
             text = when (staffContext.role) {
-                UserRole.ADMIN -> "FIXORA ADMIN"
-                UserRole.BRANCH_MANAGER -> "FIXORA BRANCH OPERATIONS"
-                UserRole.TECHNICIAN -> "FIXORA TECHNICIAN"
-                UserRole.CUSTOMER -> "FIXORA"
+                UserRole.ADMIN -> "FIXI · ADMINISTRACIÓN"
+                UserRole.BRANCH_MANAGER -> "FIXI · SUCURSAL"
+                UserRole.TECHNICIAN -> "FIXI · TÉCNICOS"
+                UserRole.CUSTOMER -> "FIXI"
             },
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.primary,
         )
         Text(
             text = when (staffContext.role) {
-                UserRole.ADMIN -> "Business at a glance"
+                UserRole.ADMIN -> "Resumen operativo"
                 UserRole.BRANCH_MANAGER -> branchName ?: "Your branch"
-                UserRole.TECHNICIAN -> "Your assigned work"
-                UserRole.CUSTOMER -> "Overview"
+                UserRole.TECHNICIAN -> "Trabajo asignado"
+                UserRole.CUSTOMER -> "Resumen"
             },
             style = MaterialTheme.typography.headlineSmall,
         )
@@ -206,7 +208,7 @@ private fun DashboardContent(staffContext: StaffContext, uiState: StaffDashboard
 @Composable
 private fun RecentActivityCard(repairs: List<com.techfix.app.domain.repair.RepairRequest>) {
     Column(verticalArrangement = Arrangement.spacedBy(FixoraSpacing.sm)) {
-        Text("Recent repair activity", style = MaterialTheme.typography.titleMedium)
+        Text("Actividad reciente", style = MaterialTheme.typography.titleMedium)
         Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
             Column(modifier = Modifier.fillMaxWidth().padding(FixoraSpacing.md), verticalArrangement = Arrangement.spacedBy(FixoraSpacing.sm)) {
                 repairs.forEach { repair ->
@@ -455,7 +457,7 @@ private fun DashboardSkeleton() {
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(84.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(MaterialTheme.shapes.large)
                     .alpha(alpha)
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             )

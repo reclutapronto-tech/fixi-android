@@ -21,14 +21,14 @@ object FixiSize {
 }
 
 object FixiMotion {
-    const val standardMillis = 180
+    const val standardMillis = 200
 }
 
-/** 16dp cards, 8dp inputs/buttons, 20dp bottom sheets and dialogs. */
+/** 18dp cards, 8dp inputs/buttons, 24dp bottom sheets and dialogs. */
 object FixoraRadius {
     val input = 8.dp
-    val card = 16.dp
-    val sheet = 20.dp
+    val card = 18.dp
+    val sheet = 24.dp
 }
 
 val FixoraShapes = Shapes(

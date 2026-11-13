@@ -73,8 +73,8 @@ fun RegisterScreen(
         AuthBrandHeader()
 
         AuthFormCard(
-            title = "Create an account",
-            subtitle = "One account books repairs, tracks them, and keeps your history.",
+            title = "Crear cuenta",
+            subtitle = "Consulta órdenes y conserva tu historial de reparaciones.",
         ) {
             AuthTextField(
                 value = uiState.email,

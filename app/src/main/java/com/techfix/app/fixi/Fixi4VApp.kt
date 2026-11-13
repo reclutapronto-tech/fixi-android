@@ -1,5 +1,13 @@
 package com.techfix.app.fixi
 
+import com.techfix.app.core.designsystem.FixiV5ActionCard
+import com.techfix.app.core.designsystem.FixiV5Empty
+import com.techfix.app.core.designsystem.FixiV5Metric
+import com.techfix.app.core.designsystem.FixiV5TopTitle
+import com.techfix.app.core.designsystem.FixiV5SectionTitle
+import com.techfix.app.core.designsystem.FixiV5PageIntro
+import androidx.compose.material3.Tab
+import androidx.compose.material3.ScrollableTabRow
 import android.content.Intent
 import androidx.core.content.FileProvider
 import androidx.compose.foundation.clickable
@@ -110,6 +118,15 @@ private fun MoreScreen(state: FixiUiState, model: FixiViewModel) {
         topBar = { TopAppBar(title = { Text(when { state.posVisible -> "Punto de venta"; state.cashVisible -> "Caja"; state.purchasingVisible -> "Proveedores y compras"; state.reportsVisible -> "Reportes"; else -> "Más" }) }, navigationIcon = { if (state.reportsVisible || state.purchasingVisible || state.cashVisible || state.posVisible) IconButton(onClick = { when { state.posVisible -> model.closePos(); state.cashVisible -> model.closeCashRegisterScreen(); state.purchasingVisible -> model.closePurchasing(); else -> model.closeReports() } }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Volver") } }, actions = { if (state.reportsVisible) IconButton(onClick = model::loadReports) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar reportes") }; if (state.purchasingVisible) IconButton(onClick = model::loadPurchasing) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar compras") }; if (state.cashVisible) IconButton(onClick = model::loadCashRegister) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar caja") }; if (state.posVisible) IconButton(onClick = model::loadPos) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar catálogo") } }) },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding).padding(16.dp).testTag("more_content"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            item {
+                FixiV5PageIntro("GESTIÓN DEL TALLER", when {
+                    state.posVisible -> "Punto de venta"
+                    state.cashVisible -> "Control de caja"
+                    state.purchasingVisible -> "Compras y proveedores"
+                    state.reportsVisible -> "Reportes"
+                    else -> "Más funciones"
+                }, "Herramientas conectadas a tus datos reales")
+            }
             if (state.posVisible) {
                 state.error?.let { item { Text(it, color = MaterialTheme.colorScheme.error) } }
                 if (state.posPendingSale == null && state.cashSession == null) item {
@@ -385,9 +402,10 @@ private fun CustomersScreen(state: FixiUiState, model: FixiViewModel) {
     val canManage = "orders.manage" in state.account?.permissions.orEmpty()
     Scaffold(
         bottomBar = { FixiBottomBar(state.currentSection, model::selectSection) },
-        topBar = { TopAppBar(title = { Text("Clientes") }, actions = { IconButton(onClick = model::loadCustomers) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar") } }) },
+        topBar = { TopAppBar(title = { FixiV5TopTitle("Clientes", "Expedientes y seguimiento") }, actions = { IconButton(onClick = model::loadCustomers) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar") } }) },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp).testTag("customers_list"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            item { FixiV5PageIntro("CLIENTES", "Tu cartera de clientes", "Busca expedientes y registra nuevas personas") }
             item {
                 OutlinedTextField(value = state.query, onValueChange = model::onQuery, label = { Text("Buscar clientes") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedButton(onClick = model::loadCustomers, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) { Text("Buscar") }
@@ -435,6 +453,7 @@ private fun CustomerDetailScreen(state: FixiUiState, model: FixiViewModel) {
         topBar = { TopAppBar(title = { Text(customer.fullName) }, navigationIcon = { IconButton(onClick = model::closeCustomer) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Volver a clientes") } }, actions = { if ("orders.manage" in state.account?.permissions.orEmpty()) IconButton(onClick = model::beginCustomerEdit) { Text("Editar") } }) },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding).padding(16.dp).testTag("customer_detail"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            item { FixiV5PageIntro("EXPEDIENTE", customer.fullName, "Equipos, órdenes y actividad") }
             if (state.editingCustomer) {
                 item {
                     Card(Modifier.fillMaxWidth()) {
@@ -519,9 +538,10 @@ private fun CustomerDetailScreen(state: FixiUiState, model: FixiViewModel) {
 private fun InventoryScreen(state: FixiUiState, model: FixiViewModel) {
     Scaffold(
         bottomBar = { FixiBottomBar(state.currentSection, model::selectSection) },
-        topBar = { TopAppBar(title = { Text("Inventario") }, actions = { IconButton(onClick = model::loadInventory) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar") } }) },
+        topBar = { TopAppBar(title = { FixiV5TopTitle("Inventario", "Existencias y movimientos") }, actions = { IconButton(onClick = model::loadInventory) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar") } }) },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            item { FixiV5PageIntro("ALMACÉN", "Inventario", "Revisa existencias y movimientos") }
             item {
                 OutlinedTextField(value = state.query, onValueChange = model::onQuery, label = { Text("Buscar por nombre o SKU") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedButton(onClick = model::loadInventory, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) { Text("Buscar inventario") }
@@ -578,24 +598,19 @@ private fun CatalogsScreen(state: FixiUiState, model: FixiViewModel) {
     val account = state.account ?: return
     Scaffold(
         bottomBar = { FixiBottomBar(state.currentSection, model::selectSection) },
-        topBar = { TopAppBar(title = { Text("Catálogos") }, actions = { IconButton(onClick = model::loadWorkspace) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar") } }) },
+        topBar = { TopAppBar(title = { FixiV5TopTitle("Catálogos", "Información del taller") }, actions = { IconButton(onClick = model::loadWorkspace) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar") } }) },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item { FixiV5PageIntro("OPERACIÓN", "Catálogos", "Accede a clientes, inventario y más funciones") }
             item { Text("Consulta la información de tu taller", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             item {
-                Card(Modifier.fillMaxWidth().clickable { model.selectSection(FixiSection.Customers) }) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Clientes", style = MaterialTheme.typography.titleMedium)
-                        Text("Busca clientes y abre su historial real de equipos, órdenes y ventas.", style = MaterialTheme.typography.bodySmall)
-                    }
+                FixiV5ActionCard("Clientes", "Expedientes, órdenes y actividad", Icons.Rounded.People) {
+                    model.selectSection(FixiSection.Customers)
                 }
             }
             item {
-                Card(Modifier.fillMaxWidth().clickable { model.selectSection(FixiSection.Inventory) }) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Inventario", style = MaterialTheme.typography.titleMedium)
-                        Text("Consulta existencias, SKU, stock bajo y movimientos del taller.", style = MaterialTheme.typography.bodySmall)
-                    }
+                FixiV5ActionCard("Inventario", "Existencias, SKU y movimientos", Icons.Rounded.Inventory2) {
+                    model.selectSection(FixiSection.Inventory)
                 }
             }
             if ("inventory.manage" in account.permissions) item {
@@ -620,12 +635,15 @@ private fun CatalogsScreen(state: FixiUiState, model: FixiViewModel) {
 private fun NotificationsScreen(state: FixiUiState, model: FixiViewModel) {
     Scaffold(
         bottomBar = { FixiBottomBar(state.currentSection, model::selectSection) },
-        topBar = { TopAppBar(title = { Text("Notificaciones") }, actions = { IconButton(onClick = model::loadNotifications) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar") } }) },
+        topBar = { TopAppBar(title = { FixiV5TopTitle("Notificaciones", "Cola de mensajes") }, actions = { IconButton(onClick = model::loadNotifications) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar") } }) },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            item { FixiV5PageIntro("COMUNICACIÓN", "Notificaciones", "Mensajes y avisos operativos") }
             state.error?.let { message -> item { Text(message, color = MaterialTheme.colorScheme.error) } }
             if (state.busy && state.notifications.isEmpty()) item { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.padding(20.dp)) } }
-            if (!state.busy && state.notifications.isEmpty() && state.error == null) item { Text("No hay mensajes en la cola de este taller.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            if (!state.busy && state.notifications.isEmpty() && state.error == null) item {
+                FixiV5Empty("Sin notificaciones", "La cola de mensajes está vacía.")
+            }
             items(state.notifications, key = { it.id }) { notification ->
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -658,9 +676,10 @@ private fun WorkshopSettingsScreen(state: FixiUiState, model: FixiViewModel) {
     val appearance = LocalFixiAppearance.current
     Scaffold(
         bottomBar = { FixiBottomBar(state.currentSection, model::selectSection) },
-        topBar = { TopAppBar(title = { Text("Configuración") }, actions = { IconButton(onClick = model::loadShopSettings) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar") } }) },
+        topBar = { TopAppBar(title = { FixiV5TopTitle("Configuración", "Preferencias y datos del taller") }, actions = { IconButton(onClick = model::loadShopSettings) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar") } }) },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding).padding(16.dp).testTag("settings_content"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            item { FixiV5PageIntro("PERSONALIZACIÓN", "Configuración", "Apariencia y datos del taller") }
             item {
                 Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -721,7 +740,7 @@ internal fun FixiBottomBar(current: FixiSection, onSelect: (FixiSection) -> Unit
         else -> current
     }
     Box {
-        NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
+        NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow, tonalElevation = 2.dp) {
             items.forEach { (section, icon) ->
                 val compactLabel = when (section) {
                     FixiSection.Orders -> "Órdenes"
@@ -769,9 +788,7 @@ internal fun FixiBottomBar(current: FixiSection, onSelect: (FixiSection) -> Unit
 
 @Composable
 private fun MetricCard(title: String, value: String, modifier: Modifier = Modifier) {
-    Card(modifier.padding(vertical = 4.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-        Column(Modifier.padding(12.dp)) { Text(value, style = MaterialTheme.typography.headlineSmall); Text(title, style = MaterialTheme.typography.labelSmall) }
-    }
+    FixiV5Metric(title = title, value = value, modifier = modifier.padding(vertical = 2.dp))
 }
 
 @Composable
@@ -789,7 +806,7 @@ internal fun OrderCard(order: RepairOrder, onClick: () -> Unit) {
                     Text(order.statusLabel, Modifier.padding(horizontal = 8.dp, vertical = 4.dp), style = MaterialTheme.typography.labelSmall, color = if (order.isOverdue) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer)
                 }
             }
-            Text(order.deviceLabel, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+            Text(order.deviceLabel, style = MaterialTheme.typography.titleMedium, maxLines = 1)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(order.customerName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, modifier = Modifier.weight(1f))
                 Text("Saldo ${workshopMoney(order.balanceDue, order.currency)}", style = MaterialTheme.typography.labelMedium, maxLines = 1)
@@ -841,22 +858,20 @@ private fun OrderDetail(state: FixiUiState, model: FixiViewModel) {
     Scaffold(topBar = {
         Column {
             TopAppBar(title = { Column { Text(order.code); Text(order.statusLabel, style = MaterialTheme.typography.labelLarge, color = FixoraTheme.primaryOnSurface) } }, navigationIcon = { IconButton(onClick = model::closeOrder) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Volver") } })
-            Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    listOf("Resumen", "Trabajo", "Cobros").forEachIndexed { index, title ->
-                        FilterChip(selected = section == index, onClick = { section = index }, label = { Text(title, maxLines = 1) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("order_tab_$index"))
-                    }
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    listOf(3 to "Fotos", 4 to "Historial").forEach { (index, title) ->
-                        FilterChip(selected = section == index, onClick = { section = index }, label = { Text(title, maxLines = 1) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("order_tab_$index"))
-                    }
-                    Spacer(Modifier.weight(1f))
+            ScrollableTabRow(selectedTabIndex = section, edgePadding = 16.dp,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                contentColor = MaterialTheme.colorScheme.onSurface) {
+                listOf("Resumen", "Trabajo", "Cobros", "Fotos", "Historial").forEachIndexed { index, title ->
+                    Tab(selected = section == index, onClick = { section = index },
+                        modifier = Modifier.testTag("order_tab_$index"),
+                        text = { Text(title, maxLines = 1) })
                 }
             }
         }
     }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding).padding(16.dp).testTag("order_detail_list"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            item { FixiV5PageIntro("ORDEN · ${order.code}", order.deviceLabel,
+                "${order.customerName} · ${order.statusLabel}") }
             state.error?.let { item { WorkshopError(it) } }
             if (section == 0) {
             item {

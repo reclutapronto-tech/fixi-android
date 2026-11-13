@@ -1,5 +1,6 @@
 package com.techfix.app.ui.customer.catalog
 
+import com.techfix.app.core.designsystem.FixiV5TopTitle
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.fadeIn
@@ -101,7 +102,7 @@ fun ServiceCatalogScreen(
         topBar = {
             if (showBack) {
                 TopAppBar(
-                    title = { Text(title) },
+                    title = { FixiV5TopTitle(title, "SERVICIOS") },
                     navigationIcon = {
                         IconButton(onClick = onBack) {
                             Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
@@ -159,7 +160,7 @@ private fun CatalogHeader(
         modifier = Modifier.fillMaxWidth().padding(horizontal = FixoraSpacing.md, vertical = FixoraSpacing.md),
         verticalArrangement = Arrangement.spacedBy(FixoraSpacing.sm),
     ) {
-        Text("FIXORA / REPAIR STUDIO", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+        Text("FIXI / CATÁLOGO", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
         Text(title, style = MaterialTheme.typography.displayLarge)
         Text(hint ?: "Choose the repair service you need", style = MaterialTheme.typography.bodyMedium, color = FixoraTheme.extendedColors.textSecondary)
         PremiumSearchField(query = query, onQueryChange = onQueryChange)
@@ -180,7 +181,7 @@ private fun CatalogHeader(
 @Composable
 private fun PremiumSearchField(query: String, onQueryChange: (String) -> Unit) {
     var focused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(FixoraRadius.input)
+    val shape = MaterialTheme.shapes.small
     val borderColor by animateColorAsState(
         targetValue = if (focused) MaterialTheme.colorScheme.primary else FixoraTheme.extendedColors.border,
         animationSpec = tween(180),
@@ -304,7 +305,7 @@ private fun FeaturedServiceCard(service: RepairService, onClick: () -> Unit) {
             .fillMaxWidth()
             .pressScale(interactionSource)
             .clickable(interactionSource = interactionSource, indication = LocalIndication.current, role = Role.Button, onClick = onClick),
-        shape = RoundedCornerShape(FixoraRadius.card),
+        shape = MaterialTheme.shapes.large,
         border = BorderStroke(1.dp, FixoraTheme.extendedColors.border),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     ) {
@@ -327,12 +328,12 @@ private fun CompactServiceCard(service: RepairService, onClick: () -> Unit) {
             .fillMaxWidth()
             .pressScale(interactionSource)
             .clickable(interactionSource = interactionSource, indication = LocalIndication.current, role = Role.Button, onClick = onClick),
-        shape = RoundedCornerShape(FixoraRadius.card),
+        shape = MaterialTheme.shapes.large,
         border = BorderStroke(1.dp, FixoraTheme.extendedColors.border),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     ) {
         Row(modifier = Modifier.fillMaxWidth().padding(FixoraSpacing.sm), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FixoraSpacing.md)) {
-            ServiceImage(service, modifier = Modifier.size(96.dp).clip(RoundedCornerShape(FixoraRadius.input)))
+            ServiceImage(service, modifier = Modifier.size(96.dp).clip(MaterialTheme.shapes.small))
             ServiceCardCopy(service, featured = false, modifier = Modifier.weight(1f))
             Icon(Icons.Rounded.ChevronRight, contentDescription = "Open ${service.name}", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
         }
@@ -360,7 +361,7 @@ private fun ServiceCardCopy(service: RepairService, featured: Boolean, modifier:
 @Composable
 private fun BoxScope.ServiceImageBadge(label: String, icon: ImageVector) {
     Row(
-        modifier = Modifier.align(Alignment.TopStart).padding(FixoraSpacing.md).clip(RoundedCornerShape(FixoraRadius.input)).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)).padding(horizontal = FixoraSpacing.sm, vertical = FixoraSpacing.xs),
+        modifier = Modifier.align(Alignment.TopStart).padding(FixoraSpacing.md).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)).padding(horizontal = FixoraSpacing.sm, vertical = FixoraSpacing.xs),
         horizontalArrangement = Arrangement.spacedBy(FixoraSpacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -382,17 +383,17 @@ private fun CatalogSkeleton() {
 @Composable
 private fun SkeletonBlock(large: Boolean, alpha: Float) {
     if (large) {
-        Column(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(FixoraRadius.card)).background(MaterialTheme.colorScheme.surface).padding(FixoraSpacing.md), verticalArrangement = Arrangement.spacedBy(FixoraSpacing.sm)) {
-            Box(modifier = Modifier.fillMaxWidth().height(156.dp).alpha(alpha).clip(RoundedCornerShape(FixoraRadius.input)).background(MaterialTheme.colorScheme.surfaceVariant))
-            Box(modifier = Modifier.fillMaxWidth(0.7f).height(20.dp).alpha(alpha).clip(RoundedCornerShape(FixoraRadius.input)).background(MaterialTheme.colorScheme.surfaceVariant))
-            Box(modifier = Modifier.fillMaxWidth(0.45f).height(16.dp).alpha(alpha).clip(RoundedCornerShape(FixoraRadius.input)).background(MaterialTheme.colorScheme.surfaceVariant))
+        Column(modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surface).padding(FixoraSpacing.md), verticalArrangement = Arrangement.spacedBy(FixoraSpacing.sm)) {
+            Box(modifier = Modifier.fillMaxWidth().height(156.dp).alpha(alpha).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant))
+            Box(modifier = Modifier.fillMaxWidth(0.7f).height(20.dp).alpha(alpha).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant))
+            Box(modifier = Modifier.fillMaxWidth(0.45f).height(16.dp).alpha(alpha).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant))
         }
     } else {
-        Row(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(FixoraRadius.card)).background(MaterialTheme.colorScheme.surface).padding(FixoraSpacing.sm), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FixoraSpacing.md)) {
-            Box(modifier = Modifier.size(96.dp).alpha(alpha).clip(RoundedCornerShape(FixoraRadius.input)).background(MaterialTheme.colorScheme.surfaceVariant))
+        Row(modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surface).padding(FixoraSpacing.sm), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FixoraSpacing.md)) {
+            Box(modifier = Modifier.size(96.dp).alpha(alpha).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant))
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FixoraSpacing.sm)) {
-                Box(modifier = Modifier.fillMaxWidth(0.8f).height(20.dp).alpha(alpha).clip(RoundedCornerShape(FixoraRadius.input)).background(MaterialTheme.colorScheme.surfaceVariant))
-                Box(modifier = Modifier.fillMaxWidth(0.55f).height(16.dp).alpha(alpha).clip(RoundedCornerShape(FixoraRadius.input)).background(MaterialTheme.colorScheme.surfaceVariant))
+                Box(modifier = Modifier.fillMaxWidth(0.8f).height(20.dp).alpha(alpha).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant))
+                Box(modifier = Modifier.fillMaxWidth(0.55f).height(16.dp).alpha(alpha).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant))
             }
         }
     }

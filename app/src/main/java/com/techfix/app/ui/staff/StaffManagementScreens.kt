@@ -1,5 +1,6 @@
 package com.techfix.app.ui.staff
 
+import com.techfix.app.core.designsystem.FixiV5TopTitle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -322,14 +323,14 @@ fun StaffMoreScreen(
     onReports: () -> Unit,
     onSignOut: () -> Unit,
 ) {
-    Scaffold(topBar = { TopAppBar(title = { Text("More") }, colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)) }, containerColor = MaterialTheme.colorScheme.background) { padding ->
+    Scaffold(topBar = { TopAppBar(title = { FixiV5TopTitle("More") }, colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)) }, containerColor = MaterialTheme.colorScheme.background) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(FixoraSpacing.md), verticalArrangement = Arrangement.spacedBy(FixoraSpacing.sm)) {
             MoreRow(Icons.Rounded.LocationOn, if (staffContext.role == UserRole.ADMIN) "Branches" else "My branch", onBranches)
             if (staffContext.role == UserRole.ADMIN) {
                 MoreRow(Icons.Rounded.Groups, "Users", onUsers)
                 MoreRow(Icons.Rounded.Assessment, "Reports", onReports)
             }
-            MoreRow(Icons.Rounded.Person, "Sign out", onSignOut)
+            MoreRow(Icons.Rounded.Person, "Cerrar sesión", onSignOut)
         }
     }
 }
@@ -356,7 +357,7 @@ private fun CompactMetric(label: String, value: String, modifier: Modifier = Mod
 @Composable private fun StaffLoadError(message: String, onRetry: () -> Unit) = Column(Modifier.fillMaxSize().padding(FixoraSpacing.lg), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) { Icon(Icons.Rounded.ErrorOutline, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(48.dp)); Text(message, modifier = Modifier.padding(FixoraSpacing.sm)); OutlinedButton(onClick = onRetry) { Text("Try again") } }
 @Composable private fun StaffEmpty(title: String, message: String) = Column(Modifier.fillMaxSize().padding(FixoraSpacing.lg), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) { Text(title, style = MaterialTheme.typography.titleMedium); Text(message, color = FixoraTheme.extendedColors.textSecondary) }
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable private fun StaffAccessDenied(onBack: () -> Unit) = Scaffold(topBar = { TopAppBar(title = { Text("Access unavailable") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } }) }) { padding ->
+@Composable private fun StaffAccessDenied(onBack: () -> Unit) = Scaffold(topBar = { TopAppBar(title = { FixiV5TopTitle("Access unavailable") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } }) }) { padding ->
     Box(Modifier.fillMaxSize().padding(padding)) {
         StaffLoadError("Your role does not have access to this area.", onBack)
     }

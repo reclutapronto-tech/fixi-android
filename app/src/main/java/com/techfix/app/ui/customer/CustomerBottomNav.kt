@@ -51,7 +51,7 @@ import com.techfix.app.core.navigation.CustomerRoutes
 enum class CustomerTab(
     val route: String,
     val label: String,
-    /** Read by TalkBack, so it says "Book Repair" where the label says "Book". */
+    /** Read by TalkBack, so it says "Solicitar reparación" where the label says "Book". */
     val contentDescription: String,
     val activeIcon: ImageVector,
     val inactiveIcon: ImageVector,
@@ -72,11 +72,11 @@ enum class CustomerTab(
     ),
     BOOK(
         route = CustomerRoutes.BOOK_START,
-        // "Book Repair" does not fit a fifth of a phone-width nav bar without
+        // "Solicitar reparación" does not fit a fifth of a phone-width nav bar without
         // truncating, so the label is short and the full name is the
         // content description and the screen title.
         label = "Book",
-        contentDescription = "Book Repair",
+        contentDescription = "Solicitar reparación",
         activeIcon = Icons.Rounded.CalendarMonth,
         inactiveIcon = Icons.Outlined.CalendarMonth,
     ),

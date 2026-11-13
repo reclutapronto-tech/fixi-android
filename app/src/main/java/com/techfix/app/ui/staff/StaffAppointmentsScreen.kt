@@ -88,7 +88,7 @@ fun StaffAppointmentsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (staffContext.canAssign) "Repairs" else "My repairs") },
+                title = { Text(if (staffContext.canAssign) "Repairs" else "Mis reparaciones") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
@@ -307,7 +307,7 @@ private fun QueueSkeleton() {
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(96.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(MaterialTheme.shapes.large)
                     .alpha(alpha)
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             )

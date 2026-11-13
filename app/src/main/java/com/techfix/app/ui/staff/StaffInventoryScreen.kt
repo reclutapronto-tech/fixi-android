@@ -1,5 +1,6 @@
 package com.techfix.app.ui.staff
 
+import com.techfix.app.core.designsystem.FixiV5TopTitle
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -147,7 +148,7 @@ fun StaffInventoryScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (uiState.tab == StaffInventoryTab.TECHNICIANS) "Technicians" else "Inventory") },
+                title = { FixiV5TopTitle(if (uiState.tab == StaffInventoryTab.TECHNICIANS) "Técnicos" else "Inventario", "ALMACÉN") },
                 actions = {
                     if (staffContext.role == com.techfix.app.core.navigation.UserRole.ADMIN && uiState.tab == StaffInventoryTab.TECHNICIANS) {
                         IconButton(onClick = onOpenCreateTechnician) {
@@ -496,7 +497,7 @@ private fun InventorySkeleton() {
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(76.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(MaterialTheme.shapes.large)
                     .alpha(alpha)
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             )

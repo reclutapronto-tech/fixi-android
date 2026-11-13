@@ -1,5 +1,6 @@
 package com.techfix.app.ui.customer
 
+import com.techfix.app.core.designsystem.FixiV5PageIntro
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.LinearEasing
@@ -99,14 +100,7 @@ fun CustomerHomeScreen(
                 .padding(top = FixoraSpacing.md, bottom = FixoraSpacing.lg),
             verticalArrangement = Arrangement.spacedBy(FixoraSpacing.lg),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(FixoraSpacing.xs)) {
-                Text(
-                    "Welcome back",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = FixoraTheme.extendedColors.textSecondary,
-                )
-                Text("Fixora", style = MaterialTheme.typography.displayLarge)
-            }
+            FixiV5PageIntro("PORTAL DEL CLIENTE", "Tus reparaciones", "Consulta tus solicitudes y su seguimiento")
 
             HeroCard(onBookRepair = onBookRepair)
 
@@ -127,15 +121,15 @@ fun CustomerHomeScreen(
             }
 
             SectionHeader(
-                title = "Our Services",
-                actionLabel = "See all",
+                title = "Servicios de reparación",
+                actionLabel = "Ver todos",
                 onAction = onBrowseServices,
             )
             ServiceTileGrid(onCategorySelected = onCategorySelected)
 
             SectionHeader(
-                title = "Recent Repairs",
-                actionLabel = if (uiState.totalCount > 1) "View all" else null,
+                title = "Reparaciones recientes",
+                actionLabel = if (uiState.totalCount > 1) "Ver todas" else null,
                 onAction = onViewAllRepairs,
             )
             Crossfade(
@@ -214,12 +208,12 @@ private fun HeroCard(onBookRepair: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(FixoraSpacing.xs),
             ) {
                 Text(
-                    "Smart device repair",
+                    "Reparación de dispositivos",
                     style = MaterialTheme.typography.titleLarge,
                     color = Color.White,
                 )
                 Text(
-                    "Mobiles, laptops, desktops and tablets — booked in a few taps and tracked to pickup.",
+                    "Celulares, laptops, computadoras y tabletas; consulta el avance de tus equipos.",
                     style = MaterialTheme.typography.bodySmall,
                     color = Color(0xFFE5E7EB),
                     modifier = Modifier.fillMaxWidth(0.8f),
@@ -237,7 +231,7 @@ private fun HeroCard(onBookRepair: () -> Unit) {
                         contentDescription = null,
                         modifier = Modifier.size(20.dp).padding(end = 0.dp),
                     )
-                    Text("Book Repair", modifier = Modifier.padding(start = FixoraSpacing.sm))
+                    Text("Solicitar reparación", modifier = Modifier.padding(start = FixoraSpacing.sm))
                 }
             }
         }
@@ -565,7 +559,7 @@ private fun NoRepairsCard(onBookRepair: () -> Unit) {
                         contentColor = FixoraTheme.extendedColors.onAccent,
                     ),
                 ) {
-                    Text("Book Repair")
+                    Text("Solicitar reparación")
                 }
             }
         }
@@ -594,7 +588,7 @@ private fun QuickLinkRow(
             modifier = Modifier.weight(1f),
             image = HomeImagery.repairHistory,
             icon = Icons.Rounded.History,
-            title = "My repairs",
+            title = "Mis reparaciones",
             subtitle = "Past and active",
             onClick = onViewAllRepairs,
         )
@@ -678,7 +672,7 @@ private fun RecentRepairSkeleton() {
         modifier = Modifier
             .fillMaxWidth()
             .height(150.dp)
-            .clip(RoundedCornerShape(12.dp)),
+            .clip(MaterialTheme.shapes.large),
     )
 }
 
