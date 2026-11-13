@@ -86,7 +86,7 @@ class FixiApiWorkflowTest {
         val viewModel = ViewModelProvider(compose.activity)[FixiViewModel::class.java]
         captureEvidence("01-inicio")
 
-        compose.onNodeWithTag("nav_notifications").performClick()
+        compose.onNodeWithTag("dashboard_notifications").performClick()
         compose.waitUntil(30_000) { viewModel.state.value.notificationsLoaded || viewModel.state.value.error != null }
         assertTrue("Notifications screen must load real RepairShop outbox data", viewModel.state.value.error == null)
         compose.onNodeWithTag("nav_more").performClick()

@@ -344,7 +344,7 @@ class FixiOperationsQaTest {
             compose.onNodeWithTag("nav_home").assertIsDisplayed()
             compose.onNodeWithText("Hola, QA").assertIsDisplayed()
             val density = compose.activity.resources.displayMetrics.density
-            listOf("nav_home", "nav_orders", "nav_catalogs", "nav_notifications", "nav_more").forEach { tag ->
+            listOf("nav_home", "nav_orders", "nav_catalogs", "nav_reports", "nav_more").forEach { tag ->
                 val bounds = compose.onNodeWithTag(tag).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
                 assertTrue("Touch target $tag is too small", bounds.width >= 48 * density && bounds.height >= 48 * density)
             }
@@ -438,7 +438,6 @@ class FixiOperationsQaTest {
             while (state.parity.visible) compose.onNodeWithContentDescription("Volver").performClick()
         }
         compose.onNodeWithTag("nav_more").performClick()
-        compose.onNodeWithTag("menu_advanced").performClick()
     }
 
     private fun nativeModule(title: String) {

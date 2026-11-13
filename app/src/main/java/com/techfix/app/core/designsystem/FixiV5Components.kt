@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material.icons.rounded.Inbox
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -89,20 +89,25 @@ fun FixiV5Metric(title: String, value: String, modifier: Modifier = Modifier, on
         "Atrasadas", "Stock bajo" -> FixoraTheme.extendedColors.warningOnSurface
         else -> FixoraTheme.primaryOnSurface
     }
+    val symbol = when (title) {
+        "Listas" -> Icons.Rounded.CheckCircle
+        "Atrasadas" -> Icons.Rounded.Schedule
+        "Stock bajo" -> Icons.Rounded.Inventory2
+        else -> Icons.Rounded.Description
+    }
     val content: @Composable () -> Unit = {
-        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, maxLines = 1,
-                    overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                if (onClick != null) {
-                    Spacer(Modifier.width(6.dp))
-                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, "Abrir $title", Modifier.size(18.dp), tint = FixoraTheme.primaryOnSurface)
-                }
+        Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            Icon(symbol, null, Modifier.padding(top = 2.dp).size(19.dp), tint = tone)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis)
             }
         }
     }
-    val cardModifier = modifier.fillMaxWidth().heightIn(min = 68.dp)
+    val cardModifier = modifier.fillMaxWidth().heightIn(min = 64.dp)
     if (onClick != null) Card(onClick = onClick, modifier = cardModifier, shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = tone.copy(alpha = 0.08f)),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) { content() }
