@@ -179,7 +179,7 @@ tasks.withType<KotlinCompile>().configureEach {
             "com/techfix/app/ui/**",
             "com/techfix/app/FixoraApp.kt",
         )
-        "compileDebugUnitTestKotlin", "compileIntegrationUnitTestKotlin", "compileReleaseUnitTestKotlin" -> exclude(
+        "compileDebugUnitTestKotlin", "compileIntegrationUnitTestKotlin", "compileReleaseUnitTestKotlin", "compileProductionQaUnitTestKotlin" -> exclude(
             "com/techfix/app/auth/**",
             "com/techfix/app/core/**",
             "com/techfix/app/data/**",
