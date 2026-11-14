@@ -7,12 +7,14 @@ import com.techfix.app.core.designsystem.FixiV5Empty
 import com.techfix.app.core.designsystem.FixiV5Metric
 import com.techfix.app.core.designsystem.FixiV5TopTitle
 import com.techfix.app.core.designsystem.FixiV5SectionTitle
+import com.techfix.app.core.designsystem.FixiV5StatusBadge
 import com.techfix.app.core.designsystem.FixiV5PageIntro
 import androidx.compose.material3.Tab
 import androidx.compose.material3.ScrollableTabRow
 import android.content.Intent
 import androidx.core.content.FileProvider
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +26,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -73,6 +76,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -313,77 +317,315 @@ private fun MoreScreen(state: FixiUiState, model: FixiViewModel) {
                     }
                 }
                 item { Text("Android permite consultar y recibir mercancía. La creación de proveedores y compras queda pendiente porque esos POST del backend no tienen clave idempotente para reintentos seguros.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            } else if (!state.reportsVisible) {
-                item { ReferenceMenuRow("Perfil y taller", "Usuarios, sucursales y operación", Icons.Rounded.Person,
-                    Modifier.testTag("open_advanced_hub"), model::openParityHub) }
-                item { ReferenceMenuRow("Clientes", "Expedientes y equipos", Icons.Rounded.People) { model.selectSection(FixiSection.Customers) } }
-                item { ReferenceMenuRow("Configuración", "Preferencias de la aplicación", Icons.Rounded.Settings, Modifier.testTag("menu_settings")) { model.selectSection(FixiSection.Settings) } }
-                if ("reports" in state.account?.permissions.orEmpty()) item {
-                    ReferenceMenuRow("Reportes", "Ingresos y reparaciones", Icons.Rounded.Assessment, onClick = model::openReports)
+                        } else if (!state.reportsVisible && state.currentSection != FixiSection.Reports) {
+                item {
+                    ReferenceMenuRow(
+                        title = "Perfil y taller",
+                        description = "Datos del taller, sucursales y usuarios",
+                        icon = Icons.Rounded.PersonOutline,
+                        modifier = Modifier.testTag("open_advanced_hub"),
+                        onClick = model::openParityHub,
+                    )
                 }
-                if ("inventory.manage" in state.account?.permissions.orEmpty()) item {
-                    ReferenceMenuRow("Proveedores y compras", "Pedidos y recepción de mercancía", Icons.Rounded.LocalShipping, onClick = model::openPurchasing)
+                item {
+                    ReferenceMenuRow(
+                        title = "Configuración",
+                        description = "Preferencias de la app",
+                        icon = Icons.Rounded.Settings,
+                        modifier = Modifier.testTag("menu_settings"),
+                    ) { model.selectSection(FixiSection.Settings) }
+                }
+                item {
+                    ReferenceMenuRow(
+                        title = "Catálogos",
+                        description = "Marcas, modelos, fallas y más",
+                        icon = Icons.Rounded.Inventory2,
+                    ) { model.selectSection(FixiSection.Catalogs) }
+                }
+                item {
+                    ReferenceMenuRow(
+                        title = "Clientes",
+                        description = "Directorio, expedientes y equipos",
+                        icon = Icons.Rounded.People,
+                    ) { model.selectSection(FixiSection.Customers) }
+                }
+                if ("reports" in state.account?.permissions.orEmpty()) {
+                    item {
+                        ReferenceMenuRow(
+                            title = "Reportes y cobros",
+                            description = "Ingresos, estados y métricas del periodo",
+                            icon = Icons.Rounded.Assessment,
+                            onClick = model::openReports,
+                        )
+                    }
+                }
+                if ("inventory.manage" in state.account?.permissions.orEmpty()) {
+                    item {
+                        ReferenceMenuRow(
+                            title = "Proveedores y compras",
+                            description = "Pedidos y recepción de mercancía",
+                            icon = Icons.Rounded.LocalShipping,
+                            onClick = model::openPurchasing,
+                        )
+                    }
                 }
                 if ("sales" in state.account?.permissions.orEmpty()) {
-                    item { ReferenceMenuRow("Caja", "Apertura, movimientos y cierre", Icons.Rounded.AccountBalanceWallet, onClick = model::openCashRegister) }
-                    item { ReferenceMenuRow("Punto de venta", "Productos, cobros y tickets", Icons.Rounded.ShoppingBag, onClick = model::openPos) }
+                    item {
+                        ReferenceMenuRow(
+                            title = "Caja",
+                            description = "Apertura, movimientos y cierre",
+                            icon = Icons.Rounded.AccountBalanceWallet,
+                            onClick = model::openCashRegister,
+                        )
+                    }
+                    item {
+                        ReferenceMenuRow(
+                            title = "Punto de venta",
+                            description = "Productos, cobros y tickets",
+                            icon = Icons.Rounded.ShoppingBag,
+                            onClick = model::openPos,
+                        )
+                    }
                 }
-                item { ReferenceMenuRow("Más funciones", "Documentos, personal y administración", Icons.Rounded.Apps, onClick = model::openParityHub) }
-                item { Column(Modifier.fillMaxWidth().padding(vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    ReferenceBrand()
-                    Text("Gestión integral de talleres y reparaciones", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("Versión ${com.techfix.app.BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.labelSmall)
-                } }
+                item {
+                    ReferenceMenuRow(
+                        title = "Respaldos y administración",
+                        description = "Copias de seguridad, exportación y módulos",
+                        icon = Icons.Rounded.CloudQueue,
+                        onClick = model::openParityHub,
+                    )
+                }
+                item {
+                    ReferenceMenuRow(
+                        title = "Acerca de FIXI",
+                        description = "Versión ${com.techfix.app.BuildConfig.VERSION_NAME}",
+                        icon = Icons.Rounded.Info,
+                    ) { model.selectSection(FixiSection.Settings) }
+                }
+                item {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        ReferenceBrand("V5")
+                        Text(
+                            text = "Gestión integral de talleres y reparaciones",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             } else {
                 item {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(1 to "Últimas 24 h", 7 to "7 días", 30 to "30 días").forEach { (days, title) ->
-                            androidx.compose.material3.FilterChip(selected = state.reportDays == days, onClick = { model.selectReportPeriod(days) }, enabled = !state.busy, label = { Text(title) })
+                    LaunchedEffect(state.reportDays) {
+                        if (state.revenueReport == null && !state.busy) model.loadReports()
+                    }
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.DateRange,
+                                        contentDescription = null,
+                                        tint = FixoraTheme.primaryOnSurface,
+                                    )
+                                    Column {
+                                        Text("Período de análisis", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                        val periodText = state.revenueReport?.period?.let {
+                                            "${it.fromUtc.take(10)} – ${it.toUtc.take(10)}"
+                                        } ?: "Últimos ${state.reportDays} días"
+                                        Text(
+                                            text = periodText,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf(1 to "24 h", 7 to "7 días", 30 to "Este mes").forEach { (days, title) ->
+                                    FilterChip(
+                                        selected = state.reportDays == days,
+                                        onClick = { model.selectReportPeriod(days) },
+                                        enabled = !state.busy,
+                                        label = { Text(title, style = MaterialTheme.typography.labelSmall) },
+                                    )
+                                }
+                            }
                         }
                     }
                 }
+
                 state.error?.let { item { WorkshopError(it) } }
-                if (state.busy && state.revenueReport == null) item { CircularProgressIndicator(Modifier.padding(20.dp)) }
-                state.revenueReport?.let { report ->
-                    report.totalsByCurrency.forEach { total -> item {
-                        Card(Modifier.fillMaxWidth()) { Row(Modifier.fillMaxWidth().padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Icon(Icons.Rounded.AccountBalanceWallet, null, Modifier.size(28.dp), tint = FixoraTheme.primaryOnSurface)
-                            Column { Text("Ingresos del período · ${total.currency}", style = MaterialTheme.typography.labelSmall)
-                                Text(workshopMoney(total.amount, total.currency), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold) }
-                        } }
-                    } }
-                    item { Text("Movimientos por período", style = MaterialTheme.typography.titleMedium) }
-                    items(report.rows) { row ->
-                        Card(Modifier.fillMaxWidth()) { Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Column { Text(row.period, style = MaterialTheme.typography.titleSmall)
-                                Text(row.method, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                            Text(workshopMoney(row.net, row.currency), style = MaterialTheme.typography.titleSmall)
-                        } }
+                if (state.busy && state.revenueReport == null) {
+                    item {
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(Modifier.padding(20.dp))
+                        }
                     }
                 }
-                state.repairTimesReport?.let { report ->
-                    item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        MetricCard("Reparaciones", report.ordersAnalyzed.toString(), Modifier.weight(1f))
-                        report.averageHoursToReady?.let { MetricCard("Hasta lista", "${"%.1f".format(it)} h", Modifier.weight(1f)) }
-                    } }
-                    report.averageHoursToDelivery?.let { item { MetricCard("Hasta entrega", "${"%.1f".format(it)} h", Modifier.fillMaxWidth()) } }
-                    report.bottleneck?.let { item { Text("Cuello de botella: $it") } }
+
+                val ordersCount = state.repairTimesReport?.ordersAnalyzed ?: state.summary?.totalOrders ?: state.orders.size
+                val primaryTotal = state.revenueReport?.totalsByCurrency?.firstOrNull()
+                val currencyCode = primaryTotal?.currency ?: state.shopSettings?.reportingCurrency ?: "MXN"
+                val revenueAmount = primaryTotal?.amount ?: state.revenueReport?.totalConverted ?: 0.0
+                val avgTicket = if (ordersCount > 0 && revenueAmount > 0.0) revenueAmount / ordersCount else 0.0
+                val approvalPct = state.quoteStatsReport?.approvalRate?.let { "${(it * 100).toInt()}%" } ?: "—"
+
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        FixiV5Metric(
+                            title = "Órdenes",
+                            value = ordersCount.toString(),
+                            modifier = Modifier.weight(1f),
+                        )
+                        FixiV5Metric(
+                            title = "Ingresos",
+                            value = workshopMoney(revenueAmount, currencyCode),
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
-                state.quoteStatsReport?.let { report ->
-                    item { Text("Cotizaciones · ${report.total}", style = MaterialTheme.typography.titleMedium) }
-                    item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        MetricCard("Aprobadas", report.approved.toString(), Modifier.weight(1f))
-                        MetricCard("Pendientes", report.pending.toString(), Modifier.weight(1f))
-                    } }
-                    item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        MetricCard("Rechazadas", report.rejected.toString(), Modifier.weight(1f))
-                        MetricCard("Vencidas", report.expired.toString(), Modifier.weight(1f))
-                    } }
-                    report.approvalRate?.let { item { MetricCard("Tasa de aprobación", "${"%.1f".format(it * 100)}%", Modifier.fillMaxWidth()) } }
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        FixiV5Metric(
+                            title = "Ticket promedio",
+                            value = workshopMoney(avgTicket, currencyCode),
+                            modifier = Modifier.weight(1f),
+                        )
+                        FixiV5Metric(
+                            title = "Tasa de aprobación",
+                            value = approvalPct,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
-            }
+
+                val statusSegments = state.repairTimesReport?.byStatus?.map { row ->
+                    val segColor = when (row.status) {
+                        "Received" -> androidx.compose.ui.graphics.Color(0xFFF59E0B)
+                        "InProgress", "Diagnosing" -> androidx.compose.ui.graphics.Color(0xFF0EA5E9)
+                        "Ready" -> androidx.compose.ui.graphics.Color(0xFF8B5CF6)
+                        "Delivered" -> androidx.compose.ui.graphics.Color(0xFF10B981)
+                        else -> androidx.compose.ui.graphics.Color(0xFF14B8A6)
+                    }
+                    Triple(row.label, row.orders, segColor)
+                }.orEmpty()
+
+                if (statusSegments.isNotEmpty()) {
+                    item {
+                        com.techfix.app.core.designsystem.FixiV5DonutDistributionCard(
+                            title = "Órdenes por estado",
+                            totalCount = statusSegments.sumOf { it.second },
+                            segments = statusSegments,
+                        )
+                    }
+                }
+
+                state.revenueReport?.let { report ->
+                    item {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    Surface(
+                                        shape = androidx.compose.foundation.shape.CircleShape,
+                                        color = MaterialTheme.colorScheme.primaryContainer,
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Payments,
+                                            contentDescription = null,
+                                            modifier = Modifier.padding(8.dp).size(20.dp),
+                                            tint = FixoraTheme.primaryOnSurface,
+                                        )
+                                    }
+                                    Column {
+                                        Text("Cobros del período", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(
+                                            text = workshopMoney(revenueAmount, currencyCode),
+                                            style = MaterialTheme.typography.titleLarge,
+                                            fontWeight = FontWeight.ExtraBold,
+                                        )
+                                        Text(
+                                            text = "${report.rows.size} cortes registrados",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                                Icon(
+                                    imageVector = Icons.Rounded.BarChart,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(26.dp),
+                                    tint = androidx.compose.ui.graphics.Color(0xFF14B8A6),
+                                )
+                            }
+                        }
+                    }
+
+                    items(report.rows) { row ->
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(row.period, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        text = row.method,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Column(
+                                    horizontalAlignment = Alignment.End,
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    Text(
+                                        text = workshopMoney(row.net, row.currency),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.ExtraBold,
+                                    )
+                                    com.techfix.app.core.designsystem.FixiV5StatusBadge(
+                                        status = "Paid",
+                                        label = "Pagado",
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }            }
         }
     }
 }
@@ -392,143 +634,241 @@ private fun MoreScreen(state: FixiUiState, model: FixiViewModel) {
 @Composable
 private fun CustomersScreen(state: FixiUiState, model: FixiViewModel) {
     var registrationVisible by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var selectedFilter by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("All") }
     val canManage = "orders.manage" in state.account?.permissions.orEmpty()
-    Scaffold(
-        bottomBar = { FixiBottomBar(state.currentSection, state.account?.permissions.orEmpty(), model::selectSection) },
-        topBar = { TopAppBar(title = { Text("Clientes", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }, actions = { if (canManage) IconButton(onClick = { registrationVisible = !registrationVisible }) { Icon(Icons.Rounded.Add, "Registrar cliente") }; IconButton(onClick = model::loadCustomers) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar") } }) },
-    ) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp).testTag("customers_list"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            item {
-                OutlinedTextField(value = state.query, onValueChange = model::onQuery, label = { Text("Buscar clientes") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedButton(onClick = model::loadCustomers, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) { Text("Buscar") }
-            }
-            if (canManage && registrationVisible) item {
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Registrar cliente", style = MaterialTheme.typography.titleMedium)
-                        OutlinedTextField(state.customerName, model::onCustomerName, label = { Text("Nombre completo") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(state.customerPhone, model::onCustomerPhone, label = { Text("Teléfono (mínimo 6 caracteres)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(state.customerEmail, model::onCustomerEmail, label = { Text("Correo (opcional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(state.customerAddress, model::onCustomerAddress, label = { Text("Domicilio (opcional)") }, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(state.customerNotes, model::onCustomerNotes, label = { Text("Notas internas") }, minLines = 2, modifier = Modifier.fillMaxWidth())
-                        Button(onClick = model::createCustomer, enabled = !state.busy && state.customerName.trim().length >= 3 && state.customerPhone.trim().length >= 6, modifier = Modifier.fillMaxWidth()) {
-                            Text(if (state.busy) "Guardando…" else "Guardar cliente")
-                        }
-                    }
-                }
-            }
-            state.error?.let { message -> item { Text(message, color = MaterialTheme.colorScheme.error) } }
-            if (state.busy && state.customers.isEmpty()) item { CircularProgressIndicator(Modifier.padding(20.dp)) }
-            else if (state.customers.isEmpty()) item { Text("No se encontraron clientes en esta sucursal.", modifier = Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            else items(state.customers, key = { it.id }) { customer ->
-                Card(Modifier.fillMaxWidth().testTag("customer_row_${customer.id}").clickable { model.openCustomer(customer.id) }) {
-                    Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.small) {
-                            Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
-                                Text(customer.fullName.split(' ').filter { it.isNotBlank() }.take(2).map { it.first() }.joinToString(""),
-                                    fontWeight = FontWeight.Bold, color = FixoraTheme.primaryOnSurface)
-                            }
-                        }
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(customer.fullName, style = MaterialTheme.typography.titleSmall)
-                            Text(customer.phone, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Icon(Icons.Rounded.ChevronRight, "Ver cliente", Modifier.size(18.dp))
-                    }
-                }
-            }
-            if (state.customersHasMore) item { OutlinedButton(onClick = model::loadMoreCustomers, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) { Text(if (state.busy) "Cargando…" else "Cargar más clientes") } }
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+
+    val filteredCustomers = remember(state.customers, selectedFilter) {
+        when (selectedFilter) {
+            "Notes" -> state.customers.filter { !it.notes.isNullOrBlank() || !it.tags.isNullOrBlank() }
+            "Email" -> state.customers.filter { !it.email.isNullOrBlank() }
+            else -> state.customers
         }
     }
-}
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun CustomerDetailScreen(state: FixiUiState, model: FixiViewModel) {
-    val context = LocalContext.current
-    val summary = state.customerSummary ?: return
-    val customer = summary.customer
     Scaffold(
-        topBar = { TopAppBar(title = { Text(customer.fullName) }, navigationIcon = { IconButton(onClick = model::closeCustomer) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Volver a clientes") } }, actions = { if ("orders.manage" in state.account?.permissions.orEmpty()) IconButton(onClick = model::beginCustomerEdit) { Text("Editar") } }) },
+        bottomBar = { FixiBottomBar(state.currentSection, state.account?.permissions.orEmpty(), model::selectSection) },
+        topBar = {
+            TopAppBar(
+                title = { Text("Clientes", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) },
+                actions = {
+                    if (canManage) {
+                        IconButton(onClick = { registrationVisible = !registrationVisible }) {
+                            Icon(Icons.Rounded.Add, contentDescription = "Registrar cliente")
+                        }
+                    }
+                    IconButton(onClick = model::loadCustomers) {
+                        Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar")
+                    }
+                },
+            )
+        },
     ) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(16.dp).testTag("customer_detail"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            item { FixiV5PageIntro("EXPEDIENTE", customer.fullName, "Equipos, órdenes y actividad") }
-            if (state.editingCustomer) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(horizontal = 14.dp)
+                .testTag("customers_list"),
+            contentPadding = PaddingValues(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            item {
+                OutlinedTextField(
+                    value = state.query,
+                    onValueChange = model::onQuery,
+                    placeholder = { Text("Buscar cliente por nombre, teléfono...") },
+                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                    trailingIcon = {
+                        if (state.query.isNotBlank()) {
+                            IconButton(onClick = { focus.clearFocus(); model.loadCustomers() }) {
+                                Icon(Icons.AutoMirrored.Rounded.ListAlt, contentDescription = "Buscar")
+                            }
+                        }
+                    },
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                        imeAction = androidx.compose.ui.text.input.ImeAction.Search,
+                    ),
+                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(
+                        onSearch = { focus.clearFocus(); model.loadCustomers() },
+                    ),
+                    singleLine = true,
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val notesCount = state.customers.count { !it.notes.isNullOrBlank() || !it.tags.isNullOrBlank() }
+                    val emailCount = state.customers.count { !it.email.isNullOrBlank() }
+                    listOf(
+                        "All" to "Todos (${state.customers.size})",
+                        "Notes" to "Frecuentes ($notesCount)",
+                        "Email" to "Con correo ($emailCount)",
+                    ).forEach { (key, label) ->
+                        FilterChip(
+                            selected = selectedFilter == key,
+                            onClick = { selectedFilter = key },
+                            label = { Text(label, style = MaterialTheme.typography.labelSmall) },
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(999.dp),
+                        )
+                    }
+                }
+            }
+
+            if (canManage && registrationVisible) {
                 item {
-                    Card(Modifier.fillMaxWidth()) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Editar datos del cliente", style = MaterialTheme.typography.titleMedium)
-                            OutlinedTextField(state.customerName, model::onCustomerName, label = { Text("Nombre") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                            OutlinedTextField(state.customerPhone, model::onCustomerPhone, label = { Text("Teléfono") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                            OutlinedTextField(state.customerEmail, model::onCustomerEmail, label = { Text("Correo") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                            OutlinedTextField(state.customerAddress, model::onCustomerAddress, label = { Text("Domicilio") }, modifier = Modifier.fillMaxWidth())
-                            OutlinedTextField(state.customerNotes, model::onCustomerNotes, label = { Text("Notas internas") }, minLines = 2, modifier = Modifier.fillMaxWidth())
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(onClick = model::cancelCustomerEdit, enabled = !state.busy) { Text("Cancelar") }
-                                Button(onClick = model::updateCustomer, enabled = !state.busy && state.customerName.trim().length >= 3 && state.customerPhone.trim().length >= 6) { Text(if (state.busy) "Guardando…" else "Guardar cambios") }
+                            Text("Registrar cliente", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            OutlinedTextField(
+                                value = state.customerName,
+                                onValueChange = model::onCustomerName,
+                                label = { Text("Nombre completo") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            OutlinedTextField(
+                                value = state.customerPhone,
+                                onValueChange = model::onCustomerPhone,
+                                label = { Text("Teléfono (mínimo 6 caracteres)") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            OutlinedTextField(
+                                value = state.customerEmail,
+                                onValueChange = model::onCustomerEmail,
+                                label = { Text("Correo (opcional)") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            OutlinedTextField(
+                                value = state.customerAddress,
+                                onValueChange = model::onCustomerAddress,
+                                label = { Text("Domicilio (opcional)") },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            OutlinedTextField(
+                                value = state.customerNotes,
+                                onValueChange = model::onCustomerNotes,
+                                label = { Text("Notas internas") },
+                                minLines = 2,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            Button(
+                                onClick = model::createCustomer,
+                                enabled = !state.busy && state.customerName.trim().length >= 3 && state.customerPhone.trim().length >= 6,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(if (state.busy) "Guardando…" else "Guardar cliente")
                             }
                         }
                     }
+                }
+            }
+
+            state.error?.let { message -> item { WorkshopError(message) } }
+
+            if (state.busy && state.customers.isEmpty()) {
+                item {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(Modifier.padding(20.dp))
+                    }
+                }
+            } else if (filteredCustomers.isEmpty()) {
+                item {
+                    FixiV5Empty("Sin clientes", "No se encontraron clientes en esta sucursal.")
                 }
             } else {
-                item {
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(customer.phone, style = MaterialTheme.typography.bodyLarge)
-                            customer.email?.let { Text(it) }
-                            customer.address?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                            customer.notes?.takeIf(String::isNotBlank)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(onClick = { context.startActivity(Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:${android.net.Uri.encode(customer.phone)}"))) }) { Text("Llamar") }
-                                val whatsapp = (customer.whatsAppNumber?.takeIf(String::isNotBlank) ?: customer.phone).filter(Char::isDigit)
-                                OutlinedButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://wa.me/$whatsapp"))) }, enabled = whatsapp.isNotBlank()) { Text("WhatsApp") }
-                            }
-                        }
+                items(filteredCustomers, key = { it.id }) { customer ->
+                    val ordersForCustomer = state.orders.count {
+                        it.customerName.equals(customer.fullName, ignoreCase = true) ||
+                            it.customerPhone == customer.phone
                     }
-                }
-                item { Text("Resumen", style = MaterialTheme.typography.titleMedium) }
-                item { Text("Órdenes abiertas: ${summary.openOrders} · Equipos: ${summary.devices.size} · Compras: ${summary.sales.size}", style = MaterialTheme.typography.bodyMedium) }
-                item { Text("Equipos", style = MaterialTheme.typography.titleMedium) }
-                if (summary.devices.isEmpty()) item { Text("Sin equipos registrados", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                items(summary.devices, key = { it.id }) { device ->
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(device.label ?: "${device.brand} ${device.model}", style = MaterialTheme.typography.titleSmall)
-                            Text(listOfNotNull(device.serialNumber, device.imei).joinToString(" · "), style = MaterialTheme.typography.bodySmall)
-                            if ("orders.manage" in state.account?.permissions.orEmpty() && state.editingDevice?.id != device.id) OutlinedButton(onClick = { model.beginDeviceEdit(device) }, enabled = !state.busy) { Text("Editar equipo") }
-                            if (state.editingDevice?.id == device.id) {
-                                OutlinedTextField(state.deviceBrandDraft, model::onDeviceBrandDraft, label = { Text("Marca") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                                OutlinedTextField(state.deviceModelDraft, model::onDeviceModelDraft, label = { Text("Modelo") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                                OutlinedTextField(state.deviceLabelDraft, model::onDeviceLabelDraft, label = { Text("Nombre visible") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                                OutlinedTextField(state.deviceSerialDraft, model::onDeviceSerialDraft, label = { Text("Número de serie") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                                OutlinedTextField(state.deviceImeiDraft, model::onDeviceImeiDraft, label = { Text("IMEI") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                                OutlinedTextField(state.deviceNotesDraft, model::onDeviceNotesDraft, label = { Text("Notas") }, minLines = 2, modifier = Modifier.fillMaxWidth())
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    OutlinedButton(onClick = model::cancelDeviceEdit, enabled = !state.busy) { Text("Cancelar") }
-                                    Button(onClick = model::saveDeviceEdit, enabled = !state.busy && state.deviceBrandDraft.trim().length >= 2 && state.deviceModelDraft.trim().length >= 2) { Text("Guardar equipo") }
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("customer_row_${customer.id}")
+                            .clickable { model.openCustomer(customer.id) },
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                shape = androidx.compose.foundation.shape.CircleShape,
+                            ) {
+                                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                                    val initials = customer.fullName
+                                        .split(' ')
+                                        .filter { it.isNotBlank() }
+                                        .take(2)
+                                        .map { it.first().uppercaseChar() }
+                                        .joinToString("")
+                                    Text(
+                                        text = initials.ifEmpty { "CL" },
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = FixoraTheme.primaryOnSurface,
+                                    )
                                 }
                             }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = customer.fullName,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                Text(
+                                    text = customer.phone,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            if (ordersForCustomer > 0) {
+                                Text(
+                                    text = "$ordersForCustomer órdenes",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.Rounded.ChevronRight,
+                                contentDescription = "Ver cliente",
+                                modifier = Modifier.size(18.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
                 }
-                item { Text("Historial de órdenes", style = MaterialTheme.typography.titleMedium) }
-                if (summary.orders.isEmpty()) item { Text("Sin órdenes registradas", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                items(summary.orders, key = { it.id }) { order ->
-                    Card(Modifier.fillMaxWidth().clickable { model.openOrder(order.id) }) {
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text("${order.code} · ${order.status}", style = MaterialTheme.typography.titleSmall)
-                            Text(order.deviceLabel)
-                            Text(order.issueDescription, style = MaterialTheme.typography.bodySmall)
-                            Text("Saldo: ${order.currency} ${order.balance}", style = MaterialTheme.typography.labelMedium)
-                        }
-                    }
-                }
-                item { Text("Ventas", style = MaterialTheme.typography.titleMedium) }
-                if (summary.sales.isEmpty()) item { Text("Sin ventas registradas", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                items(summary.sales, key = { it.id }) { sale -> Text("${sale.code} · ${sale.status} · ${sale.currency} ${sale.total}") }
             }
-            state.error?.let { item { Text(it, color = MaterialTheme.colorScheme.error) } }
+
+            if (state.customersHasMore) {
+                item {
+                    OutlinedButton(
+                        onClick = model::loadMoreCustomers,
+                        enabled = !state.busy,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(if (state.busy) "Cargando…" else "Cargar más clientes")
+                    }
+                }
+            }
         }
     }
 }
@@ -536,70 +876,268 @@ private fun CustomerDetailScreen(state: FixiUiState, model: FixiViewModel) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun InventoryScreen(state: FixiUiState, model: FixiViewModel) {
+    var categoryFilter by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("All") }
+    val canManageInventory = "inventory.manage" in state.account?.permissions.orEmpty()
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+
+    val partsCount = state.inventory.count {
+        it.category?.contains("Refacc", ignoreCase = true) == true ||
+            it.category?.contains("Part", ignoreCase = true) == true ||
+            !it.isSellable
+    }
+    val accessoriesCount = (state.inventory.size - partsCount).coerceAtLeast(0)
+
+    val visibleInventory = remember(state.inventory, categoryFilter) {
+        when (categoryFilter) {
+            "Parts" -> state.inventory.filter {
+                it.category?.contains("Refacc", ignoreCase = true) == true ||
+                    it.category?.contains("Part", ignoreCase = true) == true ||
+                    !it.isSellable
+            }
+            "Accessories" -> state.inventory.filter {
+                it.category?.contains("Accesor", ignoreCase = true) == true || it.isSellable
+            }
+            else -> state.inventory
+        }
+    }
+
     Scaffold(
         bottomBar = { FixiBottomBar(state.currentSection, state.account?.permissions.orEmpty(), model::selectSection) },
-        topBar = { TopAppBar(title = { Text(if (state.currentSection == FixiSection.Catalogs) "Catálogo" else "Inventario", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }, actions = { IconButton(onClick = model::loadInventory) { Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar") } }) },
-    ) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = true, onClick = {}, label = { Text("Productos") })
-                FilterChip(selected = false, onClick = { model.selectSection(FixiSection.Customers) }, label = { Text("Clientes") })
-                if ("inventory.manage" in state.account?.permissions.orEmpty()) FilterChip(selected = false,
-                    onClick = model::openPurchasing, label = { Text("Compras") })
-            } }
-            item {
-                OutlinedTextField(value = state.query, onValueChange = model::onQuery, label = { Text("Buscar por nombre o SKU") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedButton(onClick = model::loadInventory, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) { Text("Buscar inventario") }
-            }
-            state.inventoryAdjustmentItem?.let { selected -> item {
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text("Ajustar ${selected.name}", style = MaterialTheme.typography.titleMedium)
-                            IconButton(onClick = model::closeInventoryItem) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Cerrar ajuste") }
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = if (state.currentSection == FixiSection.Catalogs) "Catálogo" else "Inventario",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                    )
+                },
+                actions = {
+                    if (canManageInventory) {
+                        IconButton(onClick = model::openPurchasing) {
+                            Icon(Icons.Rounded.Add, contentDescription = "Compras y recepción")
                         }
-                        Text("Disponible: ${selected.availableQuantity} · En mano: ${selected.quantityOnHand}", style = MaterialTheme.typography.bodySmall)
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            listOf("Manual", "Purchase", "Correction", "Return").forEach { type ->
-                                OutlinedButton(onClick = { model.onInventoryAdjustmentType(type) }, enabled = !state.busy) { Text(if (state.inventoryAdjustmentType == type) "✓ $type" else type) }
+                    }
+                    IconButton(onClick = model::loadInventory) {
+                        Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar")
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(horizontal = 14.dp),
+            contentPadding = PaddingValues(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            item {
+                OutlinedTextField(
+                    value = state.query,
+                    onValueChange = model::onQuery,
+                    placeholder = { Text("Buscar producto o refacción...") },
+                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                        imeAction = androidx.compose.ui.text.input.ImeAction.Search,
+                    ),
+                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(
+                        onSearch = { focus.clearFocus(); model.loadInventory() },
+                    ),
+                    singleLine = true,
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    FilterChip(
+                        selected = categoryFilter == "All",
+                        onClick = { categoryFilter = "All" },
+                        label = { Text("Todos (${state.inventory.size})", style = MaterialTheme.typography.labelSmall) },
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(999.dp),
+                    )
+                    FilterChip(
+                        selected = categoryFilter == "Parts",
+                        onClick = { categoryFilter = "Parts" },
+                        label = { Text("Refacciones ($partsCount)", style = MaterialTheme.typography.labelSmall) },
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(999.dp),
+                    )
+                    FilterChip(
+                        selected = categoryFilter == "Accessories",
+                        onClick = { categoryFilter = "Accessories" },
+                        label = { Text("Accesorios ($accessoriesCount)", style = MaterialTheme.typography.labelSmall) },
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(999.dp),
+                    )
+                }
+            }
+
+            state.inventoryAdjustmentItem?.let { selected ->
+                item {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text("Ajustar ${selected.name}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                IconButton(onClick = model::closeInventoryItem) {
+                                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Cerrar ajuste")
+                                }
+                            }
+                            Text(
+                                text = "Disponible: ${selected.availableQuantity} · En mano: ${selected.quantityOnHand}",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                listOf("Manual", "Purchase", "Correction", "Return").forEach { type ->
+                                    OutlinedButton(
+                                        onClick = { model.onInventoryAdjustmentType(type) },
+                                        enabled = !state.busy,
+                                    ) {
+                                        Text(if (state.inventoryAdjustmentType == type) "✓ $type" else type)
+                                    }
+                                }
+                            }
+                            OutlinedTextField(
+                                value = state.inventoryAdjustmentDelta,
+                                onValueChange = model::onInventoryAdjustmentDelta,
+                                label = { Text("Cambio de cantidad · + agrega / − resta") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            OutlinedTextField(
+                                value = state.inventoryAdjustmentReason,
+                                onValueChange = model::onInventoryAdjustmentReason,
+                                label = { Text("Motivo (opcional)") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            Button(
+                                onClick = model::submitInventoryAdjustment,
+                                enabled = !state.busy &&
+                                    canManageInventory &&
+                                    selected.trackStock &&
+                                    (state.inventoryAdjustmentDelta.toIntOrNull() ?: 0) != 0,
+                            ) {
+                                Text(if (state.busy) "Guardando…" else "Guardar ajuste")
+                            }
+                            Text("Movimientos recientes", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            state.inventoryAdjustments.forEach { movement ->
+                                Text(
+                                    text = "${movement.createdAtUtc} · ${movement.type} · ${movement.deltaQuantity}${movement.reason?.let { " · $it" } ?: ""}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
                             }
                         }
-                        OutlinedTextField(state.inventoryAdjustmentDelta, model::onInventoryAdjustmentDelta, label = { Text("Cambio de cantidad · + agrega / − resta") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(state.inventoryAdjustmentReason, model::onInventoryAdjustmentReason, label = { Text("Motivo (opcional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                        Button(onClick = model::submitInventoryAdjustment, enabled = !state.busy && "inventory.manage" in state.account?.permissions.orEmpty() && selected.trackStock && (state.inventoryAdjustmentDelta.toIntOrNull() ?: 0) != 0) { Text(if (state.busy) "Guardando…" else "Guardar ajuste") }
-                        Text("Movimientos recientes", style = MaterialTheme.typography.titleSmall)
-                        state.inventoryAdjustments.forEach { movement -> Text("${movement.createdAtUtc} · ${movement.type} · ${movement.deltaQuantity}${movement.reason?.let { " · $it" } ?: ""}", style = MaterialTheme.typography.bodySmall) }
                     }
                 }
-            } }
-            state.error?.let { message -> item { Text(message, color = MaterialTheme.colorScheme.error) } }
-            if (state.busy && state.inventory.isEmpty()) item { CircularProgressIndicator(Modifier.padding(20.dp)) }
-            else if (state.inventory.isEmpty()) item { Text("No hay artículos que coincidan en esta sucursal.", modifier = Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            else items(state.inventory, key = { it.id }) { item ->
-                Card(Modifier.fillMaxWidth()) {
-                    Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.primaryContainer) {
-                            Icon(Icons.Rounded.Inventory2, null, Modifier.padding(10.dp).size(24.dp), tint = FixoraTheme.primaryOnSurface)
-                        }
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(item.name, style = MaterialTheme.typography.titleSmall)
-                            Text("SKU ${item.sku}${item.category?.let { " · $it" } ?: ""}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            item.location?.let { Text(it, style = MaterialTheme.typography.labelSmall) }
-                            val price = item.salePrice
-                            val currency = item.salePriceCurrency
-                            if (price != null && currency != null) Text(workshopMoney(price, currency),
-                                style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                        }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(item.availableQuantity.toString(), style = MaterialTheme.typography.headlineSmall, color = if (item.isLowStock) MaterialTheme.colorScheme.error else FixoraTheme.primaryOnSurface)
-                            Text(if (item.isLowStock) "Stock bajo" else "Disponible", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            if (item.reservedQuantity > 0) Text("${item.reservedQuantity} reservadas", style = MaterialTheme.typography.labelSmall)
-                            if ("inventory.manage" in state.account?.permissions.orEmpty()) OutlinedButton(onClick = { model.openInventoryItem(item) }, enabled = !state.busy) { Text("Movimientos / ajuste") }
+            }
+
+            state.error?.let { message -> item { WorkshopError(message) } }
+
+            if (state.busy && state.inventory.isEmpty()) {
+                item {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(Modifier.padding(20.dp))
+                    }
+                }
+            } else if (visibleInventory.isEmpty()) {
+                item {
+                    FixiV5Empty("Catálogo vacío", "No hay artículos que coincidan en esta sucursal.")
+                }
+            } else {
+                items(visibleInventory, key = { it.id }) { item ->
+                    Card(
+                        onClick = { if (canManageInventory) model.openInventoryItem(item) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Surface(
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Inventory2,
+                                    contentDescription = null,
+                                    modifier = Modifier.padding(10.dp).size(22.dp),
+                                    tint = FixoraTheme.primaryOnSurface,
+                                )
+                            }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = item.name,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                )
+                                Text(
+                                    text = item.category ?: "Refacción · SKU ${item.sku}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                )
+                                Text(
+                                    text = "Stock: ${item.availableQuantity}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (item.isLowStock) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
+                            Column(
+                                horizontalAlignment = Alignment.End,
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.ChevronRight,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                val price = item.salePrice ?: item.unitCost
+                                val currency = item.salePriceCurrency ?: item.unitCostCurrency ?: "MXN"
+                                if (price != null) {
+                                    Text(
+                                        text = workshopMoney(price, currency),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.ExtraBold,
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             }
-            if (state.inventoryHasMore) item { OutlinedButton(onClick = model::loadMoreInventory, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) { Text(if (state.busy) "Cargando…" else "Cargar más artículos") } }
+
+            if (state.inventoryHasMore) {
+                item {
+                    OutlinedButton(
+                        onClick = model::loadMoreInventory,
+                        enabled = !state.busy,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(if (state.busy) "Cargando…" else "Cargar más artículos")
+                    }
+                }
+            }
         }
     }
 }
@@ -743,26 +1281,71 @@ private fun MetricCard(title: String, value: String, modifier: Modifier = Modifi
 
 @Composable
 internal fun OrderCard(order: RepairOrder, onClick: () -> Unit) {
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp),
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp),
+        shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-        Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = MaterialTheme.shapes.small) {
-                Icon(Icons.Rounded.Build, null, Modifier.padding(10.dp).size(24.dp), tint = FixoraTheme.primaryOnSurface)
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Surface(
+                color = MaterialTheme.colorScheme.primaryContainer,
+                shape = RoundedCornerShape(10.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.PhoneAndroid,
+                    contentDescription = null,
+                    modifier = Modifier.padding(10.dp).size(22.dp),
+                    tint = FixoraTheme.primaryOnSurface,
+                )
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(order.code, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                Text(order.deviceLabel, style = MaterialTheme.typography.titleSmall, maxLines = 1)
-                Text(order.customerName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-            }
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Surface(color = if (order.isOverdue) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer,
-                    shape = MaterialTheme.shapes.small) {
-                    Text(order.statusLabel, Modifier.padding(horizontal = 6.dp, vertical = 3.dp), style = MaterialTheme.typography.labelSmall,
-                        color = if (order.isOverdue) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer)
+                Text(
+                    text = order.code,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.ExtraBold,
+                )
+                Text(
+                    text = order.deviceLabel,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = order.customerName,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                order.promisedAtUtc?.take(10)?.let { dateText ->
+                    Text(
+                        text = dateText,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
-                Text(workshopMoney(order.balanceDue, order.currency), style = MaterialTheme.typography.labelMedium)
+            }
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                FixiV5StatusBadge(
+                    status = order.status,
+                    label = order.statusLabel,
+                    isOverdue = order.isOverdue,
+                )
+                Text(
+                    text = workshopMoney(order.balanceDue, order.currency),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                )
             }
         }
     }

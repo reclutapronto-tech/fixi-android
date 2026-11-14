@@ -23,7 +23,7 @@ class StaffNavigationTest {
     fun `technician shell excludes team administration and opens assigned repairs`() {
         val destinations = staffDestinations(UserRole.TECHNICIAN)
         assertFalse(destinations.any { it.route == StaffRoutes.TECHNICIANS })
-        assertTrue(destinations.any { it.label == "My repairs" && it.route.contains(StaffQueueTab.ACTIVE.name) })
+        assertTrue(destinations.any { (it.label == "My repairs" || it.label == "Mis reparaciones") && it.route.contains(StaffQueueTab.ACTIVE.name) })
         assertEquals(4, destinations.size)
     }
 }

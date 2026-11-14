@@ -1,159 +1,462 @@
 package com.techfix.app.core.designsystem
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.*
-import androidx.compose.material.icons.rounded.Inbox
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun FixiV5OutlinedButton(onClick: () -> Unit, modifier: Modifier = Modifier,
-    enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {
-    androidx.compose.material3.OutlinedButton(onClick = onClick, modifier = modifier,
-        enabled = enabled, shape = MaterialTheme.shapes.small,
+fun FixiV5OutlinedButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable RowScope.() -> Unit,
+) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 44.dp),
+        enabled = enabled,
+        shape = RoundedCornerShape(10.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = FixoraTheme.primaryOnSurface),
-        content = content)
+        content = content,
+    )
 }
-/** FIXI V5 components: pure UI, no fabricated data, no backend calls or navigation state. */
+
 @Composable
 fun FixiV5TopTitle(title: String, subtitle: String = "FIXI") {
     Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = subtitle,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
 @Composable
-fun FixiV5PageIntro(eyebrow: String, title: String, subtitle: String? = null, modifier: Modifier = Modifier) {
+fun FixiV5PageIntro(
+    eyebrow: String,
+    title: String,
+    subtitle: String? = null,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary) {
-                Icon(Icons.Rounded.AutoAwesome, null, Modifier.padding(4.dp).size(11.dp), tint = MaterialTheme.colorScheme.onPrimary)
+                Icon(
+                    imageVector = Icons.Rounded.AutoAwesome,
+                    contentDescription = null,
+                    modifier = Modifier.padding(4.dp).size(11.dp),
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                )
             }
-            Text(eyebrow.uppercase(), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
-                color = FixoraTheme.primaryOnSurface)
+            Text(
+                text = eyebrow.uppercase(),
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = FixoraTheme.primaryOnSurface,
+            )
         }
-        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
-        if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        if (subtitle != null) {
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
 @Composable
-fun FixiV5SectionTitle(title: String, subtitle: String? = null, actionLabel: String? = null, onAction: (() -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+fun FixiV5SectionTitle(
+    title: String,
+    subtitle: String? = null,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
-        if (actionLabel != null && onAction != null) TextButton(onClick = onAction) {
-            Text(actionLabel, color = FixoraTheme.primaryOnSurface)
-            Spacer(Modifier.width(4.dp))
-            Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, Modifier.size(17.dp), tint = FixoraTheme.primaryOnSurface)
+        if (actionLabel != null && onAction != null) {
+            TextButton(onClick = onAction) {
+                Text(
+                    text = actionLabel,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.width(2.dp))
+                Icon(
+                    imageVector = Icons.Rounded.ChevronRight,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
 
 @Composable
-fun FixiV5Metric(title: String, value: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
-    val tone = when (title) {
-        "Listas" -> FixoraTheme.extendedColors.successOnSurface
-        "Atrasadas", "Stock bajo" -> FixoraTheme.extendedColors.warningOnSurface
-        else -> FixoraTheme.primaryOnSurface
+fun FixiV5Metric(
+    title: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    onClick: (() -> Unit)? = null,
+) {
+    val isWarning = title.contains("asignar", ignoreCase = true) ||
+        title.contains("Atrasada", ignoreCase = true) ||
+        title.contains("Stock", ignoreCase = true) ||
+        title.contains("Pendiente", ignoreCase = true)
+    val isSuccess = title.contains("Lista", ignoreCase = true) ||
+        title.contains("Entregada", ignoreCase = true) ||
+        title.contains("Aprobada", ignoreCase = true) ||
+        title.contains("Ingresos", ignoreCase = true) ||
+        title.contains("Tasa", ignoreCase = true)
+    val isPurple = title.contains("entrega", ignoreCase = true) ||
+        title.contains("Cotiza", ignoreCase = true) ||
+        title.contains("Ticket", ignoreCase = true)
+
+    val containerBg = when {
+        isWarning -> Color(0xFFFEF9C3).copy(alpha = 0.65f)
+        isSuccess -> Color(0xFFDCFCE7).copy(alpha = 0.65f)
+        isPurple -> Color(0xFFF3E8FF).copy(alpha = 0.65f)
+        else -> Color(0xFFE0F2FE).copy(alpha = 0.65f)
     }
-    val symbol = when (title) {
-        "Listas" -> Icons.Rounded.CheckCircle
-        "Atrasadas" -> Icons.Rounded.Schedule
-        "Stock bajo" -> Icons.Rounded.Inventory2
-        else -> Icons.Rounded.Description
+
+    val iconTint = when {
+        isWarning -> Color(0xFFD97706)
+        isSuccess -> Color(0xFF16A34A)
+        isPurple -> Color(0xFF9333EA)
+        else -> Color(0xFF0284C7)
     }
+
+    val symbol = when {
+        title.contains("Lista", ignoreCase = true) || title.contains("Entregada", ignoreCase = true) -> Icons.Rounded.CheckCircle
+        title.contains("Atrasada", ignoreCase = true) || title.contains("asignar", ignoreCase = true) -> Icons.Rounded.Schedule
+        title.contains("Stock", ignoreCase = true) || title.contains("entrega", ignoreCase = true) -> Icons.Rounded.Inventory2
+        title.contains("Ingreso", ignoreCase = true) || title.contains("Ticket", ignoreCase = true) -> Icons.Rounded.Payments
+        else -> Icons.Rounded.Build
+    }
+
     val content: @Composable () -> Unit = {
-        Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            Icon(symbol, null, Modifier.padding(top = 2.dp).size(19.dp), tint = tone)
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = iconTint.copy(alpha = 0.14f),
+            ) {
+                Icon(
+                    imageVector = symbol,
+                    contentDescription = null,
+                    modifier = Modifier.padding(6.dp).size(18.dp),
+                    tint = iconTint,
+                )
+            }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1,
-                    overflow = TextOverflow.Ellipsis)
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (subtitle != null) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = iconTint,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                    )
+                }
             }
         }
     }
-    val cardModifier = modifier.fillMaxWidth().heightIn(min = 64.dp)
-    if (onClick != null) Card(onClick = onClick, modifier = cardModifier, shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = tone.copy(alpha = 0.08f)),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) { content() }
-    else Card(modifier = cardModifier, shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = tone.copy(alpha = 0.08f)),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) { content() }
+
+    val cardModifier = modifier.fillMaxWidth().heightIn(min = 66.dp)
+    if (onClick != null) {
+        Card(
+            onClick = onClick,
+            modifier = cardModifier,
+            shape = RoundedCornerShape(12.dp),
+            colors = CardDefaults.cardColors(containerColor = containerBg),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+        ) { content() }
+    } else {
+        Card(
+            modifier = cardModifier,
+            shape = RoundedCornerShape(12.dp),
+            colors = CardDefaults.cardColors(containerColor = containerBg),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+        ) { content() }
+    }
 }
 
 @Composable
-fun FixiV5Empty(title: String, description: String, modifier: Modifier = Modifier,
-                actionLabel: String? = null, onAction: (() -> Unit)? = null) {
-    Surface(modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer) {
-                Icon(Icons.Rounded.Inbox, null, Modifier.padding(13.dp).size(30.dp), tint = FixoraTheme.primaryOnSurface)
+fun FixiV5StatusBadge(status: String, label: String, isOverdue: Boolean = false) {
+    val (bg, fg) = when {
+        isOverdue -> Color(0xFFFEE2E2) to Color(0xFFB91C1C)
+        status.equals("Received", ignoreCase = true) || label.contains("asignar", ignoreCase = true) ->
+            Color(0xFFFEF3C7) to Color(0xFFB45309)
+        status.equals("Diagnosing", ignoreCase = true) || label.contains("Diagn", ignoreCase = true) ->
+            Color(0xFFEDE9FE) to Color(0xFF6D28D9)
+        status.equals("Ready", ignoreCase = true) || status.equals("Delivered", ignoreCase = true) ||
+            status.equals("Paid", ignoreCase = true) || label.contains("Listo", ignoreCase = true) ||
+            label.contains("Pagado", ignoreCase = true) ->
+            Color(0xFFDCFCE7) to Color(0xFF15803D)
+        else -> Color(0xFFE0F2FE) to Color(0xFF0369A1)
+    }
+    Surface(color = bg, shape = RoundedCornerShape(999.dp)) {
+        Text(
+            text = label,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = fg,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+fun FixiV5DonutDistributionCard(
+    title: String,
+    totalCount: Int,
+    totalLabel: String = "órdenes",
+    segments: List<Triple<String, Int, Color>>,
+    modifier: Modifier = Modifier,
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            if (totalCount <= 0 || segments.isEmpty()) {
+                Text(
+                    "Sin datos suficientes en este período.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Box(Modifier.size(96.dp), contentAlignment = Alignment.Center) {
+                        Canvas(Modifier.size(84.dp)) {
+                            var startAngle = -90f
+                            val sum = segments.sumOf { it.second }.coerceAtLeast(1)
+                            segments.forEach { (_, count, color) ->
+                                val sweep = (count.toFloat() / sum.toFloat()) * 360f
+                                if (sweep > 0f) {
+                                    drawArc(
+                                        color = color,
+                                        startAngle = startAngle,
+                                        sweepAngle = sweep,
+                                        useCenter = false,
+                                        style = Stroke(width = 14.dp.toPx(), cap = StrokeCap.Butt),
+                                    )
+                                    startAngle += sweep
+                                }
+                            }
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = totalCount.toString(),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.ExtraBold,
+                            )
+                            Text(
+                                text = totalLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        val sum = segments.sumOf { it.second }.coerceAtLeast(1)
+                        segments.forEach { (label, count, color) ->
+                            val pct = ((count * 100.0) / sum).toInt()
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Box(Modifier.size(8.dp).background(color, CircleShape))
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                Text(
+                                    text = "$count ($pct%)",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun FixiV5Empty(
+    title: String,
+    description: String,
+    modifier: Modifier = Modifier,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+                Icon(
+                    imageVector = Icons.Rounded.Inbox,
+                    contentDescription = null,
+                    modifier = Modifier.padding(12.dp).size(28.dp),
+                    tint = FixoraTheme.primaryOnSurface,
+                )
             }
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (actionLabel != null && onAction != null) Button(onClick = onAction) { Text(actionLabel) }
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (actionLabel != null && onAction != null) {
+                Button(onClick = onAction, shape = RoundedCornerShape(10.dp)) { Text(actionLabel) }
+            }
         }
     }
 }
 
 @Composable
-fun FixiV5ActionCard(title: String, description: String, icon: ImageVector,
-                     modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Card(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+fun FixiV5ActionCard(
+    title: String,
+    description: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Card(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-        Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(5.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.primaryContainer) {
-                Icon(icon, null, Modifier.padding(8.dp).size(20.dp), tint = FixoraTheme.primaryOnSurface)
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    modifier = Modifier.padding(8.dp).size(20.dp),
+                    tint = FixoraTheme.primaryOnSurface,
+                )
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                Text(description, style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            Icon(Icons.AutoMirrored.Rounded.ArrowForward, "Abrir $title", Modifier.size(20.dp),
-                tint = FixoraTheme.primaryOnSurface)
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                contentDescription = "Abrir $title",
+                modifier = Modifier.size(18.dp),
+                tint = FixoraTheme.primaryOnSurface,
+            )
         }
     }
 }
