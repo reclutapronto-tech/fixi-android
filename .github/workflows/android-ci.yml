@@ -41,6 +41,9 @@ jobs:
       - name: Build debug APK
         run: ./gradlew --no-daemon :app:verifyDebugApiTarget :app:assembleDebug
 
+      - name: Build production QA APK for physical-device validation
+        run: ./gradlew --no-daemon -PFIXI_PRODUCTION_QA=true :app:verifyProductionQaApiTarget :app:assembleProductionQa
+
       - name: Confirm production API is rejected for debug builds
         shell: bash
         run: |
@@ -81,6 +84,14 @@ jobs:
         with:
           name: fixi-android-debug-local-api
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload production QA APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: fixi-android-production-qa
+          path: app/build/outputs/apk/productionQa/app-productionQa.apk
           if-no-files-found: error
           retention-days: 7
 
