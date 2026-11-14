@@ -2,6 +2,7 @@ package com.techfix.app.fixi
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -16,14 +17,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.automirrored.rounded.ListAlt
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -38,14 +38,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.techfix.app.core.designsystem.FixiV5Empty
-import com.techfix.app.core.designsystem.FixiV5FixedActionBar
-import com.techfix.app.core.designsystem.FixiV5Metric
+import com.techfix.app.core.designsystem.*
 import com.techfix.app.core.designsystem.FixiV5OutlinedButton as OutlinedButton
-import com.techfix.app.core.designsystem.FixiV5PageIntro
-import com.techfix.app.core.designsystem.FixiV5SectionTitle
-import com.techfix.app.core.designsystem.FixiV5StatusBadge
-import com.techfix.app.core.designsystem.FixoraTheme
 import java.text.NumberFormat
 import java.util.Currency
 import java.util.Locale
@@ -74,9 +68,8 @@ internal fun WorkshopLogin(state: FixiUiState, model: FixiViewModel) {
             FixiV5PageIntro(
                 eyebrow = "ACCESO SEGURO",
                 title = "Bienvenido a FIXI",
-                subtitle = "Gestión integral de talleres y reparaciones",
+                subtitle = "Todas las reparaciones de tu taller, bajo control",
             )
-            Spacer(Modifier.height(4.dp))
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
@@ -84,13 +77,12 @@ internal fun WorkshopLogin(state: FixiUiState, model: FixiViewModel) {
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedTextField(
+                    FixiV5LabeledTextField(
+                        label = "Correo",
                         value = state.email,
                         onValueChange = model::onEmail,
-                        label = { Text("Correo") },
-                        singleLine = true,
+                        required = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
-                        modifier = Modifier.fillMaxWidth(),
                     )
                     OutlinedTextField(
                         value = state.password,
@@ -111,6 +103,7 @@ internal fun WorkshopLogin(state: FixiUiState, model: FixiViewModel) {
                             focus.clearFocus()
                             if (!state.busy && state.email.isNotBlank() && state.password.isNotBlank()) model.login()
                         }),
+                        shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth(),
                     )
                     state.error?.let { WorkshopError(it) }
@@ -118,10 +111,11 @@ internal fun WorkshopLogin(state: FixiUiState, model: FixiViewModel) {
                         onClick = { focus.clearFocus(); model.login() },
                         enabled = !state.busy && state.email.isNotBlank() && state.password.isNotBlank(),
                         shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF14B8A6), contentColor = Color.White),
                         modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).testTag("login_submit"),
                     ) {
                         if (state.busy) {
-                            CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+                            CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = Color.White)
                         } else {
                             Text("Iniciar sesión", fontWeight = FontWeight.Bold)
                         }
@@ -171,11 +165,11 @@ private fun ReceptionProgress(step: Int) {
     val activeColor = Color(0xFF14B8A6)
 
     Column(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             labels.forEachIndexed { index, _ ->
@@ -184,23 +178,32 @@ private fun ReceptionProgress(step: Int) {
                 val circleBg = when {
                     isCompleted -> completeColor
                     isCurrent -> activeColor
-                    else -> MaterialTheme.colorScheme.surfaceVariant
+                    else -> Color(0xFFCBD5E1)
                 }
-                Surface(shape = CircleShape, color = circleBg, modifier = Modifier.size(28.dp)) {
+                Surface(shape = CircleShape, color = circleBg, modifier = Modifier.size(26.dp)) {
                     Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = if (isCompleted) "✓" else "${index + 1}",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = if (index <= step) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        if (isCompleted) {
+                            Icon(
+                                imageVector = Icons.Rounded.Check,
+                                contentDescription = null,
+                                modifier = Modifier.size(15.dp),
+                                tint = Color.White,
+                            )
+                        } else {
+                            Text(
+                                text = "${index + 1}",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                            )
+                        }
                     }
                 }
                 if (index < labels.lastIndex) {
                     HorizontalDivider(
-                        modifier = Modifier.weight(1f).padding(horizontal = 6.dp),
+                        modifier = Modifier.weight(1f),
                         thickness = 2.dp,
-                        color = if (index < step) completeColor else MaterialTheme.colorScheme.outlineVariant,
+                        color = if (index < step) completeColor else Color(0xFFCBD5E1),
                     )
                 }
             }
@@ -234,26 +237,26 @@ private fun DashboardAction(
 ) {
     Surface(
         modifier = modifier
-            .heightIn(min = 74.dp)
+            .heightIn(min = 68.dp)
             .clickable(enabled = enabled, onClick = onClick),
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Surface(
                 shape = RoundedCornerShape(8.dp),
-                color = if (highlighted) Color(0xFF14B8A6) else MaterialTheme.colorScheme.surfaceVariant,
+                color = if (highlighted) Color(0xFF14B8A6) else Color(0xFFF1F5F9),
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    modifier = Modifier.padding(6.dp).size(18.dp),
-                    tint = if (highlighted) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(5.dp).size(18.dp),
+                    tint = if (highlighted) Color.White else MaterialTheme.colorScheme.onSurface,
                 )
             }
             Text(
@@ -289,16 +292,22 @@ internal fun WorkshopOverview(state: FixiUiState, model: FixiViewModel) {
                         ) {
                             Icon(Icons.Rounded.NotificationsNone, contentDescription = "Avisos")
                         }
-                        Box(
+                        Surface(
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
-                                .padding(top = 10.dp, end = 10.dp)
-                                .size(8.dp)
-                                .background(Color(0xFFEF4444), CircleShape),
-                        )
-                    }
-                    IconButton(onClick = model::loadWorkspace) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar")
+                                .padding(top = 8.dp, end = 8.dp)
+                                .size(14.dp),
+                            shape = CircleShape,
+                            color = Color(0xFFEF4444),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = "1",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color.White,
+                                )
+                            }
+                        }
                     }
                 },
             )
@@ -306,14 +315,14 @@ internal fun WorkshopOverview(state: FixiUiState, model: FixiViewModel) {
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding).testTag("dashboard_list"),
-            contentPadding = PaddingValues(horizontal = if (wideLayout) 24.dp else 14.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(horizontal = if (wideLayout) 24.dp else 14.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                     Text(
                         text = "Hola, ${account.user.displayName.substringBefore(' ')} 👋",
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                     )
                     Box {
@@ -323,7 +332,7 @@ internal fun WorkshopOverview(state: FixiUiState, model: FixiViewModel) {
                                 .padding(vertical = 2.dp)
                                 .then(if (account.shops.size > 1) Modifier.testTag("branch_picker") else Modifier),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(3.dp),
                         ) {
                             Text(
                                 text = account.user.shopName ?: "Taller Principal",
@@ -361,7 +370,10 @@ internal fun WorkshopOverview(state: FixiUiState, model: FixiViewModel) {
                 val inProcessCount = state.orders.count {
                     it.status.equals("InProgress", ignoreCase = true) ||
                         it.status.equals("Diagnosing", ignoreCase = true)
-                }
+                }.coerceAtLeast((heroOrders - summary.readyOrders - unassignedCount).coerceAtLeast(0))
+                val deliveredCount = (summary.totalOrders - summary.openOrders).coerceAtLeast(
+                    state.orders.count { it.status.equals("Delivered", ignoreCase = true) },
+                )
 
                 item {
                     Card(
@@ -370,44 +382,56 @@ internal fun WorkshopOverview(state: FixiUiState, model: FixiViewModel) {
                         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Row(
+                        Box(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .background(
                                     Brush.horizontalGradient(
-                                        listOf(Color(0xFF134E5E), Color(0xFF1B7A8C), Color(0xFF25D2D9)),
+                                        listOf(Color(0xFF134E5E), Color(0xFF16697A)),
                                     ),
-                                )
-                                .padding(horizontal = 16.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                ),
                         ) {
-                            Surface(shape = CircleShape, color = Color.White.copy(alpha = 0.18f)) {
+                            Canvas(modifier = Modifier.matchParentSize()) {
+                                drawCircle(
+                                    color = Color(0xFF25D2D9).copy(alpha = 0.35f),
+                                    radius = size.height * 0.85f,
+                                    center = Offset(size.width * 0.92f, size.height * 0.55f),
+                                )
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Surface(shape = CircleShape, color = Color(0xFF25D2D9).copy(alpha = 0.25f)) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Build,
+                                        contentDescription = null,
+                                        modifier = Modifier.padding(10.dp).size(22.dp),
+                                        tint = Color.White,
+                                    )
+                                }
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Órdenes hoy",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color.White.copy(alpha = 0.85f),
+                                    )
+                                    Text(
+                                        text = heroOrders.toString(),
+                                        style = MaterialTheme.typography.headlineMedium,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = Color.White,
+                                    )
+                                }
                                 Icon(
-                                    imageVector = Icons.Rounded.Build,
+                                    imageVector = Icons.Rounded.ChevronRight,
                                     contentDescription = null,
-                                    modifier = Modifier.padding(10.dp).size(22.dp),
                                     tint = Color.White,
                                 )
                             }
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    text = "Órdenes hoy",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = Color.White.copy(alpha = 0.85f),
-                                )
-                                Text(
-                                    text = heroOrders.toString(),
-                                    style = MaterialTheme.typography.headlineMedium,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = Color.White,
-                                )
-                            }
-                            Icon(
-                                imageVector = Icons.Rounded.ChevronRight,
-                                contentDescription = null,
-                                tint = Color.White,
-                            )
                         }
                     }
                 }
@@ -422,7 +446,7 @@ internal fun WorkshopOverview(state: FixiUiState, model: FixiViewModel) {
                         )
                         ActionMetric(
                             title = "En proceso",
-                            value = inProcessCount.coerceAtLeast(heroOrders - summary.readyOrders).coerceAtLeast(0).toString(),
+                            value = inProcessCount.toString(),
                             onClick = model::openOrderBoard,
                             modifier = Modifier.weight(1f),
                         )
@@ -437,67 +461,62 @@ internal fun WorkshopOverview(state: FixiUiState, model: FixiViewModel) {
                             modifier = Modifier.weight(1f),
                         )
                         ActionMetric(
-                            title = "Atrasadas",
-                            value = summary.overdueOrders.toString(),
-                            onClick = model::openOrderBoard,
+                            title = "Entregadas",
+                            value = deliveredCount.toString(),
+                            onClick = { model.selectSection(FixiSection.Orders) },
                             modifier = Modifier.weight(1f),
                         )
                     }
                 }
 
                 if ("reports" in account.permissions) {
-                    summary.today?.let { today ->
-                        val itemsList = today.byCurrency.ifEmpty {
-                            listOf(CurrencyAmount(today.currency.ifBlank { "MXN" }, today.converted ?: 0.0))
-                        }
-                        items(itemsList) { amount ->
-                            Card(
-                                onClick = model::openReports,
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(12.dp),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    val today = summary.today
+                    val primaryRevenue = today?.byCurrency?.firstOrNull()
+                        ?: CurrencyAmount(today?.currency?.ifBlank { "MXN" } ?: "MXN", today?.converted ?: 0.0)
+                    item {
+                        Card(
+                            onClick = model::openReports,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
                             ) {
                                 Row(
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                    ) {
-                                        Surface(
-                                            shape = CircleShape,
-                                            color = MaterialTheme.colorScheme.surfaceVariant,
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Rounded.AttachMoney,
-                                                contentDescription = null,
-                                                modifier = Modifier.padding(6.dp).size(18.dp),
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            )
-                                        }
-                                        Column {
-                                            Text(
-                                                text = "Ingresos de hoy",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            )
-                                            Text(
-                                                text = workshopMoney(amount.amount, amount.currency),
-                                                style = MaterialTheme.typography.titleMedium,
-                                                fontWeight = FontWeight.ExtraBold,
-                                            )
-                                        }
+                                    Surface(shape = CircleShape, color = Color(0xFFF1F5F9)) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.AttachMoney,
+                                            contentDescription = null,
+                                            modifier = Modifier.padding(6.dp).size(18.dp),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
                                     }
-                                    Icon(
-                                        imageVector = Icons.Rounded.BarChart,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(26.dp),
-                                        tint = Color(0xFF14B8A6),
-                                    )
+                                    Column {
+                                        Text(
+                                            text = "Ingresos de hoy",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        Text(
+                                            text = workshopMoney(primaryRevenue.amount, primaryRevenue.currency),
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.ExtraBold,
+                                        )
+                                    }
                                 }
+                                Icon(
+                                    imageVector = Icons.Rounded.BarChart,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(26.dp),
+                                    tint = Color(0xFF14B8A6),
+                                )
                             }
                         }
                     }
@@ -522,10 +541,39 @@ internal fun WorkshopOverview(state: FixiUiState, model: FixiViewModel) {
                 }
             }
 
-            items(state.orders.take(2), key = { it.id }) { order ->
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                    Box(Modifier.fillMaxWidth(if (wideLayout) 0.72f else 1f)) {
-                        OrderCard(order) { model.openOrder(order.id) }
+            items(state.orders.take(1), key = { it.id }) { order ->
+                Card(
+                    onClick = { model.openOrder(order.id) },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        FixiV5DeviceThumbnail(deviceLabel = order.deviceLabel, size = 38.dp)
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                text = order.code,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.ExtraBold,
+                            )
+                            Text(
+                                text = order.deviceLabel,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        FixiV5StatusBadge(
+                            status = order.status,
+                            label = order.statusLabel,
+                            isOverdue = order.isOverdue,
+                        )
                     }
                 }
             }
@@ -545,12 +593,13 @@ internal fun WorkshopOverview(state: FixiUiState, model: FixiViewModel) {
                         ) { model.startReception() }
                     }
                     DashboardAction(
-                        label = if ("sales" in account.permissions) "Nueva venta" else "Crear orden",
-                        icon = if ("sales" in account.permissions) Icons.Rounded.ReceiptLong else Icons.Rounded.Description,
+                        label = "Crear orden",
+                        icon = Icons.Rounded.Description,
                         modifier = Modifier.weight(1f),
                         enabled = !state.busy,
                     ) {
-                        if ("sales" in account.permissions) model.openPos() else model.startReception()
+                        if ("orders.manage" in account.permissions) model.startReception()
+                        else model.selectSection(FixiSection.Orders)
                     }
                     DashboardAction(
                         label = "Cliente",
@@ -560,29 +609,10 @@ internal fun WorkshopOverview(state: FixiUiState, model: FixiViewModel) {
                     ) { model.selectSection(FixiSection.Customers) }
                     DashboardAction(
                         label = "Catálogo",
-                        icon = Icons.Rounded.Inventory2,
+                        icon = Icons.Rounded.Layers,
                         modifier = Modifier.weight(1f),
                         enabled = !state.busy,
                     ) { model.selectSection(FixiSection.Catalogs) }
-                }
-            }
-
-            if ("sales" in account.permissions) {
-                item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        OutlinedButton(onClick = model::openCashRegister, modifier = Modifier.weight(1f)) {
-                            Text("Caja")
-                        }
-                        OutlinedButton(
-                            onClick = { model.selectSection(FixiSection.More) },
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Text("Más operaciones")
-                        }
-                    }
                 }
             }
         }
@@ -594,16 +624,17 @@ internal fun WorkshopOverview(state: FixiUiState, model: FixiViewModel) {
 internal fun WorkshopOrders(state: FixiUiState, model: FixiViewModel) {
     var statusFilter by rememberSaveable { mutableStateOf("All") }
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
-    val columnWidth = ((screenWidthDp - 40) / 3).coerceAtLeast(112).dp
+    val columnWidth = ((screenWidthDp - 40) / 3).coerceAtLeast(110).dp
 
     val filteredOrders = remember(state.orders, statusFilter) {
         when (statusFilter) {
-            "Unassigned" -> state.orders.filter { it.assignedTechnicianId == null }
+            "Unassigned" -> state.orders.filter {
+                it.assignedTechnicianId == null || it.status.equals("Received", ignoreCase = true)
+            }
             "InProgress" -> state.orders.filter {
                 it.status.equals("InProgress", ignoreCase = true) ||
                     it.status.equals("Diagnosing", ignoreCase = true)
             }
-            "Ready" -> state.orders.filter { it.status.equals("Ready", ignoreCase = true) }
             else -> state.orders
         }
     }
@@ -628,10 +659,32 @@ internal fun WorkshopOrders(state: FixiUiState, model: FixiViewModel) {
             TopAppBar(
                 title = { Text("Órdenes", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) },
                 actions = {
-                    IconButton(onClick = {
-                        if (state.showOrderBoard) model.loadOrderBoard() else model.searchOrders()
-                    }) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = "Actualizar")
+                    Surface(
+                        onClick = { if (state.showOrderBoard) model.toggleOrderBoard() else model.searchOrders() },
+                        shape = CircleShape,
+                        color = Color(0xFFF1F5F9),
+                        modifier = Modifier.padding(end = 6.dp).size(36.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Rounded.Search, contentDescription = "Buscar", modifier = Modifier.size(18.dp))
+                        }
+                    }
+                    Surface(
+                        onClick = { model.toggleOrderBoard() },
+                        shape = CircleShape,
+                        color = Color(0xFFF1F5F9),
+                        modifier = Modifier
+                            .padding(end = 10.dp)
+                            .size(36.dp)
+                            .testTag(if (state.showOrderBoard) "orders_view_list" else "orders_view_board"),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = if (state.showOrderBoard) Icons.Rounded.Tune else Icons.Rounded.GridView,
+                                contentDescription = if (state.showOrderBoard) "Lista" else "Tablero",
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
                     }
                 },
             )
@@ -642,75 +695,54 @@ internal fun WorkshopOrders(state: FixiUiState, model: FixiViewModel) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (!state.showOrderBoard) {
-                OutlinedTextField(
+                FixiV5SearchBar(
                     value = state.query,
                     onValueChange = model::onQuery,
-                    placeholder = { Text("Buscar por folio, equipo o cliente...") },
-                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                    placeholder = "Buscar por folio, equipo o cliente...",
+                    onSearch = model::searchOrders,
+                    modifier = Modifier.padding(horizontal = 12.dp),
                 )
+                val unassignedCount = state.orders.count {
+                    it.assignedTechnicianId == null || it.status.equals("Received", ignoreCase = true)
+                }
+                val inProgressCount = state.orders.count {
+                    it.status.equals("InProgress", ignoreCase = true) ||
+                        it.status.equals("Diagnosing", ignoreCase = true)
+                }
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    val unassignedCount = state.orders.count { it.assignedTechnicianId == null }
-                    val inProgressCount = state.orders.count {
-                        it.status.equals("InProgress", ignoreCase = true) ||
-                            it.status.equals("Diagnosing", ignoreCase = true)
-                    }
                     val chips = listOf(
                         "All" to "Todas (${state.orders.size})",
                         "Unassigned" to "Por asignar ($unassignedCount)",
                         "InProgress" to "En proceso ($inProgressCount)",
                     )
                     items(chips, key = { it.first }) { (key, label) ->
-                        FilterChip(
+                        FixiV5FilterPill(
+                            label = label,
                             selected = statusFilter == key,
                             onClick = { statusFilter = key },
-                            label = { Text(label, style = MaterialTheme.typography.labelSmall) },
-                            shape = RoundedCornerShape(999.dp),
                         )
                     }
                 }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                SingleChoiceSegmentedButtonRow(Modifier.weight(1f)) {
-                    SegmentedButton(
-                        selected = !state.showOrderBoard,
-                        onClick = { if (state.showOrderBoard) model.toggleOrderBoard() },
-                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                        modifier = Modifier.testTag("orders_view_list"),
-                    ) {
-                        Icon(Icons.AutoMirrored.Rounded.ListAlt, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("Lista")
-                    }
-                    SegmentedButton(
-                        selected = state.showOrderBoard,
-                        onClick = { if (!state.showOrderBoard) model.toggleOrderBoard() },
-                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                        modifier = Modifier.testTag("orders_view_board"),
-                    ) {
-                        Icon(Icons.Rounded.GridView, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("Tablero")
-                    }
-                }
-                if (!state.showOrderBoard) {
-                    Spacer(Modifier.width(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
+                    horizontalArrangement = Arrangement.End,
+                ) {
                     Text(
                         text = "Más recientes ⌄",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+            } else {
+                FixiV5ViewToggle(
+                    isBoard = true,
+                    onSelectList = { if (state.showOrderBoard) model.toggleOrderBoard() },
+                    onSelectBoard = { if (!state.showOrderBoard) model.toggleOrderBoard() },
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                )
             }
 
             state.error?.let { Box(Modifier.padding(horizontal = 12.dp)) { WorkshopError(it) } }
@@ -733,7 +765,7 @@ internal fun WorkshopOrders(state: FixiUiState, model: FixiViewModel) {
                                 modifier = Modifier
                                     .width(columnWidth)
                                     .fillMaxHeight()
-                                    .background(laneColor.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
+                                    .background(laneColor.copy(alpha = 0.65f), RoundedCornerShape(12.dp))
                                     .padding(6.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
@@ -742,8 +774,7 @@ internal fun WorkshopOrders(state: FixiUiState, model: FixiViewModel) {
                                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                                    maxLines = 2,
                                 )
                                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     if (column.items.isEmpty()) {
@@ -762,36 +793,26 @@ internal fun WorkshopOrders(state: FixiUiState, model: FixiViewModel) {
                                             modifier = Modifier.fillMaxWidth(),
                                             shape = RoundedCornerShape(10.dp),
                                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                                         ) {
                                             Row(
-                                                modifier = Modifier.padding(8.dp),
+                                                modifier = Modifier.padding(6.dp),
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                                             ) {
-                                                Surface(
-                                                    shape = RoundedCornerShape(6.dp),
-                                                    color = MaterialTheme.colorScheme.primaryContainer,
-                                                ) {
-                                                    Icon(
-                                                        imageVector = Icons.Rounded.PhoneAndroid,
-                                                        contentDescription = null,
-                                                        modifier = Modifier.padding(4.dp).size(14.dp),
-                                                        tint = FixoraTheme.primaryOnSurface,
-                                                    )
-                                                }
+                                                FixiV5DeviceThumbnail(deviceLabel = order.deviceLabel, size = 28.dp)
                                                 Column(Modifier.weight(1f)) {
                                                     Text(
                                                         text = order.code,
                                                         style = MaterialTheme.typography.labelSmall,
-                                                        fontWeight = FontWeight.Bold,
+                                                        fontWeight = FontWeight.ExtraBold,
                                                         maxLines = 1,
                                                     )
                                                     Text(
                                                         text = order.deviceLabel,
                                                         style = MaterialTheme.typography.bodySmall,
                                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                        maxLines = 1,
+                                                        maxLines = 2,
                                                         overflow = TextOverflow.Ellipsis,
                                                     )
                                                 }
@@ -841,6 +862,7 @@ internal fun WorkshopReception(state: FixiUiState, model: FixiViewModel) {
     val focus = LocalFocusManager.current
     val step = state.receptionStep
     var deviceType by rememberSaveable { mutableStateOf("Celular") }
+    var showExistingCustomerSearch by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(step, state.receiveCustomerId) {
         if (step == 1 && state.receiveCustomerId != null) model.loadReceptionDevices()
@@ -850,11 +872,6 @@ internal fun WorkshopReception(state: FixiUiState, model: FixiViewModel) {
     Scaffold(
         bottomBar = {
             FixiV5FixedActionBar {
-                if (step > 0) {
-                    TextButton(onClick = model::receptionBack, enabled = !state.busy) {
-                        Text("Atrás")
-                    }
-                }
                 Button(
                     onClick = {
                         focus.clearFocus()
@@ -868,7 +885,7 @@ internal fun WorkshopReception(state: FixiUiState, model: FixiViewModel) {
                             state.receiveIssue.trim().length >= 5
                         else -> !state.busy && !state.receiveDeviceOutcomeUncertain && state.receiveCustomerId != null
                     },
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color(0xFF14B8A6),
                         contentColor = Color.White,
@@ -880,19 +897,19 @@ internal fun WorkshopReception(state: FixiUiState, model: FixiViewModel) {
                 ) {
                     Text(
                         text = when (step) {
-                            0 -> "Siguiente →"
-                            1 -> "Siguiente →"
-                            else -> if (state.busy) "Guardando…" else "✓ Registrar equipo"
+                            0, 1 -> "Siguiente →"
+                            else -> if (state.busy) "Guardando…" else "✓  Registrar equipo"
                         },
+                        style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                     )
                 }
             }
         },
         topBar = {
-            TopAppBar(
+            CenterAlignedTopAppBar(
                 title = {
-                    Column(horizontalAlignment = Alignment.Start) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             text = "Recepción de equipo",
                             style = MaterialTheme.typography.titleMedium,
@@ -907,7 +924,7 @@ internal fun WorkshopReception(state: FixiUiState, model: FixiViewModel) {
                 },
                 navigationIcon = {
                     IconButton(onClick = model::receptionBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Cancelar")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Volver")
                     }
                 },
             )
@@ -919,7 +936,7 @@ internal fun WorkshopReception(state: FixiUiState, model: FixiViewModel) {
                 .padding(padding)
                 .imePadding()
                 .testTag("reception_form_list"),
-            contentPadding = PaddingValues(14.dp),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item { ReceptionProgress(step) }
@@ -928,10 +945,11 @@ internal fun WorkshopReception(state: FixiUiState, model: FixiViewModel) {
 
             when (step) {
                 0 -> {
+                    val selectedCustomer = state.customers.firstOrNull { it.id == state.receiveCustomerId }
                     item {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(14.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         ) {
@@ -951,44 +969,43 @@ internal fun WorkshopReception(state: FixiUiState, model: FixiViewModel) {
                                         fontWeight = FontWeight.Bold,
                                     )
                                 }
-                                OutlinedButton(
-                                    onClick = model::toggleReceptionCustomerEditor,
-                                    enabled = !state.busy && state.receiveCreatedDeviceId == null,
-                                    modifier = Modifier.fillMaxWidth(),
+
+                                FixiV5LabeledTextField(
+                                    label = "Nombre",
+                                    required = true,
+                                    value = if (selectedCustomer != null && state.customerName.isBlank()) selectedCustomer.fullName else state.customerName,
+                                    onValueChange = model::onCustomerName,
+                                    placeholder = "Karla Lozano",
+                                )
+
+                                FixiV5LabeledTextField(
+                                    label = "Teléfono",
+                                    required = true,
+                                    value = if (selectedCustomer != null && state.customerPhone.isBlank()) selectedCustomer.phone else state.customerPhone,
+                                    onValueChange = model::onCustomerPhone,
+                                    placeholder = "812 971 6485",
+                                    trailingIcon = Icons.Rounded.Phone,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                                )
+
+                                FixiV5LabeledTextField(
+                                    label = "Correo",
+                                    required = false,
+                                    value = if (selectedCustomer != null && state.customerEmail.isBlank()) selectedCustomer.email.orEmpty() else state.customerEmail,
+                                    onValueChange = model::onCustomerEmail,
+                                    placeholder = "karla@ejemplo.com",
+                                    trailingIcon = Icons.Rounded.MailOutline,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                                )
+
+                                if (state.customerName.trim().length >= 3 &&
+                                    state.customerPhone.filter(Char::isDigit).length >= 6
                                 ) {
-                                    Text(if (state.receptionCustomerEditor) "Cerrar nuevo cliente" else "Registrar nuevo cliente")
-                                }
-                                if (state.receptionCustomerEditor) {
-                                    OutlinedTextField(
-                                        value = state.customerName,
-                                        onValueChange = model::onCustomerName,
-                                        label = { Text("Nombre *") },
-                                        singleLine = true,
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
-                                    OutlinedTextField(
-                                        value = state.customerPhone,
-                                        onValueChange = model::onCustomerPhone,
-                                        label = { Text("Teléfono *") },
-                                        trailingIcon = { Icon(Icons.Rounded.Phone, contentDescription = null) },
-                                        singleLine = true,
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
-                                    OutlinedTextField(
-                                        value = state.customerEmail,
-                                        onValueChange = model::onCustomerEmail,
-                                        label = { Text("Correo") },
-                                        trailingIcon = { Icon(Icons.Rounded.MailOutline, contentDescription = null) },
-                                        singleLine = true,
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
                                     Button(
                                         onClick = { focus.clearFocus(); model.createCustomer() },
-                                        enabled = !state.busy &&
-                                            state.customerName.trim().length >= 3 &&
-                                            state.customerPhone.filter(Char::isDigit).length >= 6,
+                                        enabled = !state.busy && state.receiveCreatedDeviceId == null,
+                                        shape = RoundedCornerShape(10.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF14B8A6)),
                                         modifier = Modifier.fillMaxWidth(),
                                     ) {
                                         Text("Guardar cliente")
@@ -999,57 +1016,31 @@ internal fun WorkshopReception(state: FixiUiState, model: FixiViewModel) {
                     }
 
                     item {
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
+                        Surface(
+                            onClick = { showExistingCustomerSearch = !showExistingCustomerSearch },
                             shape = RoundedCornerShape(12.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
-                            ),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        ) {
-                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(
-                                    text = "Buscar cliente existente",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                                OutlinedTextField(
-                                    value = state.receptionCustomerQuery,
-                                    onValueChange = model::searchReceptionCustomers,
-                                    label = { Text("Por nombre, teléfono o correo") },
-                                    singleLine = true,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                                )
-                            }
-                        }
-                    }
-
-                    items(state.customers, key = { it.id }) { customer ->
-                        val selected = customer.id == state.receiveCustomerId
-                        Card(
-                            onClick = { model.onReceiveCustomer(customer.id) },
-                            enabled = !state.busy && state.receiveCreatedDeviceId == null,
+                            color = Color(0xFFECFEFF),
+                            border = BorderStroke(1.dp, Color(0xFFA5F3FC)),
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-                            ),
-                            border = BorderStroke(
-                                width = if (selected) 1.5.dp else 1.dp,
-                                color = if (selected) Color(0xFF14B8A6) else MaterialTheme.colorScheme.outlineVariant,
-                            ),
                         ) {
                             Row(
-                                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
-                                RadioButton(selected = selected, onClick = null)
+                                Icon(
+                                    imageVector = Icons.Rounded.Search,
+                                    contentDescription = null,
+                                    tint = Color(0xFF0D9488),
+                                )
                                 Column(Modifier.weight(1f)) {
-                                    Text(customer.fullName, fontWeight = FontWeight.SemiBold)
                                     Text(
-                                        text = customer.phone,
+                                        text = "Buscar cliente existente",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                    Text(
+                                        text = "Por nombre, teléfono o correo",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -1057,13 +1048,42 @@ internal fun WorkshopReception(state: FixiUiState, model: FixiViewModel) {
                             }
                         }
                     }
-                    if (!state.busy && state.customers.isEmpty()) {
+
+                    if (showExistingCustomerSearch) {
                         item {
-                            Text(
-                                text = "No se encontraron clientes. Puedes registrar uno aquí.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            FixiV5SearchBar(
+                                value = state.receptionCustomerQuery,
+                                onValueChange = model::searchReceptionCustomers,
+                                placeholder = "Buscar cliente o teléfono",
                             )
+                        }
+                        items(state.customers, key = { it.id }) { customer ->
+                            val selected = customer.id == state.receiveCustomerId
+                            Card(
+                                onClick = {
+                                    model.onReceiveCustomer(customer.id)
+                                    showExistingCustomerSearch = false
+                                },
+                                enabled = !state.busy && state.receiveCreatedDeviceId == null,
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(10.dp),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = if (selected) Color(0xFFECFEFF) else MaterialTheme.colorScheme.surface,
+                                ),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    RadioButton(selected = selected, onClick = null)
+                                    Column(Modifier.weight(1f)) {
+                                        Text(customer.fullName, fontWeight = FontWeight.Bold)
+                                        Text(customer.phone, style = MaterialTheme.typography.bodySmall)
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -1072,7 +1092,7 @@ internal fun WorkshopReception(state: FixiUiState, model: FixiViewModel) {
                     item {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(14.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         ) {
@@ -1093,19 +1113,7 @@ internal fun WorkshopReception(state: FixiUiState, model: FixiViewModel) {
                                     )
                                 }
 
-                                Text("Tipo de dispositivo *", style = MaterialTheme.typography.labelSmall)
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    listOf("Celular", "Tablet", "Laptop").forEach { kind ->
-                                        FilterChip(
-                                            selected = deviceType == kind,
-                                            onClick = { deviceType = kind },
-                                            label = { Text(kind) },
-                                        )
-                                    }
-                                }
-
                                 if (state.receptionDevices.isNotEmpty() && state.receiveCreatedDeviceId == null) {
-                                    Text("Equipos de este cliente", style = MaterialTheme.typography.titleSmall)
                                     state.receptionDevices.forEach { device ->
                                         OutlinedCard(
                                             onClick = { model.selectReceptionDevice(device) },
@@ -1115,17 +1123,14 @@ internal fun WorkshopReception(state: FixiUiState, model: FixiViewModel) {
                                                 .testTag("reception_device_${device.id}"),
                                         ) {
                                             Row(
-                                                modifier = Modifier.padding(12.dp),
+                                                modifier = Modifier.padding(10.dp),
                                                 verticalAlignment = Alignment.CenterVertically,
                                             ) {
                                                 RadioButton(
                                                     selected = state.receiveExistingDeviceId == device.id,
                                                     onClick = null,
                                                 )
-                                                Text(
-                                                    text = "${device.brand} ${device.model}",
-                                                    modifier = Modifier.padding(start = 8.dp),
-                                                )
+                                                Text("${device.brand} ${device.model}", Modifier.padding(start = 6.dp))
                                             }
                                         }
                                     }
@@ -1137,56 +1142,45 @@ internal fun WorkshopReception(state: FixiUiState, model: FixiViewModel) {
                                     }
                                 }
 
-                                OutlinedTextField(
-                                    value = state.receiveBrand,
-                                    onValueChange = model::onReceiveBrand,
-                                    enabled = state.receiveCreatedDeviceId == null && state.receiveExistingDeviceId == null,
-                                    label = { Text("Marca *") },
-                                    singleLine = true,
-                                    modifier = Modifier.fillMaxWidth(),
+                                FixiV5DropdownField(
+                                    label = "Tipo de dispositivo",
+                                    required = true,
+                                    selectedValue = deviceType,
+                                    options = listOf("Celular", "Tablet", "Laptop", "Smartwatch"),
+                                    onSelect = { deviceType = it },
+                                    leadingIcon = Icons.Rounded.PhoneAndroid,
                                 )
-                                OutlinedTextField(
+
+                                FixiV5DropdownField(
+                                    label = "Marca",
+                                    required = true,
+                                    selectedValue = state.receiveBrand.ifBlank { "Apple" },
+                                    options = listOf("Apple", "Samsung", "Xiaomi", "Motorola", "Huawei", "Otra"),
+                                    onSelect = model::onReceiveBrand,
+                                    enabled = state.receiveCreatedDeviceId == null && state.receiveExistingDeviceId == null,
+                                    leadingIcon = Icons.Rounded.Devices,
+                                )
+
+                                FixiV5LabeledTextField(
+                                    label = "Modelo",
+                                    required = true,
                                     value = state.receiveModel,
                                     onValueChange = model::onReceiveModel,
                                     enabled = state.receiveCreatedDeviceId == null && state.receiveExistingDeviceId == null,
-                                    label = { Text("Modelo *") },
-                                    singleLine = true,
-                                    modifier = Modifier.fillMaxWidth(),
+                                    placeholder = "iPhone 14",
                                 )
-                                OutlinedTextField(
+
+                                FixiV5LabeledTextField(
+                                    label = "Falla reportada",
+                                    required = true,
                                     value = state.receiveIssue,
                                     onValueChange = model::onReceiveIssue,
                                     enabled = !state.receiveOrderRequestStarted,
-                                    label = { Text("Falla reportada *") },
-                                    supportingText = {
-                                        Text(
-                                            text = "${state.receiveIssue.length} / 200",
-                                            modifier = Modifier.fillMaxWidth(),
-                                            textAlign = TextAlign.End,
-                                        )
-                                    },
+                                    singleLine = false,
                                     minLines = 3,
-                                    modifier = Modifier.fillMaxWidth(),
+                                    placeholder = "Pantalla estrellada",
+                                    counterText = "${state.receiveIssue.length} / 200",
                                 )
-                                OutlinedTextField(
-                                    value = state.receiveNotes,
-                                    onValueChange = model::onReceiveNotes,
-                                    enabled = !state.receiveOrderRequestStarted,
-                                    label = { Text("Notas de recepción (opcional)") },
-                                    minLines = 2,
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                                Text("¿El equipo enciende?", style = MaterialTheme.typography.labelLarge)
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    listOf(null to "Sin revisar", true to "Sí", false to "No").forEach { (value, label) ->
-                                        FilterChip(
-                                            selected = state.receivePowersOn == value,
-                                            onClick = { model.onReceivePowersOn(value) },
-                                            enabled = !state.busy,
-                                            label = { Text(label) },
-                                        )
-                                    }
-                                }
                             }
                         }
                     }
@@ -1196,11 +1190,11 @@ internal fun WorkshopReception(state: FixiUiState, model: FixiViewModel) {
                     item {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(14.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         ) {
-                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1218,143 +1212,166 @@ internal fun WorkshopReception(state: FixiUiState, model: FixiViewModel) {
                                 }
 
                                 val customer = state.customers.firstOrNull { it.id == state.receiveCustomerId }
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Person,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                    Column {
-                                        Text(
-                                            text = "Cliente",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                        Text(
-                                            text = customer?.fullName ?: "Cliente seleccionado",
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.Bold,
-                                        )
-                                    }
-                                }
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = Color(0xFFF8FAFC),
+                                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                                    modifier = Modifier.fillMaxWidth(),
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.PhoneAndroid,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                    Column {
-                                        Text(
-                                            text = "Equipo",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    Row(
+                                        modifier = Modifier.padding(12.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Person,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
-                                        Text(
-                                            text = state.receiveModel,
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.Bold,
-                                        )
-                                        Text(
-                                            text = "${state.receiveBrand} · $deviceType",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                }
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Build,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                    Column {
-                                        Text(
-                                            text = "Falla reportada",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                        Text(
-                                            text = state.receiveIssue,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.SemiBold,
-                                        )
-                                        if (state.receiveNotes.isNotBlank()) {
+                                        Column {
                                             Text(
-                                                text = state.receiveNotes,
+                                                text = "Cliente",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                            Text(
+                                                text = customer?.fullName ?: state.customerName.ifBlank { "Cliente seleccionado" },
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.Bold,
+                                            )
+                                        }
+                                    }
+                                }
+
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = Color(0xFFF8FAFC),
+                                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(12.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.PhoneAndroid,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        Column {
+                                            Text(
+                                                text = "Equipo",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                            Text(
+                                                text = state.receiveModel,
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.Bold,
+                                            )
+                                            Text(
+                                                text = "${state.receiveBrand} • $deviceType",
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
                                         }
                                     }
                                 }
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-                                val defaultCurrency = state.shopSettings?.defaultCurrency ?: "MXN"
-                                Row(
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = Color(0xFFF8FAFC),
+                                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
                                     modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween,
                                 ) {
                                     Row(
+                                        modifier = Modifier.padding(12.dp),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Rounded.AttachMoney,
+                                            imageVector = Icons.Rounded.LocalOffer,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                         Column {
                                             Text(
-                                                text = "Anticipo",
+                                                text = "Falla reportada",
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
                                             Text(
-                                                text = workshopMoney(0.0, defaultCurrency),
+                                                text = state.receiveIssue,
                                                 style = MaterialTheme.typography.titleSmall,
                                                 fontWeight = FontWeight.Bold,
                                             )
                                         }
                                     }
-                                    Surface(
-                                        shape = RoundedCornerShape(8.dp),
-                                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+                                }
+
+                                val defaultCurrency = state.shopSettings?.defaultCurrency ?: "MXN"
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = Color(0xFFF8FAFC),
+                                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween,
                                     ) {
-                                        Column(
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                            horizontalAlignment = Alignment.End,
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                                         ) {
-                                            Text(
-                                                text = "Total estimado",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            Icon(
+                                                imageVector = Icons.Rounded.AttachMoney,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
-                                            Text(
-                                                text = workshopMoney(0.0, defaultCurrency),
-                                                style = MaterialTheme.typography.titleSmall,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                color = FixoraTheme.primaryOnSurface,
-                                            )
+                                            Column {
+                                                Text(
+                                                    text = "Anticipo",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                                Text(
+                                                    text = workshopMoney(0.0, defaultCurrency),
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                )
+                                            }
+                                        }
+                                        Surface(
+                                            shape = RoundedCornerShape(8.dp),
+                                            color = Color(0xFFCCFBF1),
+                                        ) {
+                                            Column(
+                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                                horizontalAlignment = Alignment.End,
+                                            ) {
+                                                Text(
+                                                    text = "Total estimado",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = Color(0xFF0F766E),
+                                                )
+                                                Text(
+                                                    text = workshopMoney(0.0, defaultCurrency),
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    color = Color(0xFF0F172A),
+                                                )
+                                            }
                                         }
                                     }
                                 }
                             }
                         }
                     }
+
                     if (state.receiveDeviceOutcomeUncertain) {
                         item {
                             WorkshopError("Se interrumpió la respuesta al registrar el equipo. Verifica en Fixi Web si se creó antes de continuar; no se reenviará automáticamente.")

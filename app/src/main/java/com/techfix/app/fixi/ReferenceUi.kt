@@ -2,7 +2,6 @@ package com.techfix.app.fixi
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,7 +19,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.techfix.app.R
-import com.techfix.app.core.designsystem.FixoraTheme
+import com.techfix.app.core.designsystem.FixiV5StatusBadge
 
 @Composable
 internal fun ReferenceBrand(suffix: String? = null) {
@@ -45,7 +44,7 @@ internal fun ReferenceBrand(suffix: String? = null) {
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Black,
                 fontStyle = FontStyle.Italic,
-                color = MaterialTheme.colorScheme.primary,
+                color = Color(0xFF14B8A6),
             )
         }
     }
@@ -83,22 +82,17 @@ internal fun ReferenceMenuRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.padding(8.dp).size(20.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(22.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Bold,
                 )
                 Text(
                     text = description,
@@ -122,9 +116,10 @@ internal fun ReferenceInfoRow(
     title: String,
     value: String,
     trailingChevron: Boolean = false,
+    asBadge: Boolean = false,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -140,12 +135,16 @@ internal fun ReferenceInfoRow(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
+        if (asBadge) {
+            FixiV5StatusBadge(status = "Ready", label = value)
+        } else {
+            Text(
+                text = value,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
         if (trailingChevron) {
             Icon(
                 imageVector = Icons.Rounded.ChevronRight,
@@ -159,66 +158,46 @@ internal fun ReferenceInfoRow(
 
 @Composable
 internal fun ReferenceStage(status: String) {
-    val activeStep = when (status) {
-        "Received" -> 0
-        "Diagnosing", "AwaitingApproval", "WaitingForParts" -> 1
-        "InProgress", "Testing", "Ready" -> 2
-        "Delivered" -> 3
-        else -> -1
-    }
-    val completedThrough = when (status) {
+    val activeIndex = when (status) {
         "Received" -> 0
         "Diagnosing", "AwaitingApproval", "WaitingForParts" -> 1
         "InProgress", "Testing" -> 1
         "Ready" -> 2
         "Delivered" -> 3
-        else -> -1
+        else -> 1
     }
     val labels = listOf("Recibido", "Diagnóstico", "Reparación", "Entrega")
-    val completeColor = Color(0xFF10B981)
-    val currentColor = Color(0xFF25D2D9)
+    val tealColor = Color(0xFF14B8A6)
 
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             labels.forEachIndexed { i, _ ->
-                val isDone = i <= completedThrough
-                val isCurrent = i == activeStep
-                val dotColor = when {
-                    isDone -> completeColor
-                    isCurrent -> currentColor
-                    else -> MaterialTheme.colorScheme.surfaceVariant
-                }
+                val isReached = i <= activeIndex
                 Surface(
                     shape = CircleShape,
-                    color = dotColor,
-                    modifier = Modifier.size(24.dp),
+                    color = if (isReached) tealColor else Color(0xFFE2E8F0),
+                    modifier = Modifier.size(22.dp),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        if (isDone) {
-                            Icon(
-                                imageVector = Icons.Rounded.Check,
-                                contentDescription = null,
-                                modifier = Modifier.size(14.dp),
-                                tint = Color.White,
-                            )
-                        } else if (isCurrent) {
-                            Box(Modifier.size(8.dp).background(Color(0xFF0F172A), CircleShape))
-                        } else {
-                            Box(Modifier.size(6.dp).background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f), CircleShape))
-                        }
+                        Icon(
+                            imageVector = if (isReached) Icons.Rounded.Check else Icons.Rounded.ChevronRight,
+                            contentDescription = null,
+                            modifier = Modifier.size(14.dp),
+                            tint = if (isReached) Color.White else Color(0xFF64748B),
+                        )
                     }
                 }
                 if (i < labels.lastIndex) {
                     HorizontalDivider(
-                        modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
+                        modifier = Modifier.weight(1f),
                         thickness = 2.dp,
-                        color = if (i < activeStep) completeColor else MaterialTheme.colorScheme.outlineVariant,
+                        color = if (i < activeIndex) tealColor else Color(0xFFCBD5E1),
                     )
                 }
             }
@@ -231,8 +210,8 @@ internal fun ReferenceStage(status: String) {
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelSmall,
-                    fontWeight = if (i == activeStep) FontWeight.Bold else FontWeight.Normal,
-                    color = if (i <= activeStep) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = if (i == activeIndex) FontWeight.Bold else FontWeight.Normal,
+                    color = if (i <= activeIndex) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                 )
             }
