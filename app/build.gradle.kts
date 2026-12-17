@@ -77,7 +77,7 @@ android {
             applicationIdSuffix = ".productionqa"
             versionNameSuffix = "-production-qa"
             matchingFallbacks += listOf("debug")
-            buildConfigField("String", "FIXI4V_API_BASE_URL", "\"https://api-fixi.serviciosdigitalesmx.online/fixi4/api/v1/\"")
+            buildConfigField("String", "FIXI4V_API_BASE_URL", "\"https://fixi.serviciosdigitalesmx.online/api/v1/\"")
         }
         release {
             isMinifyEnabled = false
@@ -85,7 +85,7 @@ android {
             buildConfigField(
                 "String",
                 "FIXI4V_API_BASE_URL",
-                "\"${providers.gradleProperty("FIXI4V_PRODUCTION_API_BASE_URL").orElse(providers.environmentVariable("FIXI4V_PRODUCTION_API_BASE_URL")).orElse("https://api-fixi.serviciosdigitalesmx.online/fixi4/api/v1/").get()}\"",
+                "\"${providers.gradleProperty("FIXI4V_PRODUCTION_API_BASE_URL").orElse(providers.environmentVariable("FIXI4V_PRODUCTION_API_BASE_URL")).orElse("https://fixi.serviciosdigitalesmx.online/api/v1/").get()}\"",
             )
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -136,10 +136,10 @@ tasks.matching { it.name == "preReleaseBuild" }.configureEach {
 androidComponents.onVariants { variant ->
     val buildType = variant.buildType
     val target = when (buildType) {
-        "productionQa" -> "https://api-fixi.serviciosdigitalesmx.online/fixi4/api/v1/"
+        "productionQa" -> "https://fixi.serviciosdigitalesmx.online/api/v1/"
         "debug" -> providers.gradleProperty("FIXI4V_API_BASE_URL").orElse(providers.environmentVariable("FIXI4V_API_BASE_URL")).orElse("http://10.0.2.2:8080/api/v1/").get()
         "integration" -> providers.gradleProperty("FIXI4V_INTEGRATION_API_BASE_URL").orElse(providers.environmentVariable("FIXI4V_INTEGRATION_API_BASE_URL")).orElse("http://10.0.2.2:8080/api/v1/").get()
-        else -> providers.gradleProperty("FIXI4V_PRODUCTION_API_BASE_URL").orElse(providers.environmentVariable("FIXI4V_PRODUCTION_API_BASE_URL")).orElse("https://api-fixi.serviciosdigitalesmx.online/fixi4/api/v1/").get()
+        else -> providers.gradleProperty("FIXI4V_PRODUCTION_API_BASE_URL").orElse(providers.environmentVariable("FIXI4V_PRODUCTION_API_BASE_URL")).orElse("https://fixi.serviciosdigitalesmx.online/api/v1/").get()
     }
     val verifyTarget = tasks.register("verify${variant.name.replaceFirstChar(Char::uppercase)}ApiTarget") {
         group = "verification"
@@ -152,9 +152,9 @@ androidComponents.onVariants { variant ->
             require(uri.isAbsolute && uri.path.endsWith("/api/v1/")) {
                 "${variant.name} API URL must be absolute and end in /api/v1/."
             }
-            val productionHosts = setOf("fixi-monolith-web.vercel.app", "api-fixi.serviciosdigitalesmx.online")
+            val productionHosts = setOf("fixi-monolith-web.vercel.app", "api-fixi.serviciosdigitalesmx.online", "fixi.serviciosdigitalesmx.online")
             if (buildType == "productionQa") {
-                require(productionQaEnabled && uri.scheme == "https" && host == "api-fixi.serviciosdigitalesmx.online") { "Production QA requires explicit opt-in and the verified API host." }
+                require(productionQaEnabled && uri.scheme == "https" && host == "fixi.serviciosdigitalesmx.online") { "Production QA requires explicit opt-in and the verified API host." }
             } else if (buildType != "release") {
                 require(host !in productionHosts) { "Non-production ${variant.name} variant cannot target a production Fixi host." }
                 require(uri.scheme == "https" || (host in setOf("10.0.2.2", "127.0.0.1", "localhost") && buildType in setOf("debug", "integration"))) {
