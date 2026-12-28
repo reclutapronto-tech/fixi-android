@@ -269,7 +269,13 @@ internal fun FixiViewModel.executeParityOperation() {
                         body = body.toRequestBody("application/json; charset=utf-8".toMediaType()),
                     )
                     val parsed = parityReadResponse(response)
-                    if (operation.idempotent) client.session.clearPendingParityOperation()
+                    // Success confirmed: the next identical operation is a new,
+                    // legitimate one and gets a fresh key.
+                    if (key != null) {
+                        client.session.clearPendingParityOperation(
+                            parityFingerprint(operation, url, body),
+                        )
+                    }
                     parsed
                 }
                 ParityHttpMethod.PUT -> {
@@ -385,13 +391,23 @@ private fun parityReadResponse(response: retrofit2.Response<okhttp3.ResponseBody
     return ParityResponse(response.code(), root, data)
 }
 
+private fun parityFingerprint(operation: ParityOperation, url: String, body: String): String =
+    sha256("${operation.id}|$url|$body")
+
+/**
+ * Every Parity POST carries an Idempotency-Key, not only the operations flagged
+ * idempotent: a retry after a network cut reuses the persisted key for the exact
+ * same operation+url+body, so the API replays instead of duplicating a payment,
+ * refund or void. Endpoints without backend support ignore the header.
+ * Mercado Pago checkout/link creation are excluded so that flow stays untouched.
+ */
 private fun FixiViewModel.parityIdempotencyKey(
     operation: ParityOperation,
     url: String,
     body: String,
 ): String? {
-    if (!operation.idempotent) return null
-    val fingerprint = sha256("${operation.id}|$url|$body")
+    if (operation.id == "billing_checkout" || operation.id == "order_payment_link_create") return null
+    val fingerprint = parityFingerprint(operation, url, body)
     val pending = client.session.pendingParityOperation()
     if (pending?.first == fingerprint) return pending.second
     val key = UUID.randomUUID().toString()

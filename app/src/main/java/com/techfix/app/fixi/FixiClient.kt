@@ -89,6 +89,10 @@ class FixiSessionStore(context: Context) {
     fun pendingParityOperation(): Pair<String, String>? {
         val fingerprint = prefs.getString(PENDING_PARITY_FINGERPRINT_KEY, null) ?: return null
         val key = prefs.getString(PENDING_PARITY_IDEMPOTENCY_KEY, null) ?: return null
+        val startedAt = prefs.getLong(PENDING_PARITY_STARTED_AT_KEY, 0L)
+        // The backend replays a key for 24 h. Older than that, a retry is a new
+        // operation and must not reuse the expired key.
+        if (startedAt > 0L && System.currentTimeMillis() - startedAt >= PARITY_IDEMPOTENCY_WINDOW_MILLIS) return null
         return fingerprint to key
     }
 
@@ -96,13 +100,17 @@ class FixiSessionStore(context: Context) {
         prefs.edit()
             .putString(PENDING_PARITY_FINGERPRINT_KEY, fingerprint)
             .putString(PENDING_PARITY_IDEMPOTENCY_KEY, key)
+            .putLong(PENDING_PARITY_STARTED_AT_KEY, System.currentTimeMillis())
             .apply()
     }
 
-    fun clearPendingParityOperation() {
+    /** Clears only when [fingerprint] is the stored one, so a later success never erases an older uncertain operation. */
+    fun clearPendingParityOperation(fingerprint: String? = null) {
+        if (fingerprint != null && prefs.getString(PENDING_PARITY_FINGERPRINT_KEY, null) != fingerprint) return
         prefs.edit()
             .remove(PENDING_PARITY_FINGERPRINT_KEY)
             .remove(PENDING_PARITY_IDEMPOTENCY_KEY)
+            .remove(PENDING_PARITY_STARTED_AT_KEY)
             .apply()
     }
 
@@ -116,6 +124,8 @@ class FixiSessionStore(context: Context) {
         private const val PENDING_POS_SALE_KEY = "pending_pos_sale"
         private const val PENDING_PARITY_FINGERPRINT_KEY = "pending_parity_fingerprint"
         private const val PENDING_PARITY_IDEMPOTENCY_KEY = "pending_parity_idempotency"
+        private const val PENDING_PARITY_STARTED_AT_KEY = "pending_parity_started_at"
+        private const val PARITY_IDEMPOTENCY_WINDOW_MILLIS = 24L * 60L * 60L * 1000L
     }
 }
 
@@ -194,7 +204,12 @@ class FixiClient(context: Context, baseUrl: String) {
             if (chain.request().url.encodedPath.endsWith("/auth/refresh") || chain.request().url.encodedPath.endsWith("/auth/logout")) {
                 request.header("X-RS-Refresh", "1")
             }
-            chain.proceed(request.build())
+            // Safety net: a money POST never leaves without an Idempotency-Key.
+            // Typed flows already send their persisted key; this only fills a gap.
+            // As an application interceptor it runs once per call, so OkHttp/auth
+            // retries of the same call reuse the same key.
+            val built = IdempotencyKeys.ensureHeader(request.build())
+            chain.proceed(built)
         })
         .authenticator(authenticator)
         .build()
