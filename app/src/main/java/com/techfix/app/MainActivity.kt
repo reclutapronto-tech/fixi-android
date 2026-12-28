@@ -86,6 +86,8 @@ private fun FixoraRoot() {
                     Fixi4VApp()
                 }
             }
+            // Chequeo de actualización al abrir (APK directa, fuera de Play Store).
+            FixiUpdateDialog()
         }
     }
 }
